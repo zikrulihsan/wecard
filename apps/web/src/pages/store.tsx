@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Check, CheckCircle2, ChevronRight, Clock, Coins, Gift, Loader2, XCircle } from "lucide-react";
 import { ShareActions } from "@/components/share/share-actions";
+import { SupportContact } from "@/components/legal/site-footer";
 import { Input } from "@/components/ui/input";
 import { startCheckout } from "@/lib/checkout";
 import { deckThemeStyle } from "@/lib/deck-theme";
@@ -188,6 +189,15 @@ export default function StorePage() {
       <PremiumCatalog refresh={refresh} />
       <RedeemBox />
       <GiftList refresh={refresh} />
+
+      <section className="space-y-2 rounded-xl bg-neutral-50 px-4 py-3 text-sm text-muted-foreground">
+        <p>{t.legal.storeHelp}</p>
+        <SupportContact />
+        <p className="flex flex-wrap gap-x-3">
+          <Link to="/refund" className="underline hover:text-foreground">{t.legal.refund}</Link>
+          <Link to="/syarat" className="underline hover:text-foreground">{t.legal.terms}</Link>
+        </p>
+      </section>
     </div>
   );
 }

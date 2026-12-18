@@ -143,6 +143,13 @@ export default function RegisterPage() {
           <span className="h-px flex-1 bg-border" />
         </div>
         <GoogleSignInButton redirect={redirect} disabled={loading} onError={setError} />
+        <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">
+          {t.legal.registerConsentBefore}
+          <Link to="/syarat" className="underline hover:text-foreground">{t.legal.terms}</Link>
+          {t.legal.registerConsentAnd}
+          <Link to="/privasi" className="underline hover:text-foreground">{t.legal.privacy}</Link>
+          {t.legal.registerConsentAfter}
+        </p>
         <p className="text-center text-sm text-muted-foreground mt-6">
           {t.auth.haveAccount}{" "}
           <Link

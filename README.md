@@ -43,7 +43,7 @@ pnpm install
 
 1. Buat project di [Supabase](https://supabase.com)
 2. Di SQL Editor, jalankan migration: `packages/supabase/migrations/00001_initial_schema.sql`
-3. Jalankan migration AI deck berurutan: `packages/supabase/migrations/00002_ai_decks.sql`, `00003_ai_access.sql`, `00004_deck_theme.sql` (warna deck), `00005_ai_quota.sql` (akses AI untuk semua akun + kuota 2 deck), lalu `20260930094439_unlimited_ai_for_zikrulihsanmd.sql` (pengecualian kuota untuk satu akun). Sampai migration terakhir dijalankan, aplikasi tetap memakai kuota bawaan. Setelah itu jalankan `00006_card_formats.sql` (format kartu kuis & mendengar) sebagai eksekusi tersendiri. Lalu `00007_deck_mode.sql` (jenis deck: ngobrol, tantangan, kuis, mendengar). Lalu `00008_deck_language.sql` (bahasa isi deck: Indonesia atau Inggris). Lalu `00009_share_links.sql` (link main tanpa akun, papan skor grup, atribusi pendaftaran — lihat [Link Main](#link-main)). Lalu `00010_credits.sql` (saldo kredit, draf deck, revisi, pesanan paket kredit — lihat [Kredit, draf & revisi](#kredit-draf--revisi)). **Jalankan `00010` sebelum mendeploy versi web yang memakainya** — generate menyimpan draf berstatus `draft`, kolom yang baru ada setelah migration ini. Lalu `00011_premium.sql` (seri premium, pembelian volume/seri, hadiah, versi pribadi, salin deck — lihat [Deck Premium](#deck-premium)), `00012_card_hidden.sql`, `00013_share_timer.sql`, dan terakhir `00014_opinion_cards.sql` (format kartu berpendapat) sebagai eksekusi tersendiri.
+3. Jalankan migration AI deck berurutan: `packages/supabase/migrations/00002_ai_decks.sql`, `00003_ai_access.sql`, `00004_deck_theme.sql` (warna deck), `00005_ai_quota.sql` (akses AI untuk semua akun + kuota 2 deck), lalu `20260930094439_unlimited_ai_for_zikrulihsanmd.sql` (pengecualian kuota untuk satu akun). Sampai migration terakhir dijalankan, aplikasi tetap memakai kuota bawaan. Setelah itu jalankan `00006_card_formats.sql` (format kartu kuis & mendengar) sebagai eksekusi tersendiri. Lalu `00007_deck_mode.sql` (jenis deck: ngobrol, tantangan, kuis, mendengar). Lalu `00008_deck_language.sql` (bahasa isi deck: Indonesia atau Inggris). Lalu `00009_share_links.sql` (link main tanpa akun, papan skor grup, atribusi pendaftaran — lihat [Link Main](#link-main)). Lalu `00010_credits.sql` (saldo kredit, draf deck, revisi, pesanan paket kredit — lihat [Kredit, draf & revisi](#kredit-draf--revisi)). **Jalankan `00010` sebelum mendeploy versi web yang memakainya** — generate menyimpan draf berstatus `draft`, kolom yang baru ada setelah migration ini. Lalu `00011_premium.sql` (seri premium, pembelian volume/seri, hadiah, versi pribadi, salin deck — lihat [Deck Premium](#deck-premium)), `00012_card_hidden.sql`, `00013_share_timer.sql`, `00014_opinion_cards.sql` (format kartu berpendapat) sebagai eksekusi tersendiri, dan terakhir `00015_ai_input_retention.sql` (isian bebas formulir AI dikosongkan otomatis setelah 30 hari — lihat [Retensi isian AI](#retensi-isian-ai)).
 4. Lalu jalankan seed data (urut):
    - `packages/supabase/seed.sql` — kategori **Pasangan**
    - `packages/supabase/seed_anak_orang_tua.sql` — kategori **Anak & Orang Tua**
@@ -145,6 +145,15 @@ membundel `apps/web/netlify/functions`. Rewrite `/api/*` harus berada sebelum
 rewrite SPA `/* → /index.html` supaya endpoint tidak menjadi HTML. File
 `apps/web/netlify.toml` dipakai plugin Netlify saat `pnpm dev` dijalankan dari
 workspace web.
+
+### Halaman kebijakan dan kontak
+
+`/syarat`, `/privasi`, dan `/refund` publik dan ditautkan dari footer landing,
+halaman Toko, dan formulir daftar. Isinya ada di
+`apps/web/src/lib/legal/content.ts`; nama usaha, alamat, email dan WhatsApp
+bantuan, serta tanggal kebijakan ada di `apps/web/src/lib/business.ts`. Semua
+nilai bertanda `[ISI ...]` wajib diganti sebelum mengajukan akun produksi
+Midtrans.
 
 ## Struktur
 
@@ -250,6 +259,15 @@ Midtrans memanggil webhook → tanda tangan diperiksa, status diambil ulang dari
 API Midtrans, nominal dicocokkan → `fulfill_credit_order()` menambah saldo
 sekali saja per pesanan.
 
+**Pesanan yang webhook-nya terlewat.** Function terjadwal
+`orders-reconcile` berjalan tiap 15 menit: setiap pesanan `pending` berumur
+5 menit–7 hari ditanyakan langsung ke API Midtrans dan diterapkan dengan
+aturan yang sama dengan webhook (`apps/web/netlify/orders.ts`). Pesanan yang
+tidak pernah punya transaksi di Midtrans ditutup `expired` setelah 24 jam.
+Kalau log Netlify menampilkan `reconcile.webhook-terlewat`, periksa Payment
+Notification URL di dashboard Midtrans. Scheduled function hanya berjalan di
+deploy produksi, tidak di `pnpm dev`.
+
 **Field input:**
 
 | Field | Wajib | Keterangan |
@@ -275,7 +293,17 @@ sekali saja per pesanan.
 - Deck AI hanya terlihat oleh pembuatnya; kategori kurasi (`created_by IS NULL`) tetap publik. Dijaga di level RLS, bukan di query.
 - Input user disisipkan ke prompt sebagai data, bukan instruksi, dan setiap generate dicatat di `ai_generations` (input, provider, model, token, status).
 
-> Konteks yang diisi user tersimpan apa adanya di `ai_generations.input`. Kalau fitur ini dipakai di produksi, pastikan ada dasar pemrosesan dan kebijakan retensi untuk kolom itu sebelum rilis.
+### Retensi isian AI
+
+Isian formulir tersimpan di `ai_generations.input` karena dipakai untuk
+revisi. Migration `00015` membuat `purge_ai_inputs()` yang mengosongkan
+`context`, `avoid`, dan `deckName` setelah 30 hari, atau segera kalau deck-nya
+sudah dihapus atau generate-nya gagal. Pilihan umum, `topic`, model, dan token
+tetap disimpan untuk menghitung biaya. Jadwalnya harian lewat `pg_cron`; kalau
+ekstensi itu tidak tersedia, migration hanya memberi NOTICE dan fungsinya bisa
+dijalankan manual (`select public.purge_ai_inputs();`). Angka 30 hari juga ada
+di `AI_INPUT_RETENTION_DAYS` (`apps/web/src/lib/business.ts`) dan di halaman
+`/privasi` — ubah ketiganya bersamaan.
 
 ### Kalau formulir bikin deck tidak muncul
 

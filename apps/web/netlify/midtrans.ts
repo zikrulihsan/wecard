@@ -69,6 +69,24 @@ export async function fetchTransactionStatus(orderId: string): Promise<MidtransS
   return (await response.json()) as MidtransStatus;
 }
 
+/**
+ * Seperti `fetchTransactionStatus`, tapi `null` kalau Midtrans belum punya
+ * transaksi dengan order_id itu (pembeli membuka halaman bayar lalu pergi
+ * tanpa memilih metode). Midtrans menandainya dengan status_code "404",
+ * kadang di isi respons dan kadang di status HTTP.
+ */
+export async function findTransactionStatus(orderId: string): Promise<MidtransStatus | null> {
+  const base = production() ? "https://api.midtrans.com" : "https://api.sandbox.midtrans.com";
+  const response = await fetch(`${base}/v2/${encodeURIComponent(orderId)}/status`, {
+    headers: { Accept: "application/json", Authorization: authHeader() },
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Midtrans status ${response.status}`);
+  const status = (await response.json()) as MidtransStatus;
+  if (status.status_code === "404") return null;
+  return status;
+}
+
 /** signature_key = SHA512(order_id + status_code + gross_amount + server_key). */
 export function validSignature(body: MidtransStatus): boolean {
   if (!body.signature_key) return false;
