@@ -378,6 +378,11 @@ export const id = {
     questions: "Pertanyaan",
     correct: "Benar! 🎉",
     wrong: (picked: string) => `Belum tepat — kamu pilih ${picked}`,
+    scoredVerdict: (letter: string, score: number, best: number) =>
+      score === best
+        ? `Pilihan terbaik! Kamu pilih ${letter} · ${score} poin`
+        : `Kamu pilih ${letter} · ${score} dari ${best} poin`,
+    points: (score: number) => `${score} poin`,
     selfGradeQuestion: "Jawabanmu tadi benar?",
     selfGradeRight: "✅ Benar",
     selfGradeWrong: "❌ Belum",

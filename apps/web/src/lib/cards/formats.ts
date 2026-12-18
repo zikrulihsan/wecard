@@ -44,6 +44,17 @@ export function hasBackSide(type: CardType) {
   return hasAnswerSide(type) || type === "opinion";
 }
 
+/**
+ * Format yang langsung memperlihatkan soalnya, tanpa sampul. Kartu berjawaban
+ * dibuka sekali saja: soal di depan, jawaban di balik. Sampul "ini kartu kuis"
+ * sebelum soal cuma menambah satu ketukan yang tidak memberi apa-apa — label
+ * formatnya sudah ada di pojok kartu soal. Kartu opinion tetap bersampul:
+ * pernyataannya memang dibuka bareng, baru sisinya diundi di balik.
+ */
+export function skipsCover(type: CardType) {
+  return hasAnswerSide(type);
+}
+
 /** Format yang benar/salahnya bisa dinilai aplikasi dari pilihan pemain. */
 export function isAutoGraded(type: CardType) {
   return type === "multiple_choice" || type === "true_false";
@@ -87,6 +98,15 @@ function questionList(value: unknown): ListeningQuestion[] | undefined {
   return list.length > 0 ? list : undefined;
 }
 
+/** Poin per pilihan (1–5), hanya kalau jumlahnya pas dengan pilihannya. */
+function scoreList(value: unknown, optionCount: number): number[] | undefined {
+  if (!Array.isArray(value) || value.length !== optionCount) return undefined;
+  const valid = value.every(
+    (item) => typeof item === "number" && Number.isInteger(item) && item >= 1 && item <= 5
+  );
+  return valid ? (value as number[]) : undefined;
+}
+
 /**
  * Rapikan `details` mentah (dari DB atau hasil AI) untuk satu format. Hasilnya
  * null kalau isinya tidak cukup untuk memainkan kartu itu — misal pilihan
@@ -123,7 +143,13 @@ export function parseCardDetails(
       ) {
         return null;
       }
-      return withExplanation({ options, correctIndex });
+      const scores = scoreList(source.scores, options.length);
+      // Soal berpoin (TKP): jawaban "benar" adalah pilihan berpoin tertinggi.
+      return withExplanation(
+        scores
+          ? { options, correctIndex: scores.indexOf(Math.max(...scores)), scores }
+          : { options, correctIndex }
+      );
     }
     case "true_false":
       return typeof source.isTrue === "boolean"

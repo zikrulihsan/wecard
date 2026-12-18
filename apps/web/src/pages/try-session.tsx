@@ -11,7 +11,7 @@ import { TrialLock } from "@/components/trial/trial-lock";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CardLoader } from "@/components/ui/card-loader";
 import { AI_GENERATION_LIMIT } from "@/lib/ai/quota";
-import { hasBackSide } from "@/lib/cards/formats";
+import { hasBackSide, skipsCover } from "@/lib/cards/formats";
 import { assignStances } from "@/lib/cards/stance";
 import { DECK_MODE_META, isDeckMode } from "@/lib/deck-mode";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
@@ -82,7 +82,7 @@ function TrialSession({ deck }: { deck: TrialDeck }) {
   const [cards] = useState(() => assignStances(deck.cards));
   const freeCards = freeCardCount(cards.length);
   const [index, setIndex] = useState(() => startIndex(searchParams.get("kartu"), cards.length));
-  const [revealed, setRevealed] = useState(false);
+  const [coverOpened, setRevealed] = useState(false);
   const [answerRevealed, setAnswerRevealed] = useState(false);
   const [results, setResults] = useState<Record<string, boolean>>({});
   const [direction, setDirection] = useState(1);
@@ -175,6 +175,8 @@ function TrialSession({ deck }: { deck: TrialDeck }) {
   }
 
   const card = cards[index];
+  // Kartu berjawaban tidak bersampul — soalnya langsung tampil.
+  const revealed = coverOpened || skipsCover(card.cardType);
   const awaitingAnswer =
     revealed && hasBackSide(card.cardType) && !answerRevealed;
   const goNext = () => {

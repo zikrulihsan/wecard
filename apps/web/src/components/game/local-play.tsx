@@ -5,7 +5,7 @@ import { CardDisplay } from "@/components/cards/card-display";
 import { CardTimer } from "@/components/game/card-timer";
 import { GameProgressBar } from "@/components/game/progress-bar";
 import { Button } from "@/components/ui/button";
-import { hasBackSide } from "@/lib/cards/formats";
+import { hasBackSide, skipsCover } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -52,7 +52,7 @@ export function LocalPlay({
 }) {
   const t = useT();
   const [index, setIndex] = useState(0);
-  const [revealed, setRevealed] = useState(false);
+  const [coverOpened, setRevealed] = useState(false);
   const [answerRevealed, setAnswerRevealed] = useState(false);
   const [results, setResults] = useState<Record<string, boolean>>({});
   const [direction, setDirection] = useState(1);
@@ -61,6 +61,8 @@ export function LocalPlay({
   if (index >= cards.length) return <>{renderDone(results)}</>;
 
   const card = cards[index];
+  // Kartu berjawaban tidak bersampul — soalnya langsung tampil.
+  const revealed = coverOpened || skipsCover(card.cardType);
   const awaitingAnswer = revealed && hasBackSide(card.cardType) && !answerRevealed;
   const goNext = () => {
     setDirection(1);
