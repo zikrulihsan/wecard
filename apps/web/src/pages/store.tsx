@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { startCheckout } from "@/lib/checkout";
 import { deckThemeStyle } from "@/lib/deck-theme";
 import { fetchPremiumCatalog, giftUrl, type PremiumSeries } from "@/lib/premium";
+import { PathLink } from "@/components/premium/path-link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -243,8 +244,8 @@ function PremiumCatalog({ refresh }: { refresh: number }) {
       {catalog.map((series) => {
         const owned = series.volumes.filter((volume) => volume.owned).length;
         return (
+          <div key={series.id} className="space-y-2">
           <Link
-            key={series.id}
             to={`/seri/${series.slug}`}
             className={cn("flex items-center gap-3 rounded-2xl bg-gradient-to-br p-4 text-white shadow-md transition-shadow hover:shadow-lg", deckThemeStyle(series.theme).card)}
           >
@@ -257,6 +258,8 @@ function PremiumCatalog({ refresh }: { refresh: number }) {
             </div>
             <ChevronRight className="size-5 shrink-0 text-white/80" />
           </Link>
+          {series.hasPath && <PathLink seriesSlug={series.slug} />}
+          </div>
         );
       })}
     </section>
