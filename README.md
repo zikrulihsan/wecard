@@ -52,6 +52,7 @@ pnpm install
    - `packages/supabase/seed_english_speaking.sql` — seri premium **English Speaking Practice**, 3 volume × 24 kartu (butuh migration `00011`)
    - `packages/supabase/seed_berpendapat.sql` — deck gratis **Agree or Disagree** untuk latihan berpendapat, 3 section × 8 kartu (butuh migration `00014`, jalankan terpisah)
    - `packages/supabase/seed_cpns.sql` — seri premium **Latihan SKD CPNS** (TWK, TIU, TKP), 3 volume × 18 soal pilihan ganda berpembahasan; soal TKP berpoin 1–5. Landing page-nya di `/cpns` (butuh migration `00011`; cek harga di file sebelum dijalankan)
+   - `packages/supabase/seed_cpns_kisi_2026.sql` — tambahan seri CPNS sesuai kisi-kisi KepmenPANRB 674/2026 (integritas, bela negara, bahasa Indonesia, penalaran induktif, perbandingan kuantitatif, pola simbol, jejaring & etika TIK). Jalankan setelah `seed_cpns.sql`; aman diulang
 5. Salin `.env.example` ke `apps/web/.env.local`, lalu isi URL dan anon key:
 
 ```bash

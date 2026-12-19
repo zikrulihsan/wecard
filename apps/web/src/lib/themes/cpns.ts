@@ -94,19 +94,19 @@ export const CPNS_LANDING: ThemeLanding = {
         code: "TWK",
         name: "Tes Wawasan Kebangsaan",
         emoji: "🇮🇩",
-        body: "Pancasila, UUD 1945, NKRI, Bhinneka Tunggal Ika, dan sejarah kebangsaan. Pembahasannya menyebut pasal dan tanggal yang perlu kamu ingat.",
+        body: "Empat konsensus kebangsaan, integritas, nasionalisme, bela negara, dan bahasa Indonesia. Pembahasannya menyebut pasal dan tanggal yang perlu kamu ingat.",
       },
       {
         code: "TIU",
         name: "Tes Intelegensia Umum",
         emoji: "🧩",
-        body: "Sinonim, antonim, analogi, deret angka, soal cerita, dan logika. Pembahasannya menunjukkan cara cepat mengerjakannya.",
+        body: "Penalaran induktif, silogisme, analitis, deret, perbandingan kuantitatif dua dan tiga nilai, serta pola gambar. Pembahasannya menunjukkan cara cepat mengerjakannya.",
       },
       {
         code: "TKP",
         name: "Tes Karakteristik Pribadi",
         emoji: "🤝",
-        body: "Studi kasus pelayanan publik, profesionalisme, sosial budaya, TIK, dan anti-radikalisme. Setiap pilihan berpoin 1–5, jadi kamu belajar memilih yang paling tepat, bukan sekadar benar atau salah.",
+        body: "Studi kasus pelayanan publik, jejaring kerja, sosial budaya, TIK, profesionalisme, dan anti-radikalisme. Setiap pilihan berpoin 1–5, jadi kamu belajar memilih yang paling tepat, bukan sekadar benar atau salah.",
       },
     ],
   },
@@ -140,7 +140,7 @@ export const CPNS_LANDING: ThemeLanding = {
     items: [
       {
         question: "Apakah soalnya sama dengan soal SKD asli?",
-        answer: "Tidak. Semua soal ditulis khusus untuk FlipCard dengan mengikuti materi dan gaya soal SKD. Tujuannya melatih pemahaman dan kecepatan, bukan menghafal soal.",
+        answer: "Tidak. Semua soal ditulis khusus untuk FlipCard mengikuti kisi-kisi SKD terbaru dalam KepmenPANRB Nomor 674 Tahun 2026. Tujuannya melatih pemahaman dan kecepatan, bukan menghafal soal.",
       },
       {
         question: "Bagaimana penilaian soal TKP di sini?",
