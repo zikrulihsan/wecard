@@ -132,10 +132,11 @@ BEGIN
     WHERE c.series_id = p_series AND c.created_by IS NULL
       AND k.card_type::text IN ('multiple_choice', 'true_false')
       AND NOT k.is_hidden
+      -- Hanya kartu yang belum punya level yang dibagi.
+      AND k.path_level IS NULL
   ), ranked AS (
     SELECT id, LEAST(p_levels, CEIL(rn::numeric / CEIL(n::numeric / p_levels)))::SMALLINT AS lvl
     FROM path_cards
-    WHERE path_level IS NULL
   )
   UPDATE cards SET path_level = ranked.lvl
   FROM ranked WHERE cards.id = ranked.id;
