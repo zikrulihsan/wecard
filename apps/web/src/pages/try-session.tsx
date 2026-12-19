@@ -21,6 +21,7 @@ import { freeCardCount, useTrialProgress } from "@/lib/trial/progress";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import NotFound from "@/pages/not-found";
+import { useLockPageBounce } from "@/lib/game/use-lock-page-bounce";
 
 // direction: 1 = maju, -1 = mundur — sama seperti layar main yang asli.
 const cardVariants: Variants = {
@@ -69,6 +70,7 @@ function startIndex(value: string | null, total: number): number {
 }
 
 function TrialSession({ deck }: { deck: TrialDeck }) {
+  useLockPageBounce();
   const { t, language } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();

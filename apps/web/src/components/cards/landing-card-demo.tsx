@@ -80,6 +80,7 @@ export function LandingCardDemo() {
           animate={{ x: 0, opacity: 1 }}
           transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
           drag="x"
+          dragDirectionLock
           dragConstraints={{ left: 0, right: 0 }}
           dragElastic={0.18}
           dragMomentum={false}
