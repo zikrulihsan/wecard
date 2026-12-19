@@ -8,13 +8,13 @@
  */
 export const BUSINESS = {
   /** Nama pemilik usaha / badan usaha yang tercatat di Midtrans. */
-  legalName: "[ISI NAMA USAHA / NAMA PEMILIK]",
+  legalName: "Ahsan Project",
   /** Nama produk yang dilihat pengguna. */
   productName: "FlipCard",
   /** Alamat usaha (kota cukup kalau belum punya kantor). */
   address: "[ISI ALAMAT USAHA]",
   /** Email bantuan, juga dipakai untuk permintaan refund & hapus data. */
-  supportEmail: "[ISI EMAIL BANTUAN]",
+  supportEmail: "zikrulihsanmd@gmail.com",
   /**
    * Nomor WhatsApp bantuan dalam format internasional tanpa "+" atau spasi,
    * misal "6281234567890". Kosongkan ("") kalau tidak mau menampilkan WA.
