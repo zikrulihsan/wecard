@@ -16,7 +16,7 @@ import { GameProgressBar } from "@/components/game/progress-bar";
 import { QuizScore, scoreQuiz } from "@/components/game/quiz-score";
 import { SessionSkeleton } from "@/components/game/session-skeleton";
 import { Button } from "@/components/ui/button";
-import { hasBackSide } from "@/lib/cards/formats";
+import { hasBackSide, skipsCover } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
@@ -79,7 +79,7 @@ export default function SessionPage() {
   const {
     cards,
     currentIndex,
-    isCardRevealed,
+    isCardRevealed: coverOpened,
     isAnswerRevealed,
     results,
     isActive,
@@ -128,6 +128,8 @@ export default function SessionPage() {
   }
 
   const theme = deckThemeStyle(deckTheme);
+  // Kartu berjawaban tidak bersampul — soalnya langsung tampil.
+  const isCardRevealed = coverOpened || skipsCover(currentCard.cardType);
   const awaitingAnswer =
     isCardRevealed && hasBackSide(currentCard.cardType) && !isAnswerRevealed;
 

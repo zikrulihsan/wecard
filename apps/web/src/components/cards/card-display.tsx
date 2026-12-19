@@ -9,6 +9,7 @@ import {
   hasAnswerSide,
   hasBackSide,
   isAutoGraded,
+  skipsCover,
 } from "@/lib/cards/formats";
 import { STANCE_COPY, stanceOf } from "@/lib/cards/stance";
 import { shuffle } from "@/lib/game/shuffle";
@@ -109,7 +110,26 @@ export function CardDisplay({
   // 0 = sampul, 180 = pertanyaan, 360 = jawaban. Dua sisi fisik cukup:
   // sisi depan (0/360) berganti isi dari sampul ke jawaban saat ia sedang
   // membelakangi layar, jadi pergantiannya tidak pernah terlihat.
-  const rotation = !isRevealed ? 0 : withAnswer && answerShown ? 360 : 180;
+  // Kartu berjawaban tidak bersampul: soalnya langsung tampil (lihat
+  // skipsCover), jadi kartunya dianggap sudah terbuka sejak awal.
+  const opened = isRevealed || skipsCover(card.cardType);
+  const rotation = !opened ? 0 : withAnswer && answerShown ? 360 : 180;
+
+  // Mengetuk kartu soal = membaliknya ke jawaban. Pilihan ganda & mitos-fakta
+  // dikecualikan: di sana jawaban dibuka dengan memilih, supaya ketukan yang
+  // meleset tidak membocorkan jawabannya.
+  const flip = () => {
+    if (
+      opened &&
+      hasAnswerSide(card.cardType) &&
+      !isAutoGraded(card.cardType) &&
+      !answerShown
+    ) {
+      showAnswer();
+    } else {
+      onFlip();
+    }
+  };
 
   const pick = (index: number, correct: boolean) => {
     if (answerShown) return;
@@ -143,9 +163,12 @@ export function CardDisplay({
     <div
       className="w-full max-w-sm max-h-full aspect-[3/4] cursor-pointer no-select"
       style={{ perspective: "1200px" }}
-      onClick={onFlip}
+      onClick={flip}
     >
       <m.div
+        // Tanpa animasi saat muncul: kartu tanpa sampul langsung di sisi soal,
+        // bukan berputar dari sampul.
+        initial={false}
         className="relative w-full h-full will-change-transform"
         animate={{ rotateY: rotation }}
         transition={{ duration: 0.6, ease: [0.4, 0, 0.2, 1] }}
@@ -214,7 +237,7 @@ export function CardDisplay({
             <QuestionBody
               card={card}
               details={details}
-              active={isRevealed && !answerShown}
+              active={opened && !answerShown}
               onPick={pick}
               language={language}
             />
@@ -572,6 +595,17 @@ function AnswerBody({
     case "multiple_choice": {
       const options = details.options ?? [];
       const correct = details.correctIndex ?? 0;
+      if (details.scores) {
+        return (
+          <ScoredAnswer
+            card={card}
+            options={options}
+            scores={details.scores}
+            picked={picked}
+            explanation={explanation}
+          />
+        );
+      }
       return (
         <div className="min-h-full flex flex-col justify-center gap-4">
           <p className="text-center text-sm text-neutral-500">{card.content}</p>
@@ -681,6 +715,70 @@ function StanceBody({
           ))}
         </ul>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Sisi jawaban soal berpoin (gaya TKP): tidak ada yang salah mutlak, jadi yang
+ * ditampilkan poin pilihan pemain dan poin semua pilihan, terbaik disorot.
+ */
+function ScoredAnswer({
+  card,
+  options,
+  scores,
+  picked,
+  explanation,
+}: {
+  card: GameCard;
+  options: string[];
+  scores: number[];
+  picked: number | null;
+  explanation: ReactNode;
+}) {
+  const t = useT();
+  const best = Math.max(...scores);
+  const pickedScore = picked !== null ? scores[picked] : null;
+  return (
+    <div className="min-h-full flex flex-col justify-center gap-3">
+      <p className="text-center text-sm text-neutral-500 line-clamp-3">{card.content}</p>
+      {pickedScore !== null && picked !== null && (
+        <p
+          className={cn(
+            "rounded-xl px-3 py-2 text-center text-sm font-medium",
+            pickedScore === best
+              ? "bg-emerald-50 text-emerald-700"
+              : pickedScore >= 3
+                ? "bg-amber-50 text-amber-800"
+                : "bg-rose-50 text-rose-700"
+          )}
+        >
+          {t.card.scoredVerdict(OPTION_LETTERS[picked], pickedScore, best)}
+        </p>
+      )}
+      <ul className="space-y-1.5">
+        {options.map((option, index) => (
+          <li
+            key={index}
+            className={cn(
+              "flex items-start gap-2 rounded-lg px-2.5 py-1.5 text-sm",
+              scores[index] === best
+                ? "bg-emerald-50 text-emerald-900"
+                : "text-neutral-700",
+              index === picked && "ring-1 ring-neutral-300"
+            )}
+          >
+            <span className="font-semibold text-neutral-500">
+              {OPTION_LETTERS[index]}.
+            </span>
+            <span className="flex-1">{option}</span>
+            <span className="shrink-0 font-semibold tabular-nums">
+              {t.card.points(scores[index])}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {explanation}
     </div>
   );
 }

@@ -34,6 +34,7 @@ const TrySessionPage = lazy(() => import("@/pages/try-session"));
 const SharedPlayPage = lazy(() => import("@/pages/shared-play"));
 const SeriesPage = lazy(() => import("@/pages/series"));
 const RedeemPage = lazy(() => import("@/pages/redeem"));
+const ThemeLandingPage = lazy(() => import("@/pages/theme-landing"));
 
 /**
  * Halaman tab bawah dan alur main diunduh di belakang layar begitu aplikasi
@@ -152,6 +153,8 @@ export default function App() {
         <Route path="/coba/:deckSlug" element={<TrySessionPage />} />
         <Route path="/main/:token" element={<SharedPlayPage />} />
         <Route path="/seri/:slug" element={<SeriesPage />} />
+        {/* Landing tema. Tambah tema baru di sini dan di lib/themes/meta.ts. */}
+        <Route path="/cpns" element={<ThemeLandingPage slug="cpns" />} />
         <Route element={<RequireAuth />}>
           <Route element={<AppLayout />}>
             <Route path="/home" element={<HomePage />} />
