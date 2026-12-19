@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { m } from "framer-motion";
 import { CardDisplay } from "@/components/cards/card-display";
-import { hasBackSide } from "@/lib/cards/formats";
+import { hasBackSide, skipsCover } from "@/lib/cards/formats";
 import { useI18n } from "@/lib/i18n";
 
 // Satu kartu per keluarga format, supaya pengunjung merasakan alur ngobrol
@@ -15,10 +15,13 @@ export function LandingCardDemo() {
   const demo = t.landing.demo;
   const demoCards = demo.cards;
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isRevealed, setIsRevealed] = useState(false);
+  const [coverOpened, setIsRevealed] = useState(false);
   const [isAnswerRevealed, setIsAnswerRevealed] = useState(false);
   const currentCard = demoCards[currentIndex];
   const withAnswer = hasBackSide(currentCard.cardType);
+  // Kartu berjawaban tidak bersampul: soal → jawaban → kembali ke soal.
+  const noCover = skipsCover(currentCard.cardType);
+  const isRevealed = coverOpened || noCover;
 
   // Sampul → soal → (kartu kuis) jawaban → kembali ke sampul.
   function flip() {

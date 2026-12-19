@@ -35,6 +35,7 @@ const SharedPlayPage = lazy(() => import("@/pages/shared-play"));
 const SeriesPage = lazy(() => import("@/pages/series"));
 const RedeemPage = lazy(() => import("@/pages/redeem"));
 const LegalPage = lazy(() => import("@/pages/legal"));
+const ThemeLandingPage = lazy(() => import("@/pages/theme-landing"));
 
 /**
  * Halaman tab bawah dan alur main diunduh di belakang layar begitu aplikasi
@@ -156,6 +157,8 @@ export default function App() {
         <Route path="/syarat" element={<LegalPage doc="syarat" />} />
         <Route path="/privasi" element={<LegalPage doc="privasi" />} />
         <Route path="/refund" element={<LegalPage doc="refund" />} />
+        {/* Landing tema. Tambah tema baru di sini dan di lib/themes/meta.ts. */}
+        <Route path="/cpns" element={<ThemeLandingPage slug="cpns" />} />
         <Route element={<RequireAuth />}>
           <Route element={<AppLayout />}>
             <Route path="/home" element={<HomePage />} />

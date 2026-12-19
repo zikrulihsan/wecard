@@ -10,15 +10,23 @@ export function SiteFooter() {
   const t = useT();
   return (
     <footer className="space-y-3 px-6 py-8 text-center text-sm text-neutral-500">
-      <nav aria-label={t.legal.footerNav} className="flex flex-wrap justify-center gap-x-4 gap-y-1">
-        <Link to="/syarat" className="hover:text-neutral-800 hover:underline">{t.legal.terms}</Link>
-        <Link to="/privasi" className="hover:text-neutral-800 hover:underline">{t.legal.privacy}</Link>
-        <Link to="/refund" className="hover:text-neutral-800 hover:underline">{t.legal.refund}</Link>
-      </nav>
+      <LegalLinks />
       <SupportContact className="justify-center" />
       <p>{t.landing.footer(new Date().getFullYear())}</p>
       <p className="text-xs">{t.legal.operatedBy(BUSINESS.legalName)}</p>
     </footer>
+  );
+}
+
+/** Tautan ke halaman Syarat, Privasi, dan Refund. */
+export function LegalLinks() {
+  const t = useT();
+  return (
+    <nav aria-label={t.legal.footerNav} className="flex flex-wrap justify-center gap-x-4 gap-y-1">
+      <Link to="/syarat" className="hover:text-neutral-800 hover:underline">{t.legal.terms}</Link>
+      <Link to="/privasi" className="hover:text-neutral-800 hover:underline">{t.legal.privacy}</Link>
+      <Link to="/refund" className="hover:text-neutral-800 hover:underline">{t.legal.refund}</Link>
+    </nav>
   );
 }
 

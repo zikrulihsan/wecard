@@ -48,11 +48,15 @@ export interface ListeningQuestion {
  * opsional karena tiap format hanya memakai sebagian:
  *
  * - quiz:            answer
- * - multiple_choice: options, correctIndex
+ * - multiple_choice: options, correctIndex, scores (opsional)
  * - true_false:      isTrue
  * - clue:            clues, answer
  * - ordering:        items (dalam urutan yang BENAR; diacak saat ditampilkan)
  * - listening:       questions (content kartu = teks yang dibacakan)
+ *
+ * `scores` dipakai soal bergaya TKP (CPNS): tiap pilihan punya poin 1–5 dan
+ * tidak ada yang salah mutlak. `correctIndex` tetap menunjuk pilihan berpoin
+ * tertinggi, jadi penghitung benar/salah yang lama tetap jalan.
  *
  * `explanation` boleh ada di format apa pun dan tampil di sisi jawaban.
  * Data dari DB selalu dirapikan lewat parseCardDetails() sebelum dipakai.
@@ -62,6 +66,7 @@ export interface CardDetails {
   explanation?: string;
   options?: string[];
   correctIndex?: number;
+  scores?: number[];
   isTrue?: boolean;
   clues?: string[];
   items?: string[];

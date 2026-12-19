@@ -348,6 +348,11 @@ export const en: Messages = {
     questions: "Questions",
     correct: "Correct! 🎉",
     wrong: (picked: string) => `Not quite — you picked ${picked}`,
+    scoredVerdict: (letter: string, score: number, best: number) =>
+      score === best
+        ? `Best choice! You picked ${letter} · ${score} points`
+        : `You picked ${letter} · ${score} of ${best} points`,
+    points: (score: number) => `${score} ${score === 1 ? "point" : "points"}`,
     selfGradeQuestion: "Did you get it right?",
     selfGradeRight: "✅ Right",
     selfGradeWrong: "❌ Not yet",
