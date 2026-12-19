@@ -21,6 +21,7 @@ import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 import type { DeckLanguage, DeckTheme, GameCard } from "@flipcard/types";
+import { useLockPageBounce } from "@/lib/game/use-lock-page-bounce";
 
 // Gerbang hidrasi: false saat SSR/hidrasi, true setelahnya — store zustand
 // baru terisi dari localStorage di client, jadi render pertama harus netral.
@@ -67,6 +68,7 @@ const cardVariants: Variants = {
 
 export default function SessionPage() {
   const t = useT();
+  useLockPageBounce();
   const navigate = useNavigate();
   const params = useParams();
   const deckId = params.deckId ?? "";
@@ -326,6 +328,10 @@ function SwipeableCard({
   return (
     <m.div
       drag={isRevealed ? "x" : false}
+      // Gerakan yang dimulai vertikal (menggulir isi kartu) dikunci ke sumbu
+      // itu, jadi kartu tidak ikut tergeser dan miring saat jari sedikit
+      // menyamping.
+      dragDirectionLock
       dragConstraints={{ left: 0, right: 0 }}
       dragElastic={0.5}
       dragMomentum={false}

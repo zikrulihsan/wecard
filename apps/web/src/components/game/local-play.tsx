@@ -10,6 +10,7 @@ import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { CardTimerSettings, DeckLanguage, DeckTheme, GameCard } from "@flipcard/types";
+import { useLockPageBounce } from "@/lib/game/use-lock-page-bounce";
 
 // direction: 1 = maju, -1 = mundur — sama seperti layar main yang asli.
 const cardVariants: Variants = {
@@ -52,6 +53,7 @@ export function LocalPlay({
 }) {
   const t = useT();
   const [index, setIndex] = useState(0);
+  useLockPageBounce();
   const [coverOpened, setRevealed] = useState(false);
   const [answerRevealed, setAnswerRevealed] = useState(false);
   const [results, setResults] = useState<Record<string, boolean>>({});

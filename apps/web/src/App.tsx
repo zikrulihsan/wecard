@@ -119,7 +119,11 @@ function AppLayout() {
   useClaimReferral();
   usePrefetchAppPages();
   return (
-    <div className="flex min-h-screen flex-col">
+    // min-h-dvh, bukan min-h-screen: di Safari iOS 100vh lebih tinggi dari
+    // layar yang terlihat saat bilah alamat tampil. Halaman jadi bisa
+    // ter-scroll sedikit, bilah alamat mengecil, layar sesi (yang memakai
+    // 100dvh) ikut berubah tinggi — kartu meloncat di tengah permainan.
+    <div className="flex min-h-dvh flex-col">
       <main className="flex-1 pb-bottom-nav"><Outlet /></main>
       <BottomNav />
     </div>
