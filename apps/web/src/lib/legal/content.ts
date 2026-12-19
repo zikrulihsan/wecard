@@ -207,7 +207,7 @@ export const LEGAL_PAGES: Record<LegalDoc, LegalPage> = {
         heading: "3. Cara mengajukan",
         paragraphs: [
           `Kirim ke ${contact}: email akunmu, nomor pesanan (tampil di halaman Toko dan di email dari Midtrans), dan alasannya.`,
-          "Kami menanggapi paling lambat 2 hari kerja. Kalau disetujui, dana dikembalikan ke metode pembayaran asal atau ke rekening yang kamu berikan, paling lambat [ISI JUMLAH] hari kerja. Kredit atau akses dari pesanan itu akan dicabut.",
+          "Kami menanggapi paling lambat 2 hari kerja. Kalau disetujui, dana dikembalikan ke metode pembayaran asal atau ke rekening yang kamu berikan, paling lambat 7 hari kerja. Kredit atau akses dari pesanan itu akan dicabut.",
         ],
       },
       {

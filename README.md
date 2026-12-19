@@ -151,9 +151,8 @@ workspace web.
 `/syarat`, `/privasi`, dan `/refund` publik dan ditautkan dari footer landing,
 halaman Toko, dan formulir daftar. Isinya ada di
 `apps/web/src/lib/legal/content.ts`; nama usaha, alamat, email dan WhatsApp
-bantuan, serta tanggal kebijakan ada di `apps/web/src/lib/business.ts`. Semua
-nilai bertanda `[ISI ...]` wajib diganti sebelum mengajukan akun produksi
-Midtrans.
+bantuan, serta tanggal kebijakan ada di `apps/web/src/lib/business.ts`. Ubah
+nilai-nilai itu di sana kalau identitas usaha atau kontaknya berubah.
 
 ## Struktur
 
