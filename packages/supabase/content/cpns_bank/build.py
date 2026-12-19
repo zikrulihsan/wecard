@@ -42,7 +42,11 @@ def load(name: str):
 def keep_order(options: list[str]) -> bool:
     """Pilihan yang urutannya bermakna (angka, pasal, ordinal) tidak diacak."""
     firsts = {option.split()[0] for option in options}
-    return all(option[:1].isdigit() for option in options) or len(firsts) == 1
+    return (
+        all(option[:1].isdigit() for option in options)
+        or len(firsts) == 1
+        or any("tidak dapat ditentukan" in option.lower() for option in options)
+    )
 
 
 def shuffled(question: str, options: list[str], key):
