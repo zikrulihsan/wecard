@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { m } from "framer-motion";
 import { Check, Gift, Lock, Play } from "lucide-react";
+import { PathLink } from "@/components/premium/path-link";
 import { LocalPlay } from "@/components/game/local-play";
 import { assignStances } from "@/lib/cards/stance";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
@@ -133,6 +134,8 @@ export default function SeriesPage() {
                 <h1 className="text-3xl font-bold leading-tight">{series.name}</h1>
                 {series.description && <p className="leading-relaxed text-white/90">{series.description}</p>}
               </header>
+
+              {series.hasPath && <PathLink seriesSlug={series.slug} />}
 
               {series.owned ? (
                 <p className="flex items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">

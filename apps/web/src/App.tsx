@@ -33,6 +33,7 @@ const CallbackPage = lazy(() => import("@/pages/callback"));
 const TrySessionPage = lazy(() => import("@/pages/try-session"));
 const SharedPlayPage = lazy(() => import("@/pages/shared-play"));
 const SeriesPage = lazy(() => import("@/pages/series"));
+const PathPage = lazy(() => import("@/pages/path"));
 const RedeemPage = lazy(() => import("@/pages/redeem"));
 const LegalPage = lazy(() => import("@/pages/legal"));
 const ThemeLandingPage = lazy(() => import("@/pages/theme-landing"));
@@ -154,6 +155,7 @@ export default function App() {
         <Route path="/coba/:deckSlug" element={<TrySessionPage />} />
         <Route path="/main/:token" element={<SharedPlayPage />} />
         <Route path="/seri/:slug" element={<SeriesPage />} />
+        <Route path="/seri/:slug/jalur" element={<PathPage />} />
         <Route path="/syarat" element={<LegalPage doc="syarat" />} />
         <Route path="/privasi" element={<LegalPage doc="privasi" />} />
         <Route path="/refund" element={<LegalPage doc="refund" />} />
