@@ -29,6 +29,8 @@ export type PremiumSeries = {
   theme: DeckTheme;
   language: DeckLanguage;
   priceIdr: number;
+  /** Punya jalur level (migration 00016): halaman /seri/:slug/jalur. */
+  hasPath: boolean;
   owned: boolean;
   volumes: PremiumVolume[];
 };
@@ -39,7 +41,7 @@ type RawVolume = {
 };
 type RawSeries = {
   id: string; slug: string; name: string; description: string | null; theme: unknown; language: unknown;
-  price_idr: number; owned: boolean; volumes: RawVolume[];
+  price_idr: number; has_path?: boolean; owned: boolean; volumes: RawVolume[];
 };
 
 export async function fetchPremiumCatalog(): Promise<PremiumSeries[]> {
@@ -53,6 +55,7 @@ export async function fetchPremiumCatalog(): Promise<PremiumSeries[]> {
     theme: resolveDeckTheme(series.theme),
     language: resolveDeckLanguage(series.language),
     priceIdr: series.price_idr,
+    hasPath: series.has_path === true,
     owned: series.owned,
     volumes: (series.volumes ?? []).map((volume) => ({
       id: volume.id,

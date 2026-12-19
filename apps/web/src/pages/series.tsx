@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { m } from "framer-motion";
-import { Check, Gift, Lock, Play } from "lucide-react";
+import { Check, Gift, Lock, Play, Trophy } from "lucide-react";
 import { LocalPlay } from "@/components/game/local-play";
 import { assignStances } from "@/lib/cards/stance";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
@@ -133,6 +133,21 @@ export default function SeriesPage() {
                 <h1 className="text-3xl font-bold leading-tight">{series.name}</h1>
                 {series.description && <p className="leading-relaxed text-white/90">{series.description}</p>}
               </header>
+
+              {series.hasPath && (
+                <Link
+                  to={`/seri/${series.slug}/jalur`}
+                  className="flex items-center gap-3 rounded-2xl bg-neutral-900 p-5 text-white shadow-lg"
+                >
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-neutral-900">
+                    <Trophy className="size-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{t.path.open}</span>
+                    <span className="block text-sm text-white/70">{t.path.openHint}</span>
+                  </span>
+                </Link>
+              )}
 
               {series.owned ? (
                 <p className="flex items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
