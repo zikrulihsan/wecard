@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { CheckCircle2, RotateCcw } from "lucide-react";
 import { CardDisplay } from "@/components/cards/card-display";
 import { PrimaryCta } from "@/components/landing/cta";
+import { LegalLinks, SupportContact } from "@/components/legal/site-footer";
 import { deckThemeVars } from "@/lib/deck-theme";
 import { useSignedIn } from "@/lib/supabase/use-signed-in";
 import { CPNS_LANDING } from "@/lib/themes/cpns";
@@ -187,6 +188,8 @@ export default function ThemeLandingPage({ slug }: { slug: ThemeSlug }) {
 
       <footer className="space-y-2 px-6 py-8 text-center text-sm text-neutral-500">
         <p>{theme.disclaimer}</p>
+        <LegalLinks />
+        <SupportContact className="justify-center" />
         <p>
           <Link to="/" className="hover:underline">FlipCard</Link> · © {new Date().getFullYear()}
         </p>

@@ -716,6 +716,22 @@ export const en: Messages = {
     loadError: "Your balance couldn't be loaded.",
   },
 
+  legal: {
+    terms: "Terms of Service",
+    privacy: "Privacy Policy",
+    refund: "Refund Policy",
+    footerNav: "Policies",
+    contact: "Help:",
+    operatedBy: (name: string) => `Operated by ${name}`,
+    home: "Front page",
+    updated: (date: string) => `Last updated: ${date}`,
+    indonesianOnly: "This document is only available in Indonesian.",
+    registerConsentBefore: "By signing up, you agree to the ",
+    registerConsentAnd: " and ",
+    registerConsentAfter: ".",
+    storeHelp: "Payment problem or want a refund? Contact us.",
+  },
+
   notFound: {
     title: "We couldn't find that page",
     body: "The link may have changed, or the deck was deleted. Your other decks are still on your home screen.",

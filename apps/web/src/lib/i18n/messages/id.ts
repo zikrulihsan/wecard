@@ -750,6 +750,22 @@ export const id = {
     loadError: "Saldo belum bisa dimuat.",
   },
 
+  legal: {
+    terms: "Syarat & Ketentuan",
+    privacy: "Kebijakan Privasi",
+    refund: "Kebijakan Refund",
+    footerNav: "Kebijakan",
+    contact: "Bantuan:",
+    operatedBy: (name: string) => `Dikelola oleh ${name}`,
+    home: "Halaman depan",
+    updated: (date: string) => `Terakhir diperbarui: ${date}`,
+    indonesianOnly: "Dokumen ini hanya tersedia dalam bahasa Indonesia.",
+    registerConsentBefore: "Dengan mendaftar, kamu menyetujui ",
+    registerConsentAnd: " dan ",
+    registerConsentAfter: ".",
+    storeHelp: "Ada kendala pembayaran atau mau refund? Hubungi kami.",
+  },
+
   notFound: {
     title: "Halamannya nggak ketemu",
     body: "Mungkin tautannya sudah berubah, atau decknya sudah dihapus. Deck lainmu tetap ada di beranda.",

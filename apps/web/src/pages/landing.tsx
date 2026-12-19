@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { buttonVariants } from "@/components/ui/button";
 import { Faq } from "@/components/landing/faq";
+import { SiteFooter } from "@/components/legal/site-footer";
 import { Hero } from "@/components/landing/hero";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { Pricing } from "@/components/landing/pricing";
@@ -63,9 +64,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <footer className="px-6 py-8 text-center text-sm text-neutral-500">
-        {t.landing.footer(new Date().getFullYear())}
-      </footer>
+      <SiteFooter />
     </main>
   );
 }
