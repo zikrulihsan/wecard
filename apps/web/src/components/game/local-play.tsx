@@ -37,6 +37,7 @@ export function LocalPlay({
   cards,
   badge,
   timer,
+  quiz = false,
   onExit,
   renderDone,
 }: {
@@ -47,6 +48,12 @@ export function LocalPlay({
   badge?: string;
   /** Timer per kartu; tanpa ini (atau 0 detik) main tanpa timer. */
   timer?: CardTimerSettings;
+  /**
+   * Mode latihan (jalur level): kartu langsung memberi warna benar/salah,
+   * progres berupa titik per soal, ada hitungan benar beruntun, dan tidak
+   * ada tombol mundur.
+   */
+  quiz?: boolean;
   onExit: () => void;
   renderDone: (results: Record<string, boolean>) => ReactNode;
 }) {
@@ -80,6 +87,13 @@ export function LocalPlay({
   const exit = () => {
     if (confirm(t.game.confirmExit)) onExit();
   };
+  const answered = results[card.id] !== undefined;
+  // Benar beruntun: dihitung mundur dari soal yang terakhir dijawab.
+  let combo = 0;
+  for (let i = answered ? index : index - 1; i >= 0; i--) {
+    if (results[cards[i].id] !== true) break;
+    combo += 1;
+  }
 
   return (
     <div
@@ -91,8 +105,29 @@ export function LocalPlay({
           <X className="size-5" />
         </Button>
         <div className="flex-1 px-2">
-          <GameProgressBar current={index} total={cards.length} />
+          {quiz && cards.length <= 20 ? (
+            <QuizDots cards={cards} index={index} results={results} />
+          ) : (
+            <GameProgressBar current={index} total={cards.length} />
+          )}
         </div>
+        {quiz && (
+          <AnimatePresence>
+            {combo >= 2 && (
+              <m.span
+                key={combo}
+                initial={{ scale: 0.5, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.5, opacity: 0 }}
+                transition={{ type: "spring", stiffness: 400, damping: 15 }}
+                aria-label={t.game.combo(combo)}
+                className="shrink-0 rounded-full bg-orange-500 px-2.5 py-1 text-xs font-bold text-white shadow"
+              >
+                🔥 {combo}
+              </m.span>
+            )}
+          </AnimatePresence>
+        )}
         {timer && timer.seconds > 0 && (
           <CardTimer
             key={card.id}
@@ -128,13 +163,24 @@ export function LocalPlay({
               language={language}
               result={results[card.id]}
               onResult={(correct) => setResults((value) => ({ ...value, [card.id]: correct }))}
+              quizMode={quiz}
             />
           </m.div>
         </AnimatePresence>
       </div>
 
       <div className="shrink-0 px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {!revealed ? (
+        {quiz && revealed ? (
+          answered || answerRevealed ? (
+            <Button onClick={goNext} size="lg" className="w-full rounded-full">
+              {index + 1 >= cards.length ? t.game.seeResult : t.game.quizNext}
+            </Button>
+          ) : (
+            <Button onClick={() => setAnswerRevealed(true)} variant="ghost" size="lg" className="w-full rounded-full text-muted-foreground">
+              {t.game.dontKnow}
+            </Button>
+          )
+        ) : !revealed ? (
           <Button onClick={() => setRevealed(true)} size="lg" className="w-full rounded-full">
             {t.game.openCard}
           </Button>
@@ -161,6 +207,45 @@ export function LocalPlay({
             )}
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** Progres mode latihan: satu titik per soal, hijau benar, merah salah. */
+function QuizDots({
+  cards,
+  index,
+  results,
+}: {
+  cards: GameCard[];
+  index: number;
+  results: Record<string, boolean>;
+}) {
+  const t = useT();
+  return (
+    <div>
+      <p className="mb-1.5 text-xs text-muted-foreground">
+        {t.game.progress(Math.min(index + 1, cards.length), cards.length)}
+      </p>
+      <div className="flex gap-1" aria-hidden>
+        {cards.map((item, i) => {
+          const result = results[item.id];
+          return (
+            <m.span
+              key={item.id}
+              initial={false}
+              animate={{ scaleY: i === index ? 1.6 : 1 }}
+              className={cn(
+                "h-1.5 flex-1 rounded-full transition-colors",
+                result === true ? "bg-emerald-500"
+                  : result === false ? "bg-rose-500"
+                  : i === index ? "bg-neutral-500"
+                  : "bg-neutral-200"
+              )}
+            />
+          );
+        })}
       </div>
     </div>
   );

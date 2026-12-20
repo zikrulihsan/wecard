@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { m } from "framer-motion";
 import { Eye, EyeOff, Volume2, Square } from "lucide-react";
 import type { CardDetails, GameCard } from "@flipcard/types";
@@ -34,7 +34,17 @@ interface CardDisplayProps {
    * yang tersimpan sebelum bahasa deck dicatat), ditebak dari teksnya.
    */
   language?: Language;
+  /**
+   * Mode latihan (jalur level): pilihan langsung berwarna benar/salah,
+   * kartu baru dibalik ke pembahasan sesaat kemudian, label format dan
+   * bintang kesulitan diganti nama topik supaya tidak bentrok dengan
+   * bintang level.
+   */
+  quizMode?: boolean;
 }
+
+/** Jeda antara warna benar/salah muncul dan kartu dibalik ke pembahasan. */
+const QUIZ_FLIP_DELAY_MS = 750;
 
 const difficultyStyles: Record<
   GameCard["difficulty"],
@@ -69,6 +79,7 @@ export function CardDisplay({
   result,
   onResult,
   language,
+  quizMode = false,
 }: CardDisplayProps) {
   const t = useT();
   const [localAnswer, setLocalAnswer] = useState(false);
@@ -132,13 +143,31 @@ export function CardDisplay({
   };
 
   const pick = (index: number, correct: boolean) => {
-    if (answerShown) return;
+    if (answerShown || (quizMode && picked !== null)) return;
     setPicked(index);
     record(correct);
-    showAnswer();
+    if (!quizMode) {
+      showAnswer();
+      return;
+    }
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      navigator.vibrate(correct ? 15 : [30, 40, 30]);
+    }
   };
 
-  const badge = card.level ? (
+  // Mode latihan: warna benar/salah tampil dulu di pilihan, baru kartu
+  // dibalik. Ref supaya timer tidak ikut diulang tiap render.
+  const showAnswerRef = useRef(showAnswer);
+  useEffect(() => {
+    showAnswerRef.current = showAnswer;
+  });
+  useEffect(() => {
+    if (!quizMode || picked === null || answerShown) return;
+    const timer = window.setTimeout(() => showAnswerRef.current(), QUIZ_FLIP_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [quizMode, picked, answerShown]);
+
+  const badge = quizMode ? null : card.level ? (
     <span
       className="text-sm tracking-tight text-amber-500"
       aria-label={t.common.levelOf(card.level)}
@@ -178,7 +207,7 @@ export function CardDisplay({
         {withAnswer && answerShown ? (
           <Face>
             <FaceHeader
-              label={opinion ? t.card.stanceHeader : t.card.answerHeader}
+              label={opinion ? t.card.stanceHeader : quizMode ? card.sectionName : t.card.answerHeader}
               badge={badge}
             />
             <div className="flex-1 min-h-0 overflow-y-auto -mx-2 px-2">
@@ -189,6 +218,7 @@ export function CardDisplay({
                   card={card}
                   details={details}
                   picked={picked}
+                  quizMode={quizMode}
                 />
               )}
             </div>
@@ -227,9 +257,11 @@ export function CardDisplay({
         <Face back>
           <FaceHeader
             label={
-              <>
-                {type.emoji} {type.label}
-              </>
+              quizMode ? card.sectionName : (
+                <>
+                  {type.emoji} {type.label}
+                </>
+              )
             }
             badge={badge}
           />
@@ -237,13 +269,14 @@ export function CardDisplay({
             <QuestionBody
               card={card}
               details={details}
-              active={opened && !answerShown}
+              active={opened && !answerShown && !(quizMode && picked !== null)}
               onPick={pick}
               language={language}
+              feedback={quizMode ? picked : null}
             />
           </div>
           <div className="text-xs text-neutral-400 text-center pt-3 mt-3 border-t border-neutral-100">
-            {withAnswer && !answerShown ? type.hint : card.sectionName}
+            {withAnswer && !answerShown ? type.hint : quizMode ? null : card.sectionName}
           </div>
         </Face>
       </m.div>
@@ -293,12 +326,15 @@ function QuestionBody({
   active,
   onPick,
   language,
+  feedback = null,
 }: {
   card: GameCard;
   details: CardDetails;
   active: boolean;
   onPick: (index: number, correct: boolean) => void;
   language?: Language;
+  /** Mode latihan: pilihan yang baru dipilih, untuk mewarnai benar/salah. */
+  feedback?: number | null;
 }) {
   const t = useT();
   const prompt = (
@@ -313,31 +349,57 @@ function QuestionBody({
   );
 
   switch (card.cardType) {
-    case "multiple_choice":
+    case "multiple_choice": {
+      const scores = details.scores;
+      const best = scores ? Math.max(...scores) : null;
+      const isBest = (index: number) =>
+        scores && best !== null ? scores[index] === best : index === details.correctIndex;
       return (
         <div className="my-auto space-y-4">
           {prompt}
           <div className="space-y-2">
-            {(details.options ?? []).map((option, index) => (
-              <button
-                key={index}
-                type="button"
-                disabled={!active}
-                onClick={(event) => {
-                  stop(event);
-                  onPick(index, index === details.correctIndex);
-                }}
-                className="w-full flex items-start gap-3 rounded-xl border border-neutral-200 px-3 py-2.5 text-left text-sm text-neutral-800 hover:border-primary/50 hover:bg-primary/5 transition-colors"
-              >
-                <span className="font-semibold text-neutral-500">
-                  {OPTION_LETTERS[index]}.
-                </span>
-                <span>{option}</span>
-              </button>
-            ))}
+            {(details.options ?? []).map((option, index) => {
+              const state =
+                feedback === null ? "idle"
+                  : isBest(index) ? "right"
+                  : index === feedback ? "wrong"
+                  : "muted";
+              return (
+                <m.button
+                  key={index}
+                  type="button"
+                  disabled={!active}
+                  onClick={(event) => {
+                    stop(event);
+                    onPick(index, isBest(index));
+                  }}
+                  animate={
+                    state === "wrong" ? { x: [0, -7, 7, -5, 5, 0] }
+                      : state === "right" && index === feedback ? { scale: [1, 1.04, 1] }
+                      : { x: 0, scale: 1 }
+                  }
+                  transition={{ duration: 0.4 }}
+                  className={cn(
+                    "w-full flex items-start gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors",
+                    state === "idle" && "border-neutral-200 text-neutral-800 hover:border-primary/50 hover:bg-primary/5",
+                    state === "right" && "border-emerald-500 bg-emerald-50 text-emerald-900",
+                    state === "wrong" && "border-rose-500 bg-rose-50 text-rose-900",
+                    state === "muted" && "border-neutral-100 text-neutral-400"
+                  )}
+                >
+                  <span className={cn("font-semibold", state === "idle" ? "text-neutral-500" : "")}>
+                    {OPTION_LETTERS[index]}.
+                  </span>
+                  <span className="flex-1">{option}</span>
+                  {state === "right" && <span aria-hidden>✓</span>}
+                  {state === "wrong" && <span aria-hidden>✕</span>}
+                </m.button>
+              );
+            })}
           </div>
         </div>
       );
+    }
 
     case "true_false":
       return (
@@ -556,10 +618,12 @@ function AnswerBody({
   card,
   details,
   picked,
+  quizMode = false,
 }: {
   card: GameCard;
   details: CardDetails;
   picked: number | null;
+  quizMode?: boolean;
 }) {
   const t = useT();
   const explanation = details.explanation && (
@@ -595,6 +659,18 @@ function AnswerBody({
     case "multiple_choice": {
       const options = details.options ?? [];
       const correct = details.correctIndex ?? 0;
+      if (quizMode) {
+        return (
+          <QuizAnswer
+            card={card}
+            options={options}
+            correct={correct}
+            scores={details.scores}
+            picked={picked}
+            explanation={explanation}
+          />
+        );
+      }
       if (details.scores) {
         return (
           <ScoredAnswer
@@ -778,6 +854,73 @@ function ScoredAnswer({
           </li>
         ))}
       </ul>
+      {explanation}
+    </div>
+  );
+}
+
+/**
+ * Sisi pembahasan mode latihan: vonis besar di atas (benar / belum tepat /
+ * dilewati), jawaban terbaik, lalu pembahasannya. Soal berpoin (TKP)
+ * menampilkan poin pilihan pemain dan pilihan terbaik.
+ */
+function QuizAnswer({
+  card,
+  options,
+  correct,
+  scores,
+  picked,
+  explanation,
+}: {
+  card: GameCard;
+  options: string[];
+  correct: number;
+  scores?: number[];
+  picked: number | null;
+  explanation: ReactNode;
+}) {
+  const t = useT();
+  const best = scores ? Math.max(...scores) : null;
+  const bestIndex = scores && best !== null ? scores.indexOf(best) : correct;
+  const pickedScore = scores && picked !== null ? scores[picked] : null;
+  const right = picked !== null && (scores ? pickedScore === best : picked === correct);
+  const tone = picked === null ? "skip" : right ? "right" : scores && pickedScore !== null && pickedScore >= 3 ? "close" : "wrong";
+  const title =
+    tone === "skip" ? t.card.quizSkipped
+      : tone === "right" ? t.card.quizRight
+      : tone === "close" ? t.card.quizClose
+      : t.card.quizWrong;
+  return (
+    <div className="min-h-full flex flex-col justify-center gap-3">
+      <m.div
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 320, damping: 18, delay: 0.25 }}
+        className={cn(
+          "rounded-2xl px-4 py-3 text-center",
+          tone === "right" && "bg-emerald-500 text-white",
+          tone === "close" && "bg-amber-400 text-amber-950",
+          tone === "wrong" && "bg-rose-500 text-white",
+          tone === "skip" && "bg-neutral-200 text-neutral-700"
+        )}
+      >
+        <p className="text-xl font-extrabold">{title}</p>
+        {scores && pickedScore !== null && best !== null && (
+          <p className="text-sm font-medium opacity-90">{t.card.quizPoints(pickedScore, best)}</p>
+        )}
+        {!scores && picked !== null && !right && (
+          <p className="text-sm font-medium opacity-90">{t.card.quizYouPicked(`${OPTION_LETTERS[picked]}. ${options[picked] ?? ""}`)}</p>
+        )}
+      </m.div>
+      <p className="text-center text-xs text-neutral-500 line-clamp-3">{card.content}</p>
+      <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
+          {scores ? t.card.quizBestAnswer : t.card.quizRightAnswer}
+        </p>
+        <p className="text-base font-semibold text-neutral-900">
+          {OPTION_LETTERS[bestIndex]}. {options[bestIndex] ?? ""}
+        </p>
+      </div>
       {explanation}
     </div>
   );

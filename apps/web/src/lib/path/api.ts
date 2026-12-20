@@ -4,6 +4,7 @@ import { toGameCards } from "@/lib/cards/to-game-cards";
 import { resolveDeckLanguage } from "@/lib/deck-language";
 import { resolveDeckTheme } from "@/lib/deck-theme";
 import { createClient } from "@/lib/supabase/client";
+import { pathStars } from "@/lib/path/rules";
 
 /**
  * Jalur level seri kuis (migration 00016): materi → topik → level → ujian
@@ -139,6 +140,43 @@ export function ownsAllVolumes(map: PathMap) {
   return map.volumes.every((volume) => volume.owned);
 }
 
+/**
+ * Langkah yang paling masuk akal berikutnya, untuk tombol "Lanjutkan":
+ * level terbuka pertama yang belum lulus (urut materi lalu topik), lalu
+ * ujian bab yang sudah terbuka, lalu tryout. `buy` artinya semua yang
+ * gratis sudah lulus dan sisanya ada di paket. `volumeIndex` membatasi
+ * pencarian ke satu materi lebih dulu (tab yang sedang dibuka).
+ */
+export type NextStep = { kind: "play"; node: PathNode } | { kind: "buy" } | { kind: "done" };
+
+export function findNextStep(map: PathMap, volumeIndex?: number): NextStep {
+  const ordered = volumeIndex === undefined
+    ? map.volumes
+    : [map.volumes[volumeIndex], ...map.volumes.filter((_, index) => index !== volumeIndex)].filter(Boolean);
+  let lockedByPaywall = false;
+  for (const volume of ordered) {
+    for (const topic of volume.topics) {
+      for (const level of topic.levels) {
+        if (level.passed || !isLevelUnlocked(topic, level)) continue;
+        if (canAccessLevel(volume, level)) return { kind: "play", node: { kind: "level", volume, topic, level } };
+        lockedByPaywall = true;
+      }
+    }
+  }
+  for (const volume of ordered) {
+    for (const topic of volume.topics) {
+      if (topic.exam.passed || !isExamUnlocked(topic)) continue;
+      if (volume.owned) return { kind: "play", node: { kind: "exam", volume, topic } };
+      lockedByPaywall = true;
+    }
+  }
+  if (isTryoutUnlocked(map) && !map.tryout.passed) {
+    if (ownsAllVolumes(map)) return { kind: "play", node: { kind: "tryout" } };
+    lockedByPaywall = true;
+  }
+  return lockedByPaywall ? { kind: "buy" } : { kind: "done" };
+}
+
 /** Total bintang yang sudah didapat dan yang bisa didapat. */
 export function countStars(map: PathMap) {
   let earned = 0;
@@ -221,4 +259,45 @@ export async function recordPathResult(
   const result = data as { ok: boolean; code?: string; stars?: number; passed?: boolean; first_pass?: boolean };
   if (!result?.ok) return { ok: false, code: result?.code ?? "unknown" };
   return { ok: true, stars: result.stars ?? 0, passed: result.passed ?? false, firstPass: result.first_pass ?? false };
+}
+
+/** Hasil level yang belum masuk ke server (main sebagai tamu). */
+export type LocalLevelResult = { sectionId: string; stage: number; correct: number; total: number };
+
+/**
+ * Tempelkan hasil level lokal ke peta, supaya tamu melihat bintang dan
+ * kemajuannya sendiri. Hanya menaikkan, tidak pernah menurunkan hasil server.
+ */
+export function applyLocalResults(map: PathMap, results: LocalLevelResult[]): PathMap {
+  if (results.length === 0) return map;
+  return {
+    ...map,
+    volumes: map.volumes.map((volume) => ({
+      ...volume,
+      topics: volume.topics.map((topic) => ({
+        ...topic,
+        levels: topic.levels.map((level) => {
+          const local = results.find((item) => item.sectionId === topic.id && item.stage === level.stage);
+          if (!local || local.total !== level.cardTotal) return level;
+          const stars = pathStars(local.correct, local.total);
+          if (stars <= level.stars) return level;
+          return { ...level, stars, passed: level.passed || stars >= 1, bestCorrect: local.correct, bestTotal: local.total };
+        }),
+      })),
+    })),
+  };
+}
+
+/** Simpan hasil tamu ke akun setelah ia masuk. Mengembalikan jumlah yang tersimpan. */
+export async function saveLocalResults(map: PathMap, results: LocalLevelResult[]) {
+  let saved = 0;
+  for (const result of results) {
+    const volume = map.volumes.find((item) => item.topics.some((topic) => topic.id === result.sectionId));
+    const topic = volume?.topics.find((item) => item.id === result.sectionId);
+    const level = topic?.levels.find((item) => item.stage === result.stage);
+    if (!volume || !topic || !level) continue;
+    const outcome = await recordPathResult(map, { kind: "level", volume, topic, level }, result.correct, result.total);
+    if (outcome.ok) saved += 1;
+  }
+  return saved;
 }

@@ -170,7 +170,9 @@ export default function SeriesPage() {
                       <div className="min-w-0 flex-1">
                         <h3 className="font-semibold leading-snug">{shortVolumeName(series, volume)}</h3>
                         {volume.description && <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{volume.description}</p>}
-                        <p className="mt-1 text-xs text-muted-foreground">{t.premium.volumeCards(volume.cardTotal, volume.previewCount)}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {series.hasPath ? t.premium.volumePathCards(volume.cardTotal, volume.previewCount) : t.premium.volumeCards(volume.cardTotal, volume.previewCount)}
+                        </p>
                       </div>
                       {volume.owned ? <Check aria-label={t.premium.owned} className="size-5 text-emerald-600" /> : <Lock aria-hidden className="size-4 text-neutral-400" />}
                     </div>
@@ -180,9 +182,20 @@ export default function SeriesPage() {
                       </Link>
                     ) : (
                       <div className="flex flex-wrap gap-2">
-                        <Button variant="outline" className="flex-1 rounded-full" disabled={busy !== null || volume.previewCount === 0} onClick={() => openPreview(volume)}>
-                          {t.premium.tryFree(volume.previewCount)}
-                        </Button>
+                        {series.hasPath ? (
+                          // Seri berjalur: coba gratis lewat Level 1 di jalur (10 soal, progres
+                          // tersimpan), bukan memutar semua soal gratis sekaligus.
+                          <Link
+                            to={`/seri/${series.slug}/jalur?materi=${volume.volume}`}
+                            className={buttonVariants({ variant: "outline", className: "flex-1 rounded-full" })}
+                          >
+                            {t.premium.tryPathFree}
+                          </Link>
+                        ) : (
+                          <Button variant="outline" className="flex-1 rounded-full" disabled={busy !== null || volume.previewCount === 0} onClick={() => openPreview(volume)}>
+                            {t.premium.tryFree(volume.previewCount)}
+                          </Button>
+                        )}
                         <Button className="flex-1 rounded-full" disabled={busy !== null} onClick={() => buy({ product: "volume", categoryId: volume.id })}>
                           {signedIn ? t.premium.buyVolume(formatIdr(volume.priceIdr)) : t.premium.signInToBuy}
                         </Button>
