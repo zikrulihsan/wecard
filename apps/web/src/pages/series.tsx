@@ -187,7 +187,7 @@ export default function SeriesPage() {
                           // tersimpan), bukan memutar semua soal gratis sekaligus.
                           <Link
                             to={`/seri/${series.slug}/jalur?materi=${volume.volume}`}
-                            className={buttonVariants({ variant: "outline", className: "flex-1 rounded-full" })}
+                            className={buttonVariants({ variant: "outline", className: "flex-1 rounded-full border-neutral-200 bg-white" })}
                           >
                             {t.premium.tryPathFree}
                           </Link>
