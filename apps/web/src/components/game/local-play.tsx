@@ -111,22 +111,17 @@ export function LocalPlay({
             <GameProgressBar current={index} total={cards.length} />
           )}
         </div>
-        {quiz && (
-          <AnimatePresence>
-            {combo >= 2 && (
-              <m.span
-                key={combo}
-                initial={{ scale: 0.5, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.5, opacity: 0 }}
-                transition={{ type: "spring", stiffness: 400, damping: 15 }}
-                aria-label={t.game.combo(combo)}
-                className="shrink-0 rounded-full bg-orange-500 px-2.5 py-1 text-xs font-bold text-white shadow"
-              >
-                🔥 {combo}
-              </m.span>
-            )}
-          </AnimatePresence>
+        {quiz && combo >= 2 && (
+          <m.span
+            key={combo}
+            initial={{ scale: 0.6 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", stiffness: 400, damping: 12 }}
+            aria-label={t.game.combo(combo)}
+            className="shrink-0 rounded-full bg-orange-500 px-2.5 py-1 text-xs font-bold text-white shadow"
+          >
+            🔥 {combo}
+          </m.span>
         )}
         {timer && timer.seconds > 0 && (
           <CardTimer

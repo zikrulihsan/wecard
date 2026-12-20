@@ -979,6 +979,9 @@ export const en: Messages = {
   },
 
   path: {
+    streakStart: "Start a streak",
+    perfect: "Perfect, all correct!",
+    nextStarHint: (need: number, star: number) => `Get ${need} right for ${star} stars.`,
     reviewBadge: "Review",
     guestSaved: (count: number) => `${count} level results from this device are now saved to your account.`,
     dailyGoal: (today: number, goal: number) => `Daily goal ${Math.min(today, goal)}/${goal} questions`,

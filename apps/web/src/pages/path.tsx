@@ -46,6 +46,7 @@ import {
 import {
   PASS_PERCENT,
   TRYOUT_SECONDS_PER_CARD,
+  TWO_STAR_PERCENT,
   passMark,
   pathStars,
   pickExamCards,
@@ -330,7 +331,7 @@ export default function PathPage() {
                     <h1 className="text-2xl font-bold leading-tight">{map.name}</h1>
                     <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                       <span className={cn("rounded-full px-2.5 py-0.5", daily.streak > 0 ? "bg-orange-500/90" : "bg-white/20")}>
-                        🔥 {t.path.streak(daily.streak)}
+                        🔥 {daily.streak > 0 ? t.path.streak(daily.streak) : t.path.streakStart}
                       </span>
                       <span className="flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5">
                         <Star className="size-3.5 fill-amber-300 text-amber-300" />{stars.earned}/{stars.max}
@@ -344,7 +345,7 @@ export default function PathPage() {
                     : daily.today >= daily.goal ? t.path.dailyDone
                     : t.path.dailyLeft(daily.goal - daily.today)}
                 </p>
-                <ContinueButton step={nextStep} disabled={busy} onPlay={(node) => start(map, node)} onBuy={goBuy} />
+                <ContinueButton step={nextStep} fresh={stars.earned === 0} disabled={busy} onPlay={(node) => start(map, node)} onBuy={goBuy} />
               </header>
 
               {signedIn === false && (
@@ -437,11 +438,14 @@ export default function PathPage() {
 /** Tombol utama di peta: langsung ke langkah berikutnya, tanpa mencari. */
 function ContinueButton({
   step,
+  fresh,
   disabled,
   onPlay,
   onBuy,
 }: {
   step: NextStep;
+  /** Belum pernah lulus level apa pun: tombolnya "Mulai dari sini". */
+  fresh: boolean;
   disabled: boolean;
   onPlay: (node: PathNode) => void;
   onBuy: () => void;
@@ -468,7 +472,6 @@ function ContinueButton({
   const { node } = step;
   const title = node.kind === "level" ? `${node.topic.name} · ${t.path.level(node.level.stage)}`
     : node.kind === "exam" ? `${node.topic.name} · ${t.path.exam}` : t.path.tryout;
-  const fresh = node.kind === "level" && node.level.stage === 1 && node.level.bestTotal === null;
   const meta = node.kind === "level"
     ? t.path.levelMeta(node.level.cardTotal, Math.max(1, Math.round((node.level.cardTotal * SECONDS_PER_LEVEL_CARD) / 60)))
     : node.kind === "exam" ? t.path.examHint(Math.min(node.topic.exam.cardTotal, 15)) : "";
@@ -829,7 +832,10 @@ function PathDone({
             {correct}<span className="text-2xl text-muted-foreground">/{total}</span>
           </p>
           <p className="leading-relaxed text-muted-foreground">
-            {passed ? (improved ? t.path.improved : t.path.passedBody(correct, total)) : t.path.failedBody(correct, total, passMark(total))}
+            {!passed ? t.path.failedBody(correct, total, passMark(total))
+              : improved ? t.path.improved
+              : stars >= 3 ? t.path.perfect
+              : t.path.nextStarHint(Math.ceil(((stars === 1 ? TWO_STAR_PERCENT : 100) * total) / 100), stars + 1)}
           </p>
         </div>
         {node.kind === "exam" && passed && (

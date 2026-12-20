@@ -1013,6 +1013,9 @@ export const id = {
   },
 
   path: {
+    streakStart: "Mulai beruntun",
+    perfect: "Sempurna, benar semua!",
+    nextStarHint: (need: number, star: number) => `Benar ${need} soal untuk ${star} bintang.`,
     reviewBadge: "Ulangi",
     guestSaved: (count: number) => `${count} hasil level dari perangkat ini sudah tersimpan di akunmu.`,
     dailyGoal: (today: number, goal: number) => `Target harian ${Math.min(today, goal)}/${goal} soal`,
