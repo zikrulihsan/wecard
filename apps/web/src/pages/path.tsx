@@ -555,7 +555,7 @@ function TopicPath({
                     className={cn("pointer-events-none absolute inset-0 rounded-full bg-gradient-to-br", theme.card)}
                     style={{ willChange: "transform, opacity" }}
                     initial={{ scale: 1, opacity: 0.35 }}
-                    animate={{ scale: 1.5, opacity: 0 }}
+                    animate={{ scale: 1.35, opacity: 0 }}
                     transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }}
                   />
                 )}
