@@ -202,6 +202,8 @@ def main() -> int:
                 seen.add(question)
                 details = card_details(item, where, errors)
                 positions[details["correctIndex"]] += 1
+                if item.get("cek"):
+                    checks.append(f"- **{name.upper()} · {slug} {card_id}** — {question[:90]}…  \n  {item['cek']}")
                 rows.append(
                     f"  ({sql(card_id)}, {sql(topic['section'])}, 'multiple_choice', {sql(DIFFICULTY.get(level, 'easy'))}, "
                     f"{CARD_LEVEL.get(level, 3)}, {level}, {sql(question)}, "

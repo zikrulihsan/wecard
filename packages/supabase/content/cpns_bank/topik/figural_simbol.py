@@ -1,0 +1,177 @@
+# TIU · Figural (pola simbol), format SKD. Menggantikan topik lama
+# "figural-simbol" di tiu.py. Gambar diganti simbol Unicode; aturan perubahan
+# ditulis di pembahasan. Semua soal orisinal.
+#
+# Urutan arah searah jarum jam (45° per langkah): ↑ ↗ → ↘ ↓ ↙ ← ↖
+# Setengah lingkaran, bagian hitam diputar 90° searah jarum jam: ◐ ◓ ◑ ◒
+
+P_SERI = "Figural serial: cek arah putar (45° atau 90°), lalu isi dan jumlah simbol; tiap atribut bisa punya aturan sendiri."
+P_ANALOGI = "Analogi figural: catat semua perubahan A ke B (arah, isi, jumlah, posisi), lalu terapkan persis ke C."
+P_BEDA = "Ketidaksamaan figural: rumuskan aturan dari opsi yang mirip, lalu cari satu yang melanggar."
+P_GRID = "Matriks figural: baca aturan per baris, cocokkan dengan kolom, baru isi sel kosong."
+P_CERMIN = "Bayangan cermin: cermin tegak membalik urutan dan arah kiri–kanan; cermin mendatar membalik atas–bawah, urutan tetap."
+
+H3 = ["", "Kolom 1", "Kolom 2", "Kolom 3"]
+
+
+def grid(r1, r2, r3):
+    return {"caption": "Matriks simbol 3 × 3", "headers": H3,
+            "rows": [["Baris 1", *r1], ["Baris 2", *r2], ["Baris 3", *r3]]}
+
+
+TOPIC = {
+    "section": "c5000000-0000-0000-0002-000000000005", "vol": 2, "sec": 5,
+    "rename": {
+        "name": "Figural (Pola Simbol)",
+        "description": "Pola simbol berurutan, analogi gambar, matriks 3 × 3, dan mencari gambar yang berbeda dengan aturan putar, isi, jumlah, dan cermin.",
+    },
+    "_expect_items": {1: 8, 2: 8, 3: 10},
+    "_expect_replaces": {
+        "c5000000-0002-0005-0000-000000000001": (1, 1),
+        "c5000000-0002-0005-0000-000000000002": (1, 2),
+        "c5000000-0002-0005-0000-000000000003": (2, 3),
+        "c5000000-0002-0005-0000-000000000004": (2, 4),
+    },
+    "items": [
+        # ---------------- Level 1 ----------------
+        {"level": 1, "pattern": P_SERI,
+         "q": "→  ↓  ←  ↑  →  …  Simbol berikutnya adalah…",
+         "options": ["↑", "↓", "←", "→", "↘"], "key": 1,
+         "explanation": "Setiap langkah panah berputar 90° searah jarum jam: → ↓ ← ↑, lalu kembali ke →. Setelah → berikutnya ↓."},
+        {"level": 1, "pattern": P_SERI,
+         "q": "▲  △  ■  □  ●  …  Simbol berikutnya adalah…",
+         "options": ["●", "□", "○", "△", "◆"], "key": 2,
+         "explanation": "Simbol datang berpasangan: bangun yang sama muncul terisi, lalu kosong. Pasangan ketiga dibuka dengan ●, jadi berikutnya ○."},
+        {"level": 1, "pattern": P_SERI,
+         "q": "◆  ◆◇  ◆◇◆  ◆◇◆◇  …  Gambar berikutnya adalah…",
+         "options": ["◆◇◆◇", "◇◆◇◆◇", "◆◇◆◇◇", "◆◆◇◆◇", "◆◇◆◇◆"], "key": 4,
+         "explanation": "Setiap gambar menambah satu simbol di ujung kanan, dan simbolnya selang-seling ◆ ◇. Simbol kelima giliran ◆, jadi ◆◇◆◇◆."},
+        {"level": 1, "pattern": P_ANALOGI,
+         "q": "↗ : ↙ = ↖ : …",
+         "options": ["↗", "↘", "↙", "↑", "←"], "key": 1,
+         "explanation": "↗ menjadi ↙ karena diputar 180°, arahnya berbalik penuh. ↖ diputar 180° menjadi ↘."},
+        {"level": 1, "pattern": P_ANALOGI,
+         "q": "● : ○ = ▲ : …",
+         "options": ["▼", "▲", "▽", "□", "△"], "key": 4,
+         "explanation": "Bentuk tetap, hanya isinya berubah dari terisi menjadi kosong. ▲ menjadi △; ▽ salah karena arahnya ikut terbalik."},
+        {"level": 1, "pattern": P_BEDA,
+         "q": "Empat pasangan mengikuti aturan yang sama. Pasangan yang berbeda adalah…",
+         "options": ["▲△", "■□", "☆★", "◆◇", "●○"], "key": 2,
+         "explanation": "Aturannya: bangun terisi dulu, lalu bangun yang sama dalam keadaan kosong. ☆★ justru kosong dulu baru terisi, jadi berbeda."},
+        {"level": 1, "pattern": P_GRID,
+         "table": grid(["●", "○", "●"], ["■", "□", "■"], ["▲", "△", "?"]),
+         "q": "Simbol pengganti tanda tanya pada matriks adalah…",
+         "options": ["△", "▼", "■", "▲", "●"], "key": 3,
+         "explanation": "Setiap baris memakai satu bangun. Kolom 1 dan 3 terisi, kolom 2 kosong. Baris 3 bangunnya ▲, jadi kolom 3 berisi ▲, bukan ▼ yang arahnya terbalik."},
+        {"level": 1, "pattern": P_SERI,
+         "q": "●○○○  ○●○○  ○○●○  …  Gambar berikutnya adalah…",
+         "options": ["○○○●", "○○●○", "●○○○", "○●○○", "○○●●"], "key": 0,
+         "explanation": "Jumlah simbol tetap empat dan hanya ada satu ●. Posisi ● bergeser satu kotak ke kanan setiap langkah, jadi berikutnya di kotak keempat: ○○○●."},
+        # ---------------- Level 2 ----------------
+        {"level": 2, "pattern": P_SERI,
+         "q": "↓  ↘  →  ↗  …  Simbol berikutnya adalah…",
+         "options": ["↖", "←", "↑", "↓", "↙"], "key": 2,
+         "explanation": "Panah berputar 45° berlawanan arah jarum jam setiap langkah: ↓ ↘ → ↗. Langkah berikutnya ↑."},
+        {"level": 2, "pattern": P_SERI,
+         "q": "↑  ●  →  ○  ↓  ●  …  Simbol ketujuh adalah…",
+         "options": ["←", "○", "↑", "●", "↓"], "key": 0,
+         "explanation": "Ada dua deret berselang. Posisi ganjil berisi panah yang berputar 90° searah jarum jam (↑ → ↓ ←), posisi genap lingkaran yang berganti terisi dan kosong. Simbol ketujuh giliran panah, yaitu ←."},
+        {"level": 2, "pattern": P_SERI,
+         "q": "◓  ◐  ◒  ◑  …  Simbol berikutnya adalah…",
+         "options": ["◐", "◑", "◒", "◓", "○"], "key": 3,
+         "explanation": "Bagian hitam berpindah atas → kiri → bawah → kanan, yaitu berputar 90° berlawanan arah jarum jam. Dari kanan, langkah berikutnya kembali ke atas: ◓."},
+        {"level": 2, "pattern": P_ANALOGI,
+         "q": "▲○ : ▼● = △■ : …",
+         "options": ["▼□", "△□", "▽■", "▽□", "□▽"], "key": 3,
+         "explanation": "Simbol pertama dibalik atas–bawah dengan isi tetap (▲ menjadi ▼). Simbol kedua berganti isi (○ menjadi ●). Jadi △ menjadi ▽ dan ■ menjadi □, dengan urutan tetap."},
+        {"level": 2, "pattern": P_GRID,
+         "table": grid(["↑", "→", "↓"], ["→", "↓", "←"], ["↓", "←", "?"]),
+         "q": "Panah pengganti tanda tanya pada matriks adalah…",
+         "options": ["↑", "↗", "←", "↓", "→"], "key": 0,
+         "explanation": "Dari kiri ke kanan, panah berputar 90° searah jarum jam. Baris 3: ↓ lalu ←, berikutnya ↑. Kolom 3 juga cocok: ↓ ← ↑ berputar 90° searah jarum jam dari atas ke bawah."},
+        {"level": 2, "pattern": P_BEDA,
+         "statements": ["↑ ↗ →", "→ ↘ ↓", "↖ ← ↙", "↓ ↙ ←", "← ↖ ↑"],
+         "q": "Empat dari lima gambar mengikuti aturan putar yang sama. Gambar yang berbeda adalah nomor…",
+         "options": ["(1)", "(2)", "(3)", "(4)", "(5)"], "key": 2, "keep_order": True,
+         "explanation": "Pada (1), (2), (4), dan (5) panah berputar 45° searah jarum jam dari kiri ke kanan. Pada (3) ↖ ke ← ke ↙ berputar berlawanan arah jarum jam, jadi (3) yang berbeda."},
+        {"level": 2, "pattern": P_SERI,
+         "q": "■  □□  ■■■  □□□□  …  Gambar berikutnya adalah…",
+         "options": ["□□□□□", "■■■■", "■□■□■", "■■■■■", "□□□□□□"], "key": 3,
+         "explanation": "Ada dua aturan sekaligus: jumlah simbol bertambah satu, dan isinya berganti terisi–kosong. Gambar kelima berisi lima simbol terisi: ■■■■■."},
+        {"level": 2, "pattern": P_CERMIN,
+         "q": "Susunan  ↗ ● ←  dilihat di cermin yang berdiri tegak di sebelah kanannya. Bayangannya adalah…",
+         "options": ["← ● ↗", "→ ● ↖", "↖ ● →", "→ ● ↗", "↙ ● →"], "key": 1,
+         "explanation": "Cermin tegak membalik urutan kiri–kanan dan arah kiri–kanan tiap panah. Simbol paling kanan, ←, pindah ke kiri menjadi →; ↗ pindah ke kanan menjadi ↖. Hasilnya → ● ↖."},
+        # ---------------- Level 3 ----------------
+        {"level": 3, "pattern": P_SERI,
+         "q": "↑  ↗  ↘  ←  …  Simbol berikutnya adalah…",
+         "options": ["↖", "↓", "→", "↙", "↑"], "key": 2,
+         "explanation": "Besar putarannya bertambah: 45°, 90°, 135° searah jarum jam. Langkah berikutnya 180°, sehingga ← berbalik menjadi →."},
+        {"level": 3, "pattern": P_SERI,
+         "q": "↑  ◐  →  ◓  ↓  ◑  …  Dua simbol berikutnya adalah…",
+         "options": ["◒ ←", "← ◐", "↑ ◒", "← ◒", "↖ ◒"], "key": 3,
+         "explanation": "Panah di posisi ganjil berputar 90° searah jarum jam: ↑ → ↓, lalu ←. Setengah lingkaran di posisi genap juga berputar 90° searah jarum jam: ◐ ◓ ◑, lalu ◒. Urutannya panah dulu, jadi ← ◒."},
+        {"level": 3, "pattern": P_GRID,
+         "table": grid(["↑", "↗", "→"], ["→", "↘", "↓"], ["↓", "↙", "?"]),
+         "q": "Pengganti tanda tanya pada matriks panah tersebut adalah…",
+         "options": ["↙", "←", "↖", "↓", "↑"], "key": 1,
+         "explanation": "Dalam satu baris, panah berputar 45° searah jarum jam ke kanan. Dari atas ke bawah, tiap kolom berputar 90°. Baris 3: ↓ ↙ lalu ←, dan kolom 3 → ↓ ← ikut cocok."},
+        {"level": 3, "pattern": P_GRID,
+         "table": grid(["●", "■■", "▲▲▲"], ["■■■", "▲", "●●"], ["▲▲", "●●●", "?"]),
+         "q": "Kelompok simbol pengganti tanda tanya adalah…",
+         "options": ["■■", "▲", "■", "■■■", "●"], "key": 2,
+         "explanation": "Setiap baris dan kolom memuat ●, ■, dan ▲ masing-masing sekali, dengan jumlah 1, 2, dan 3 masing-masing sekali. Baris 3 sudah punya ▲ (2) dan ● (3), jadi yang kurang ■ berjumlah 1. Kolom 3 (▲▲▲, ●●) membenarkannya."},
+        {"level": 3, "pattern": P_ANALOGI,
+         "q": "↑ ●● : ↗ ○○○ = ← ○ : …",
+         "options": ["↙ ●●", "↖ ○○", "↖ ●", "↑ ●●", "↖ ●●"], "key": 4,
+         "explanation": "Ada tiga perubahan: panah berputar 45° searah jarum jam, lingkaran berganti isi, dan jumlah lingkaran bertambah satu. ← menjadi ↖, ○ menjadi ●, dan satu menjadi dua: ↖ ●●."},
+        {"level": 3, "pattern": P_BEDA,
+         "statements": ["◐ ◓ ◑", "◑ ◓ ◐", "◒ ◐ ◓", "◓ ◑ ◒", "◑ ◒ ◐"],
+         "q": "Satu gambar memutar bagian hitam ke arah yang berbeda. Gambar itu nomor…",
+         "options": ["(1)", "(2)", "(3)", "(4)", "(5)"], "key": 1, "keep_order": True,
+         "explanation": "Pada (1), (3), (4), dan (5) bagian hitam bergerak 90° searah jarum jam, misalnya kiri → atas → kanan. Pada (2) bagian hitam bergerak kanan → atas → kiri, berlawanan arah jarum jam."},
+        {"level": 3, "pattern": P_SERI,
+         "q": "●○○○○  ○○●○○  ○○○○●  ○●○○○  …  Gambar berikutnya adalah…",
+         "options": ["○○○●○", "○○○○●", "●○○○○", "○○●○○", "○●○○○"], "key": 0,
+         "explanation": "● melompat dua kotak ke kanan setiap langkah. Dari kotak kelima ia kembali dari kiri ke kotak kedua, lalu melompat ke kotak keempat: ○○○●○."},
+        {"level": 3, "pattern": P_CERMIN,
+         "q": "Susunan  ▲ ↗ ◓  dicerminkan pada cermin mendatar di bawahnya. Bayangannya adalah…",
+         "options": ["▼ ↖ ◒", "◒ ↘ ▼", "▼ ↘ ◒", "▲ ↘ ◒", "▼ ↘ ◓"], "key": 2,
+         "explanation": "Cermin mendatar membalik atas–bawah, sedangkan urutan kiri–kanan tetap. ▲ menjadi ▼, ↗ menjadi ↘, dan ◓ (hitam di atas) menjadi ◒ (hitam di bawah)."},
+        {"level": 3, "pattern": P_ANALOGI,
+         "table": {"caption": "Awal diubah menjadi hasil dengan aturan yang sama",
+                   "headers": ["Contoh", "Awal", "Hasil"],
+                   "rows": [["1", "↑ ●", "→ ○"], ["2", "↘ ○", "↙ ●"], ["3", "← ●", "?"]]},
+         "q": "Hasil untuk contoh 3 adalah…",
+         "options": ["↑ ●", "↓ ○", "↖ ○", "→ ○", "↑ ○"], "key": 4,
+         "explanation": "Dari dua contoh pertama, panah berputar 90° searah jarum jam dan lingkaran berganti isi. ← diputar 90° menjadi ↑, dan ● menjadi ○."},
+        {"level": 3, "pattern": P_SERI,
+         "q": "■■ | ■■■■ | ■■■ | ■■■■■ | ■■■■ | …  Berapa ■ pada gambar berikutnya?",
+         "options": ["3", "5", "6", "7", "8"], "key": 2,
+         "explanation": "Jumlahnya 2, 4, 3, 5, 4: berganti +2 lalu −1. Langkah berikutnya +2, jadi 6. Bisa juga dibaca sebagai dua deret berselang 2, 3, 4 dan 4, 5, 6."},
+    ],
+    # Slot lama di topik ini diganti di tempat. Id kartu tetap.
+    "replaces": {
+        "c5000000-0002-0005-0000-000000000001": {
+            "level": 1, "sort": 1, "pattern": P_ANALOGI,
+            "q": "◐ : ◓ = ◑ : …",
+            "options": ["◐", "◓", "◑", "◒", "●"], "key": 3,
+            "explanation": "Bagian hitam pindah dari kiri ke atas, artinya diputar 90° searah jarum jam. Bagian hitam di kanan diputar 90° menjadi di bawah: ◒."},
+        "c5000000-0002-0005-0000-000000000002": {
+            "level": 1, "sort": 2, "pattern": P_BEDA,
+            "q": "Pilih pasangan panah yang aturannya berbeda dari empat lainnya.",
+            "options": ["↑↓", "↑→", "→←", "↗↙", "↖↘"], "key": 1,
+            "explanation": "Empat pasangan berisi dua panah yang berlawanan arah, terpaut 180°. ↑→ hanya terpaut 90°, jadi pasangan itu yang berbeda."},
+        "c5000000-0002-0005-0000-000000000003": {
+            "level": 2, "sort": 3, "pattern": P_GRID,
+            "table": grid(["●", "○○", "●●●"], ["□□", "■■■", "□"], ["▲▲▲", "△", "?"]),
+            "q": "Isi sel bertanda tanya pada matriks tersebut adalah…",
+            "options": ["△△", "▲▲▲", "▲▲", "▲", "■■"], "key": 2,
+            "explanation": "Setiap baris dan kolom memuat jumlah 1, 2, dan 3 masing-masing sekali, jadi sel kosong berisi dua simbol. Isi terisi–kosong berselang seperti papan catur, sehingga sudut kanan bawah terisi. Bangun baris 3 adalah segitiga, jadi ▲▲."},
+        "c5000000-0002-0005-0000-000000000004": {
+            "level": 2, "sort": 4, "pattern": P_BEDA,
+            "q": "Satu kelompok simbol tidak mengikuti aturan yang lain. Kelompok itu adalah…",
+            "options": ["◆◇◇", "●●○", "■■□", "▲▲△", "★★☆"], "key": 0,
+            "explanation": "Empat kelompok berisi dua simbol terisi lalu satu kosong. ◆◇◇ berisi satu terisi dan dua kosong, jadi kelompok itu yang berbeda."},
+    },
+}
