@@ -61,7 +61,23 @@ export interface ListeningQuestion {
  * `explanation` boleh ada di format apa pun dan tampil di sisi jawaban.
  * Data dari DB selalu dirapikan lewat parseCardDetails() sebelum dipakai.
  */
+/** Tabel data di soal (TIU tabel/grafik, perbandingan). Sel berupa teks. */
+export interface CardTable {
+  caption?: string;
+  headers: string[];
+  rows: string[][];
+}
+
 export interface CardDetails {
+  /**
+   * Stimulus soal pilihan ganda gaya SKD, tampil di atas pertanyaan:
+   * bacaan/kasus, tabel data, dan pernyataan bernomor (kecukupan data).
+   */
+  passage?: string;
+  table?: CardTable;
+  statements?: string[];
+  /** Satu baris "pola" di balik kartu, menamai jenis soal dan cara cepatnya. */
+  pattern?: string;
   answer?: string;
   explanation?: string;
   options?: string[];

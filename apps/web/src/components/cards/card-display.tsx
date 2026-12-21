@@ -190,7 +190,12 @@ export function CardDisplay({
     // max-h-full menjaga kartu tetap muat di layar pendek (HP kecil /
     // lanskap) tanpa memaksa halaman ikut ter-scroll.
     <div
-      className="w-full max-w-sm max-h-full aspect-[3/4] cursor-pointer no-select"
+      className={cn(
+        "w-full cursor-pointer no-select",
+        // Mode latihan: kartu memakai seluruh tinggi layar supaya soal
+        // panjang, tabel, dan lima pilihan muat tanpa banyak menggulir.
+        quizMode ? "h-full max-w-md" : "max-w-sm max-h-full aspect-[3/4]"
+      )}
       style={{ perspective: "1200px" }}
       onClick={flip}
     >
@@ -354,9 +359,13 @@ function QuestionBody({
       const best = scores ? Math.max(...scores) : null;
       const isBest = (index: number) =>
         scores && best !== null ? scores[index] === best : index === details.correctIndex;
+      const hasStimulus = !!(details.passage || details.table || details.statements);
       return (
-        <div className="my-auto space-y-4">
-          {prompt}
+        <div className={cn("space-y-4", !hasStimulus && "my-auto")}>
+          <Stimulus details={details} />
+          {hasStimulus ? (
+            <p className="text-base font-semibold leading-relaxed text-neutral-900">{card.content}</p>
+          ) : prompt}
           <div className="space-y-2">
             {(details.options ?? []).map((option, index) => {
               const state =
@@ -448,6 +457,73 @@ function QuestionBody({
     default:
       return <div className="my-auto">{prompt}</div>;
   }
+}
+
+/**
+ * Stimulus soal gaya SKD: bacaan/kasus, tabel data, dan pernyataan bernomor
+ * (kecukupan data). Tabel bisa digeser ke samping kalau kolomnya banyak.
+ */
+function Stimulus({ details }: { details: CardDetails }) {
+  const { passage, table, statements } = details;
+  if (!passage && !table && !statements) return null;
+  return (
+    <div className="space-y-3">
+      {passage && (
+        <p className="whitespace-pre-line rounded-xl bg-amber-50 px-3 py-2.5 text-sm leading-relaxed text-neutral-800">
+          {passage}
+        </p>
+      )}
+      {table && (
+        <div className="-mx-1 overflow-x-auto px-1" onClick={stop}>
+          {table.caption && <p className="mb-1 text-xs font-semibold text-neutral-500">{table.caption}</p>}
+          <table className="w-full border-collapse text-xs tabular-nums">
+            <thead>
+              <tr>
+                {table.headers.map((header, index) => (
+                  <th
+                    key={index}
+                    className={cn(
+                      "border border-neutral-200 bg-neutral-100 px-2 py-1.5 font-semibold text-neutral-700",
+                      index === 0 ? "text-left" : "text-right"
+                    )}
+                  >
+                    {header}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {table.rows.map((row, rowIndex) => (
+                <tr key={rowIndex}>
+                  {row.map((cell, index) => (
+                    <td
+                      key={index}
+                      className={cn(
+                        "border border-neutral-200 px-2 py-1.5 text-neutral-800",
+                        index === 0 ? "text-left font-medium" : "text-right"
+                      )}
+                    >
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {statements && (
+        <ol className="space-y-1.5 text-sm leading-relaxed text-neutral-800">
+          {statements.map((statement, index) => (
+            <li key={index} className="flex gap-2 rounded-lg bg-neutral-50 px-3 py-2">
+              <span className="shrink-0 font-semibold text-neutral-500">({index + 1})</span>
+              <span>{statement}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
 }
 
 function ClueQuestion({
@@ -668,6 +744,7 @@ function AnswerBody({
             scores={details.scores}
             picked={picked}
             explanation={explanation}
+            pattern={details.pattern}
           />
         );
       }
@@ -871,6 +948,7 @@ function QuizAnswer({
   scores,
   picked,
   explanation,
+  pattern,
 }: {
   card: GameCard;
   options: string[];
@@ -878,6 +956,7 @@ function QuizAnswer({
   scores?: number[];
   picked: number | null;
   explanation: ReactNode;
+  pattern?: string;
 }) {
   const t = useT();
   const best = scores ? Math.max(...scores) : null;
@@ -921,7 +1000,29 @@ function QuizAnswer({
           {OPTION_LETTERS[bestIndex]}. {options[bestIndex] ?? ""}
         </p>
       </div>
+      {scores && (
+        <ul className="grid grid-cols-5 gap-1 text-center text-[11px]">
+          {options.map((_, index) => (
+            <li
+              key={index}
+              className={cn(
+                "rounded-md py-1 font-semibold tabular-nums",
+                index === bestIndex ? "bg-emerald-100 text-emerald-800"
+                  : index === picked ? "bg-neutral-200 text-neutral-800"
+                  : "bg-neutral-50 text-neutral-500"
+              )}
+            >
+              {OPTION_LETTERS[index]} · {scores[index]}
+            </li>
+          ))}
+        </ul>
+      )}
       {explanation}
+      {pattern && (
+        <p className="rounded-xl border border-dashed border-primary/40 px-3 py-2 text-xs leading-relaxed text-neutral-700">
+          <span className="font-semibold text-primary">{t.card.quizPattern}</span> {pattern}
+        </p>
+      )}
     </div>
   );
 }

@@ -385,6 +385,7 @@ export const id = {
     quizYouPicked: (picked: string) => `Kamu pilih ${picked}`,
     quizRightAnswer: "Jawaban benar",
     quizBestAnswer: "Jawaban terbaik",
+    quizPattern: "Pola:",
     wrong: (picked: string) => `Belum tepat — kamu pilih ${picked}`,
     scoredVerdict: (letter: string, score: number, best: number) =>
       score === best
@@ -1012,6 +1013,16 @@ export const id = {
     giftShareGeneric: "Aku punya hadiah untukmu di FlipCard 🎁 Buka link ini untuk menerimanya:",
   },
 
+  samples: {
+    title: "Contoh soal format SKD",
+    intro: "Soal dibuka dengan kasus, tabel, atau pernyataan bernomor, lalu meminta analisis, seperti SKD sekarang. Ini contoh sebelum seluruh jalur diubah.",
+    badge: "Contoh",
+    playAll: (count: number) => `Main semua ${count} contoh`,
+    count: (count: number) => `${count} soal`,
+    toPath: "Jalur level",
+    doneBody: "Itu contoh format barunya. Pilih format lain untuk mencoba lagi.",
+    back: "Kembali ke daftar contoh",
+  },
   path: {
     streakStart: "Mulai beruntun",
     perfect: "Sempurna, benar semua!",

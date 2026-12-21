@@ -355,6 +355,7 @@ export const en: Messages = {
     quizYouPicked: (picked: string) => `You picked ${picked}`,
     quizRightAnswer: "Correct answer",
     quizBestAnswer: "Best answer",
+    quizPattern: "Pattern:",
     wrong: (picked: string) => `Not quite — you picked ${picked}`,
     scoredVerdict: (letter: string, score: number, best: number) =>
       score === best
@@ -978,6 +979,16 @@ export const en: Messages = {
     giftShareGeneric: "I have a gift for you on FlipCard 🎁 Open this link to claim it:",
   },
 
+  samples: {
+    title: "SKD-style question samples",
+    intro: "Each question opens with a case, a table or numbered statements, then asks for analysis, like the current SKD. These are samples before the whole path is reworked.",
+    badge: "Sample",
+    playAll: (count: number) => `Play all ${count} samples`,
+    count: (count: number) => `${count} questions`,
+    toPath: "Level path",
+    doneBody: "That's the new format. Pick another format to try again.",
+    back: "Back to the samples",
+  },
   path: {
     streakStart: "Start a streak",
     perfect: "Perfect, all correct!",
