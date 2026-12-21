@@ -15,7 +15,12 @@ catatan fakta yang perlu dicek; dikumpulkan ke PERLU_DICEK.md.
 
 Soal format baru (stimulus gaya SKD) boleh ditulis sebagai dict, lihat
 format_baru.py: level, q, options, key, explanation, dan opsional pattern,
-passage, table, statements, keep_order, cek. Contoh di format_baru.py juga
+passage, table, statements, keep_order, cek.
+
+Topik juga boleh punya:
+    rename    {"name", "description"} untuk memperbarui section-nya
+    replaces  {id kartu lama: soal dict + "sort"} untuk menulis ulang kartu
+              dari seed lain (mis. seed_cpns_kisi_2026.sql) di slot yang sama Contoh di format_baru.py juga
 ditulis ke apps/web/src/content/cpns-contoh-format.json untuk halaman contoh.
 """
 
@@ -30,6 +35,8 @@ import sys
 from collections import Counter
 
 HERE = pathlib.Path(__file__).resolve().parent
+# Data materi boleh memakai konstanta dari format_baru.py (pilihan baku, tabel).
+sys.path.insert(0, str(HERE))
 OUT = HERE.parent.parent / "seed_cpns_bank_soal.sql"
 SAMPLES_OUT = HERE.parents[3] / "apps" / "web" / "src" / "content" / "cpns-contoh-format.json"
 STIMULUS = ("pattern", "passage", "table", "statements")
@@ -162,8 +169,10 @@ def main() -> int:
         lines.append(f"\n-- {name.upper()}")
         for slug, topic in module.TOPICS.items():
             items = topic["items"]
-            per_level = Counter(normalize(item)["level"] for item in items)
-            summary.append(f"-- {name.upper()} {slug}: +{len(items)} soal (level {dict(sorted(per_level.items()))})")
+            per_level = Counter(normalize(item)["level"] for item in [*items, *topic.get("replaces", {}).values()])
+            replaced = len(topic.get("replaces", {}))
+            note = f", {replaced} menulis ulang kartu kisi" if replaced else ""
+            summary.append(f"-- {name.upper()} {slug}: +{len(items)} soal{note} (level {dict(sorted(per_level.items()))})")
             seen: set[str] = set()
             rows = []
             for index, raw in enumerate(items, start=1):
@@ -184,6 +193,27 @@ def main() -> int:
                     f"{sql(json.dumps(details, ensure_ascii=False))}::jsonb, {100 + index}, {str(level == 1).lower()})"
                 )
                 total += 1
+            for card_id, raw in topic.get("replaces", {}).items():
+                item = normalize(raw)
+                level, question = item["level"], item["q"]
+                where = f"{name}/{slug} {card_id}"
+                if question in seen and not any(item.get(field) for field in STIMULUS[1:]):
+                    errors.append(f"{where}: soal ganda")
+                seen.add(question)
+                details = card_details(item, where, errors)
+                positions[details["correctIndex"]] += 1
+                rows.append(
+                    f"  ({sql(card_id)}, {sql(topic['section'])}, 'multiple_choice', {sql(DIFFICULTY.get(level, 'easy'))}, "
+                    f"{CARD_LEVEL.get(level, 3)}, {level}, {sql(question)}, "
+                    f"{sql(json.dumps(details, ensure_ascii=False))}::jsonb, {item.get('sort', 0)}, {str(level == 1).lower()})"
+                )
+                total += 1
+            if topic.get("rename"):
+                rename = topic["rename"]
+                lines.append(
+                    f"UPDATE sections SET name = {sql(rename['name'])}, description = {sql(rename['description'])} "
+                    f"WHERE id = {sql(topic['section'])};"
+                )
             lines.append(
                 f"-- {slug}\nINSERT INTO cards (id, section_id, card_type, difficulty, level, path_level, content_text, details, sort_order, is_free_preview) VALUES\n"
                 + ",\n".join(rows)
