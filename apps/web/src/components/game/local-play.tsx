@@ -227,7 +227,7 @@ function shuffleCards<T>(items: T[]): T[] {
 
 const DECK_CARDS = 14;
 const CARD_EDGE = 6;
-const SHUFFLE_SECONDS = 1.5;
+const SHUFFLE_SECONDS = 1.6;
 
 /**
  * Pembuka mode latihan, kocokan riffle tampak samping: tumpukan kartu
@@ -278,7 +278,7 @@ function DeckShuffle({ count, cardClass, onDone }: { count: number; cardClass: s
             <m.div
               key={i}
               className={cn(
-                "absolute bottom-6 left-[27%] h-[5px] w-[46%] rounded-[3px] bg-gradient-to-r shadow-sm",
+                "absolute bottom-6 left-[27%] h-[5px] w-[46%] rounded-[3px] border-b border-white/70 bg-gradient-to-r",
                 cardClass
               )}
               style={{ zIndex: finalIndex, originX: left ? 1 : 0 }}
