@@ -368,6 +368,8 @@ export const en: Messages = {
   },
 
   game: {
+    shuffling: "Shuffling the cards",
+    skipShuffle: "Skip",
     quizNext: "Continue",
     seeResult: "See results",
     dontKnow: "Not sure, show the explanation",
@@ -988,6 +990,16 @@ export const en: Messages = {
     toPath: "Level path",
     doneBody: "That's the new format. Pick another format to try again.",
     back: "Back to the samples",
+  },
+  cpnsReview: {
+    title: (count: number) => `Preview of ${count} new questions`,
+    intro: "Questions are read straight from the new question files, not from the database. Try each level here without changing the site. Progress on this page isn't saved.",
+    badge: "Preview",
+    loading: "Loading questions",
+    materi: "Subject",
+    toPath: "Level path",
+    playTopic: (count: number) => `Play ${count} questions`,
+    back: "Back to the preview",
   },
   path: {
     streakStart: "Start a streak",

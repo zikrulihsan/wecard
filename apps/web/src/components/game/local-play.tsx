@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { AnimatePresence, m, type Variants } from "framer-motion";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, m, useReducedMotion, type Variants } from "framer-motion";
 import { ChevronLeft, X } from "lucide-react";
 import { CardDisplay } from "@/components/cards/card-display";
 import { CardTimer } from "@/components/game/card-timer";
@@ -34,7 +34,7 @@ const noop = () => {};
 export function LocalPlay({
   theme,
   language,
-  cards,
+  cards: givenCards,
   badge,
   timer,
   quiz = false,
@@ -58,6 +58,11 @@ export function LocalPlay({
   renderDone: (results: Record<string, boolean>) => ReactNode;
 }) {
   const t = useT();
+  const reduceMotion = useReducedMotion();
+  // Mode latihan: urutan soal dikocok tiap kali main, dibuka dengan animasi
+  // tumpukan kartu yang dikocok lalu dibagikan.
+  const [cards] = useState(() => (quiz ? shuffleCards(givenCards) : givenCards));
+  const [dealt, setDealt] = useState(!quiz);
   const [index, setIndex] = useState(0);
   const [coverOpened, setRevealed] = useState(false);
   const [answerRevealed, setAnswerRevealed] = useState(false);
@@ -139,7 +144,10 @@ export function LocalPlay({
       </header>
 
       <div className="relative min-h-0 flex-1 overflow-hidden">
-        <AnimatePresence initial={false} custom={direction}>
+        {!dealt && !reduceMotion ? (
+          <DeckShuffle count={cards.length} cardClass={style.card} onDone={() => setDealt(true)} />
+        ) : (
+        <AnimatePresence initial={!quiz ? false : true} custom={direction}>
           <m.div
             key={card.id}
             custom={direction}
@@ -162,9 +170,10 @@ export function LocalPlay({
             />
           </m.div>
         </AnimatePresence>
+        )}
       </div>
 
-      <div className="shrink-0 px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className={cn("shrink-0 px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]", !dealt && !reduceMotion && "invisible")}>
         {quiz && revealed ? (
           answered || answerRevealed ? (
             <Button onClick={goNext} size="lg" className="w-full rounded-full">
@@ -204,6 +213,94 @@ export function LocalPlay({
         )}
       </div>
     </div>
+  );
+}
+
+function shuffleCards<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+const SHUFFLE_BACKS = 6;
+const SHUFFLE_SECONDS = 1.1;
+
+/**
+ * Pembuka mode latihan: kartu bertumpuk, dikocok dua kali ke kiri dan
+ * kanan, lalu kartu teratas dibagikan jadi soal pertama. Bisa dilewati
+ * dengan mengetuk; dilewati otomatis kalau pemain memilih gerak minimal.
+ */
+function DeckShuffle({ count, cardClass, onDone }: { count: number; cardClass: string; onDone: () => void }) {
+  const t = useT();
+  const [phase, setPhase] = useState<"shuffle" | "deal">("shuffle");
+  const done = useRef(onDone);
+  useEffect(() => {
+    done.current = onDone;
+  }, [onDone]);
+  useEffect(() => {
+    const timer = setTimeout(() => setPhase("deal"), SHUFFLE_SECONDS * 1000 + 250);
+    return () => clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (phase !== "deal") return;
+    const timer = setTimeout(() => done.current(), 380);
+    return () => clearTimeout(timer);
+  }, [phase]);
+
+  return (
+    <button
+      type="button"
+      onClick={onDone}
+      aria-label={t.game.skipShuffle}
+      className="absolute inset-0 flex flex-col items-center justify-center gap-6 px-6"
+    >
+      <div className="relative aspect-[3/4] w-[min(62vw,15rem)]" aria-hidden>
+        {Array.from({ length: SHUFFLE_BACKS }, (_, i) => {
+          const side = i % 2 === 0 ? 1 : -1;
+          const top = i === SHUFFLE_BACKS - 1;
+          return (
+            <m.div
+              key={i}
+              className={cn(
+                "absolute inset-0 flex items-center justify-center rounded-3xl border-4 border-white bg-gradient-to-br shadow-lg",
+                cardClass
+              )}
+              style={{ zIndex: i }}
+              initial={{ x: 0, y: -i * 3, rotate: (i - 2.5) * 1.5 }}
+              animate={
+                phase === "shuffle"
+                  ? {
+                      x: [0, side * 88, 0, -side * 88, 0],
+                      y: [-i * 3, -i * 3 + 6, -i * 3, -i * 3 + 6, -i * 3],
+                      rotate: [(i - 2.5) * 1.5, side * 12, 0, -side * 12, (i - 2.5) * 1.5],
+                    }
+                  : top
+                    ? { scale: 1.12, y: -12, opacity: 0, rotate: 0 }
+                    : { y: 40, opacity: 0 }
+              }
+              transition={
+                phase === "shuffle"
+                  ? { duration: SHUFFLE_SECONDS, delay: i * 0.03, ease: "easeInOut", times: [0, 0.25, 0.5, 0.75, 1] }
+                  : { duration: 0.35, ease: "easeIn" }
+              }
+            >
+              {top && (
+                <span className="text-2xl font-extrabold text-white">{t.path.levelCards(count)}</span>
+              )}
+            </m.div>
+          );
+        })}
+      </div>
+      <m.span
+        className="text-sm font-medium text-muted-foreground"
+        animate={{ opacity: phase === "shuffle" ? 1 : 0 }}
+      >
+        {t.game.shuffling}…
+      </m.span>
+    </button>
   );
 }
 

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { createContext, createElement, useContext, useEffect, type ReactNode } from "react";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { en } from "./messages/en";
@@ -82,15 +82,35 @@ export function messagesFor(language: Language): Messages {
   return MESSAGES[language];
 }
 
+/**
+ * Mengunci bahasa antarmuka untuk satu bagian aplikasi, apa pun pilihan
+ * pemain. Dipakai di halaman CPNS: soal, istilah, dan pemainnya semua
+ * Indonesia, jadi teks aplikasi di sana selalu bahasa Indonesia.
+ */
+const LanguageOverrideContext = createContext<Language | null>(null);
+
+export function LanguageOverride({ language, children }: { language: Language; children: ReactNode }) {
+  return createElement(LanguageOverrideContext.Provider, { value: language }, children);
+}
+
+/** Bahasa yang dikunci untuk bagian ini, atau null kalau mengikuti pilihan pemain. */
+export function useLanguageOverride(): Language | null {
+  return useContext(LanguageOverrideContext);
+}
+
 /** Teks aplikasi dalam bahasa aktif, plus bahasanya dan pengubahnya. */
 export function useI18n() {
-  const language = useLanguageStore((state) => state.language);
+  const override = useContext(LanguageOverrideContext);
+  const stored = useLanguageStore((state) => state.language);
   const setLanguage = useLanguageStore((state) => state.setLanguage);
+  const language = override ?? stored;
   return { t: MESSAGES[language], language, setLanguage };
 }
 
 export function useT(): Messages {
-  return MESSAGES[useLanguageStore((state) => state.language)];
+  const override = useContext(LanguageOverrideContext);
+  const stored = useLanguageStore((state) => state.language);
+  return MESSAGES[override ?? stored];
 }
 
 /**

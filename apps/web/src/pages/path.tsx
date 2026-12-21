@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { m } from "framer-motion";
+import { m, useReducedMotion } from "framer-motion";
 import { ChevronLeft, Crown, Lock, Medal, Play, RotateCcw, Star, Trophy, X } from "lucide-react";
 import type { CardTimerSettings, GameCard } from "@flipcard/types";
 import { LocalPlay } from "@/components/game/local-play";
@@ -388,6 +388,7 @@ export default function PathPage() {
                     volume={volume}
                     topic={topic}
                     disabled={busy}
+                    highlight={nextStep.kind === "play" && nextStep.node.kind === "level" && nextStep.node.topic.id === topic.id ? nextStep.node.level.stage : null}
                     onLevel={(level) => openLevel(map, volume, topic, level)}
                     onExam={() => openExam(map, volume, topic)}
                   />
@@ -502,12 +503,15 @@ function TopicPath({
   volume,
   topic,
   disabled,
+  highlight,
   onLevel,
   onExam,
 }: {
   volume: PathVolume;
   topic: PathTopic;
   disabled: boolean;
+  /** Level yang jadi langkah berikutnya di seluruh jalur; hanya ia yang berdenyut. */
+  highlight: number | null;
   onLevel: (level: PathLevel) => void;
   onExam: () => void;
 }) {
@@ -515,6 +519,7 @@ function TopicPath({
   const theme = deckThemeStyle(volume.theme);
   const examOpen = volume.owned && isExamUnlocked(topic);
   const passedCount = topic.levels.filter((level) => level.passed).length;
+  const reduceMotion = useReducedMotion();
   return (
     <article className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
       <header className="flex items-center gap-2">
@@ -542,33 +547,41 @@ function TopicPath({
           const current = unlocked && !level.passed;
           return (
             <li key={level.stage} className="relative flex flex-1 flex-col items-center gap-1">
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={() => onLevel(level)}
-                aria-label={`${t.path.level(level.stage)} · ${t.path.levelCards(level.cardTotal)}${!access ? ` · ${t.path.lockedPaid}` : ""}`}
-                className={cn(
-                  "relative flex size-12 items-center justify-center rounded-full text-base font-bold transition-transform active:scale-95",
-                  level.passed && cn("bg-gradient-to-br text-white shadow", theme.card),
-                  current && "bg-white text-neutral-900 ring-4 ring-primary/60",
-                  !unlocked && "bg-neutral-100 text-neutral-400"
-                )}
-              >
-                {current && (
+              {/* Denyut dan label "Gratis" di luar tombol: tidak terpotong, tidak menimpa angka. */}
+              <div className="relative size-12">
+                {current && highlight === level.stage && !reduceMotion && (
                   <m.span
                     aria-hidden
-                    className="absolute inset-0 rounded-full ring-4 ring-primary/40"
-                    animate={{ scale: [1, 1.25], opacity: [0.8, 0] }}
-                    transition={{ duration: 1.4, repeat: Infinity, ease: "easeOut" }}
+                    className={cn("pointer-events-none absolute inset-0 rounded-full bg-gradient-to-br", theme.card)}
+                    style={{ willChange: "transform, opacity" }}
+                    initial={{ scale: 1, opacity: 0.35 }}
+                    animate={{ scale: 1.5, opacity: 0 }}
+                    transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }}
                   />
                 )}
-                {unlocked || level.passed ? level.stage : !access ? <Crown className="size-4 text-amber-500" /> : <Lock className="size-4" />}
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onLevel(level)}
+                  aria-label={`${t.path.level(level.stage)} · ${t.path.levelCards(level.cardTotal)}${!access ? ` · ${t.path.lockedPaid}` : ""}`}
+                  className={cn(
+                    "relative flex size-12 items-center justify-center rounded-full text-base font-bold transition-transform active:scale-95",
+                    (level.passed || current) && cn("bg-gradient-to-br shadow", theme.card),
+                    level.passed && "text-white",
+                    current && "p-[3px] text-neutral-900",
+                    !unlocked && "bg-neutral-100 text-neutral-400"
+                  )}
+                >
+                  {current ? (
+                    <span className="flex size-full items-center justify-center rounded-full bg-white">{level.stage}</span>
+                  ) : unlocked || level.passed ? level.stage : !access ? <Crown className="size-4 text-amber-500" /> : <Lock className="size-4" />}
+                </button>
                 {level.free && !volume.owned && (
-                  <span className="absolute -top-1.5 rounded-full bg-emerald-500 px-1.5 text-[10px] font-semibold leading-4 text-white">
+                  <span className="pointer-events-none absolute -top-2 left-1/2 z-10 -translate-x-1/2 rounded-full bg-emerald-500 px-1.5 text-[10px] font-semibold leading-4 text-white ring-2 ring-white">
                     {t.path.free}
                   </span>
                 )}
-              </button>
+              </div>
               <StarRow stars={level.stars} />
               <span className="text-[11px] text-muted-foreground">{t.path.levelCards(level.cardTotal)}</span>
             </li>

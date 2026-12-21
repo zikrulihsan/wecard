@@ -398,6 +398,8 @@ export const id = {
   },
 
   game: {
+    shuffling: "Mengocok kartu",
+    skipShuffle: "Lewati",
     quizNext: "Lanjut",
     seeResult: "Lihat hasil",
     dontKnow: "Belum tahu, lihat pembahasan",
@@ -1022,6 +1024,16 @@ export const id = {
     toPath: "Jalur level",
     doneBody: "Itu contoh format barunya. Pilih format lain untuk mencoba lagi.",
     back: "Kembali ke daftar contoh",
+  },
+  cpnsReview: {
+    title: (count: number) => `Pratinjau ${count} soal baru`,
+    intro: "Soal dibaca langsung dari file soal versi baru, belum dari database. Kamu bisa mencoba tiap level di sini tanpa mengubah situs. Progres di halaman ini tidak disimpan.",
+    badge: "Pratinjau",
+    loading: "Memuat soal",
+    materi: "Materi",
+    toPath: "Jalur level",
+    playTopic: (count: number) => `Main ${count} soal`,
+    back: "Kembali ke pratinjau",
   },
   path: {
     streakStart: "Mulai beruntun",

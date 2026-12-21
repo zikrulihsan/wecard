@@ -15,7 +15,8 @@ catatan fakta yang perlu dicek; dikumpulkan ke PERLU_DICEK.md.
 
 Soal format baru (stimulus gaya SKD) boleh ditulis sebagai dict, lihat
 format_baru.py: level, q, options, key, explanation, dan opsional pattern,
-passage, table, statements, keep_order, cek.
+passage, table, statements, keep_order, cek, dan sumber (rujukan fakta yang
+sudah dicek; tidak masuk PERLU_DICEK.md).
 
 Topik juga boleh punya:
     rename    {"name", "description"} untuk memperbarui section-nya
@@ -39,6 +40,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 OUT = HERE.parent.parent / "seed_cpns_bank_soal.sql"
 SAMPLES_OUT = HERE.parents[3] / "apps" / "web" / "src" / "content" / "cpns-contoh-format.json"
+# Semua soal bank, untuk halaman pratinjau yang tidak membaca database.
+REVIEW_OUT = HERE.parents[3] / "apps" / "web" / "src" / "content" / "cpns-pratinjau.json"
 STIMULUS = ("pattern", "passage", "table", "statements")
 CHECK = HERE / "PERLU_DICEK.md"
 MATERI = ["twk", "tiu", "tkp"]
@@ -150,6 +153,29 @@ def build_samples(errors: list[str]) -> int:
     return len(rows)
 
 
+_ORDER: dict[str, int] = {}
+
+
+def review_row(materi: str, slug: str, topic: dict, card_id: str, item: dict, details: dict, sort: int) -> dict:
+    """Satu soal untuk pratinjau: bentuknya sama dengan baris kartu dari database."""
+    order = _ORDER.setdefault(f"{materi}/{slug}", len(_ORDER))
+    return {
+        "id": card_id,
+        "content_text": item["q"],
+        "card_type": "multiple_choice",
+        "difficulty": DIFFICULTY.get(item["level"], "easy"),
+        "special_kind": None,
+        "level": CARD_LEVEL.get(item["level"], 3),
+        "details": details,
+        "section_name": (topic.get("rename") or {}).get("name", slug),
+        "section_slug": slug,
+        "materi": materi.upper(),
+        "path_level": item["level"],
+        "sort": sort,
+        "order": order,
+    }
+
+
 def sql(text: str) -> str:
     return "'" + text.replace("'", "''") + "'"
 
@@ -160,6 +186,7 @@ def main() -> int:
     errors: list[str] = []
     summary: list[str] = []
     positions: Counter[int] = Counter()
+    review: list[dict] = []
     total = 0
     for name in MATERI:
         path = HERE / f"{name}.py"
@@ -192,6 +219,7 @@ def main() -> int:
                     f"{CARD_LEVEL.get(level, 3)}, {level}, {sql(question)}, "
                     f"{sql(json.dumps(details, ensure_ascii=False))}::jsonb, {100 + index}, {str(level == 1).lower()})"
                 )
+                review.append(review_row(name, slug, topic, card_id, item, details, 100 + index))
                 total += 1
             for card_id, raw in topic.get("replaces", {}).items():
                 item = normalize(raw)
@@ -209,6 +237,7 @@ def main() -> int:
                     f"{CARD_LEVEL.get(level, 3)}, {level}, {sql(question)}, "
                     f"{sql(json.dumps(details, ensure_ascii=False))}::jsonb, {item.get('sort', 0)}, {str(level == 1).lower()})"
                 )
+                review.append(review_row(name, slug, topic, card_id, item, details, item.get("sort", 0)))
                 total += 1
             if topic.get("rename"):
                 rename = topic["rename"]
@@ -246,6 +275,8 @@ def main() -> int:
 {chr(10).join(summary)}
 """
     OUT.write_text(header + "\n".join(lines) + "\n", encoding="utf-8")
+    review.sort(key=lambda row: (row["order"], row["path_level"], row["sort"]))
+    REVIEW_OUT.write_text(json.dumps(review, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     CHECK.write_text(
         "# Fakta yang perlu dicek ulang\n\nDibuat otomatis oleh build.py.\n\n"
         + ("\n".join(checks) if checks else "Tidak ada.") + "\n",

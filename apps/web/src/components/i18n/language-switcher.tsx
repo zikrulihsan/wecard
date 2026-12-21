@@ -1,5 +1,5 @@
 import { Languages } from "lucide-react";
-import { LANGUAGES, LANGUAGE_NAMES, useI18n } from "@/lib/i18n";
+import { LANGUAGES, LANGUAGE_NAMES, useI18n, useLanguageOverride } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /**
@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
  */
 export function LanguageSwitcher({ className }: { className?: string }) {
   const { t, language, setLanguage } = useI18n();
+  // Bagian yang bahasanya dikunci (mis. CPNS) tidak menawarkan pilihan bahasa.
+  if (useLanguageOverride()) return null;
   return (
     <div
       role="radiogroup"
