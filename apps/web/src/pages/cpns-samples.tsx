@@ -21,7 +21,7 @@ export default function CpnsSamplesPage() {
   const cards = useMemo(() => toGameCards(samples as unknown as CardRow[]), []);
   const groups = useMemo(() => {
     const map = new Map<string, GameCard[]>();
-    for (const card of cards) map.set(card.sectionName, [...(map.get(card.sectionName) ?? []), card]);
+    for (const card of [...cards].sort((a, b) => a.sectionName.localeCompare(b.sectionName))) map.set(card.sectionName, [...(map.get(card.sectionName) ?? []), card]);
     return [...map.entries()];
   }, [cards]);
   const [playing, setPlaying] = useState<{ cards: GameCard[]; key: number } | null>(null);

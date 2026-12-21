@@ -371,7 +371,7 @@ function QuestionBody({
               const state =
                 feedback === null ? "idle"
                   : isBest(index) ? "right"
-                  : index === feedback ? "wrong"
+                  : index === feedback ? (scores && scores[index] >= 3 ? "close" : "wrong")
                   : "muted";
               return (
                 <m.button
@@ -383,7 +383,7 @@ function QuestionBody({
                     onPick(index, isBest(index));
                   }}
                   animate={
-                    state === "wrong" ? { x: [0, -7, 7, -5, 5, 0] }
+                    state === "wrong" || state === "close" ? { x: [0, -7, 7, -5, 5, 0] }
                       : state === "right" && index === feedback ? { scale: [1, 1.04, 1] }
                       : { x: 0, scale: 1 }
                   }
@@ -393,6 +393,7 @@ function QuestionBody({
                     state === "idle" && "border-neutral-200 text-neutral-800 hover:border-primary/50 hover:bg-primary/5",
                     state === "right" && "border-emerald-500 bg-emerald-50 text-emerald-900",
                     state === "wrong" && "border-rose-500 bg-rose-50 text-rose-900",
+                    state === "close" && "border-amber-400 bg-amber-50 text-amber-900",
                     state === "muted" && "border-neutral-100 text-neutral-400"
                   )}
                 >
@@ -402,6 +403,7 @@ function QuestionBody({
                   <span className="flex-1">{option}</span>
                   {state === "right" && <span aria-hidden>✓</span>}
                   {state === "wrong" && <span aria-hidden>✕</span>}
+                  {state === "close" && scores && <span aria-hidden className="text-xs font-semibold">{scores[index]}</span>}
                 </m.button>
               );
             })}
