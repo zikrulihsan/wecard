@@ -225,13 +225,16 @@ function shuffleCards<T>(items: T[]): T[] {
   return copy;
 }
 
-const SHUFFLE_BACKS = 6;
-const SHUFFLE_SECONDS = 1.1;
+const DECK_CARDS = 14;
+const CARD_EDGE = 6;
+const SHUFFLE_SECONDS = 1.5;
 
 /**
- * Pembuka mode latihan: kartu bertumpuk, dikocok dua kali ke kiri dan
- * kanan, lalu kartu teratas dibagikan jadi soal pertama. Bisa dilewati
- * dengan mengetuk; dilewati otomatis kalau pemain memilih gerak minimal.
+ * Pembuka mode latihan, kocokan riffle tampak samping: tumpukan kartu
+ * (terlihat dari tepinya) dibelah dua, kedua belahan dimiringkan, lalu
+ * kartunya jatuh selang-seling ke tengah dan dirapikan. Kartu teratas lalu
+ * diangkat jadi soal pertama. Bisa dilewati dengan mengetuk; dilewati
+ * otomatis kalau pemain memilih gerak minimal.
  */
 function DeckShuffle({ count, cardClass, onDone }: { count: number; cardClass: string; onDone: () => void }) {
   const t = useT();
@@ -241,64 +244,71 @@ function DeckShuffle({ count, cardClass, onDone }: { count: number; cardClass: s
     done.current = onDone;
   }, [onDone]);
   useEffect(() => {
-    const timer = setTimeout(() => setPhase("deal"), SHUFFLE_SECONDS * 1000 + 250);
+    const timer = setTimeout(() => setPhase("deal"), SHUFFLE_SECONDS * 1000 + 200);
     return () => clearTimeout(timer);
   }, []);
   useEffect(() => {
     if (phase !== "deal") return;
-    const timer = setTimeout(() => done.current(), 380);
+    const timer = setTimeout(() => done.current(), 420);
     return () => clearTimeout(timer);
   }, [phase]);
 
+  const half = DECK_CARDS / 2;
   return (
     <button
       type="button"
       onClick={onDone}
       aria-label={t.game.skipShuffle}
-      className="absolute inset-0 flex flex-col items-center justify-center gap-6 px-6"
+      className="absolute inset-0 flex flex-col items-center justify-center gap-8 px-6"
     >
-      <div className="relative aspect-[3/4] w-[min(62vw,15rem)]" aria-hidden>
-        {Array.from({ length: SHUFFLE_BACKS }, (_, i) => {
-          const side = i % 2 === 0 ? 1 : -1;
-          const top = i === SHUFFLE_BACKS - 1;
+      <div className="relative h-40 w-[min(80vw,20rem)]" aria-hidden>
+        {Array.from({ length: DECK_CARDS }, (_, i) => {
+          // i = urutan awal dari bawah. Belahan bawah ke kiri, atas ke kanan.
+          const left = i < half;
+          const side = left ? -1 : 1;
+          const inPacket = left ? i : i - half;
+          // Urutan akhir: kiri dan kanan bergantian jatuh, mulai dari kiri.
+          const finalIndex = inPacket * 2 + (left ? 0 : 1);
+          const start = -i * CARD_EDGE;
+          const lifted = -inPacket * CARD_EDGE - 14;
+          const end = -finalIndex * CARD_EDGE;
+          const drop = 0.38 + (finalIndex / DECK_CARDS) * 0.42;
+          const top = finalIndex === DECK_CARDS - 1;
           return (
             <m.div
               key={i}
               className={cn(
-                "absolute inset-0 flex items-center justify-center rounded-3xl border-4 border-white bg-gradient-to-br shadow-lg",
+                "absolute bottom-6 left-[27%] h-[5px] w-[46%] rounded-[3px] bg-gradient-to-r shadow-sm",
                 cardClass
               )}
-              style={{ zIndex: i }}
-              initial={{ x: 0, y: -i * 3, rotate: (i - 2.5) * 1.5 }}
+              style={{ zIndex: finalIndex, originX: left ? 1 : 0 }}
+              initial={{ x: 0, y: start, rotate: 0, opacity: 1 }}
               animate={
                 phase === "shuffle"
                   ? {
-                      x: [0, side * 88, 0, -side * 88, 0],
-                      y: [-i * 3, -i * 3 + 6, -i * 3, -i * 3 + 6, -i * 3],
-                      rotate: [(i - 2.5) * 1.5, side * 12, 0, -side * 12, (i - 2.5) * 1.5],
+                      x: [0, side * 72, side * 72, 0, 0],
+                      y: [start, lifted, lifted, end, end],
+                      rotate: [0, side * -14, side * -14, 0, 0],
                     }
                   : top
-                    ? { scale: 1.12, y: -12, opacity: 0, rotate: 0 }
-                    : { y: 40, opacity: 0 }
+                    ? { y: end - 56, scale: 1.15, opacity: 0 }
+                    : { y: end + 16, opacity: 0 }
               }
               transition={
                 phase === "shuffle"
-                  ? { duration: SHUFFLE_SECONDS, delay: i * 0.03, ease: "easeInOut", times: [0, 0.25, 0.5, 0.75, 1] }
-                  : { duration: 0.35, ease: "easeIn" }
+                  ? { duration: SHUFFLE_SECONDS, ease: "easeInOut", times: [0, 0.26, drop, Math.min(drop + 0.1, 0.97), 1] }
+                  : { duration: 0.38, ease: "easeIn" }
               }
-            >
-              {top && (
-                <span className="text-2xl font-extrabold text-white">{t.path.levelCards(count)}</span>
-              )}
-            </m.div>
+            />
           );
         })}
       </div>
       <m.span
-        className="text-sm font-medium text-muted-foreground"
+        className="flex flex-col items-center gap-0.5"
         animate={{ opacity: phase === "shuffle" ? 1 : 0 }}
       >
-        {t.game.shuffling}…
+        <span className="text-lg font-bold text-neutral-800">{t.path.levelCards(count)}</span>
+        <span className="text-sm font-medium text-muted-foreground">{t.game.shuffling}…</span>
       </m.span>
     </button>
   );
