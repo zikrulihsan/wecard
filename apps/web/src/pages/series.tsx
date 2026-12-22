@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { m } from "framer-motion";
-import { Check, Gift, Lock, Play } from "lucide-react";
+import { Check, ChevronRight, Gift, Lock, Play } from "lucide-react";
 import { PathLink } from "@/components/premium/path-link";
+import { SeriesPoster } from "@/components/store/series-poster";
+import { seriesCover } from "@/lib/series-covers";
 import { GuestCheckout } from "@/components/store/guest-checkout";
 import { LocalPlay } from "@/components/game/local-play";
 import { assignStances } from "@/lib/cards/stance";
@@ -18,20 +20,30 @@ import { formatIdr } from "@/lib/pricing";
 import { fetchPremiumCatalog, shortVolumeName, type PremiumSeries, type PremiumVolume } from "@/lib/premium";
 import { createClient } from "@/lib/supabase/client";
 import { useSignedIn } from "@/lib/supabase/use-signed-in";
-import { useT } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import NotFound from "@/pages/not-found";
 import type { GameCard } from "@flipcard/types";
 
 type State = { status: "loading" | "error" | "ready"; series?: PremiumSeries | null };
 
+/** Satu episode = satu section di volume (chapter). Section bantu (urutan ≥ 90) tidak ditampilkan. */
+type Episode = { id: string; name: string; icon: string | null; categoryId: string };
+
+/** "Vol. 1: TWK — Wawasan Kebangsaan" → "TWK — Wawasan Kebangsaan". */
+function chapterTitle(series: PremiumSeries, volume: PremiumVolume) {
+  return shortVolumeName(series, volume).replace(/^Vol\.\s*\d+\s*:\s*/, "");
+}
+
 /**
- * Halaman publik seri premium — bisa dibuka tanpa akun dan dibagikan ke grup.
- * Isinya daftar volume, preview gratis tiap volume (kartu `is_free_preview`,
- * dibatasi RLS), dan tombol beli volume / seri / hadiah.
+ * Halaman detail seri — dibuka dari sampulnya di Toko, bisa dibuka tanpa akun
+ * dan dibagikan ke grup. Bentuknya seperti halaman acara di aplikasi
+ * streaming: sampul dan penjelasan singkat, lalu isi seri sebagai chapter
+ * (volume) dan episode (section). Ada preview gratis tiap volume (kartu
+ * `is_free_preview`, dibatasi RLS) dan tombol beli volume / seri / hadiah.
  */
 export default function SeriesPage() {
-  const t = useT();
+  const { t, language } = useI18n();
   const navigate = useNavigate();
   const { slug = "" } = useParams();
   const signedIn = useSignedIn();
@@ -42,6 +54,7 @@ export default function SeriesPage() {
   const [error, setError] = useState<string | null>(null);
   // Tamu yang menekan Beli: form email untuk produk itu (00017).
   const [guestBuy, setGuestBuy] = useState<{ product: CheckoutProduct; priceIdr: number } | null>(null);
+  const [episodes, setEpisodes] = useState<Episode[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -54,6 +67,25 @@ export default function SeriesPage() {
     return () => { active = false; };
     // signedIn ikut dependensi: status "sudah dimiliki" berubah setelah masuk.
   }, [slug, retry, signedIn]);
+
+  // Episode tiap chapter. Gagal dimuat pun halaman tetap jalan, hanya tanpa daftar episode.
+  const volumeIds = state.series?.volumes.map((volume) => volume.id).join(",") ?? "";
+  useEffect(() => {
+    if (!volumeIds) return;
+    let active = true;
+    createClient()
+      .from("sections")
+      .select("id, name, icon, sort_order, category_id")
+      .in("category_id", volumeIds.split(","))
+      .lt("sort_order", 90)
+      .order("sort_order", { ascending: true })
+      .then(({ data, error: fetchError }) => {
+        if (!active) return;
+        if (fetchError) console.error("[seri] gagal memuat episode", fetchError);
+        setEpisodes((data ?? []).map((row) => ({ id: row.id, name: row.name, icon: row.icon, categoryId: row.category_id })));
+      });
+    return () => { active = false; };
+  }, [volumeIds]);
 
   if (state.status === "ready" && !state.series) return <NotFound />;
 
@@ -137,10 +169,20 @@ export default function SeriesPage() {
             <LoadError title={t.premium.notFoundTitle} onRetry={() => { setState({ status: "loading" }); setRetry((v) => v + 1); }} />
           ) : (
             <>
-              <header className={cn("space-y-3 rounded-3xl bg-gradient-to-br p-6 text-white shadow-xl", theme.card)}>
-                <p className="text-xs font-semibold uppercase tracking-widest text-white/80">{t.premium.eyebrow} · {series.language.toUpperCase()}</p>
-                <h1 className="text-3xl font-bold leading-tight">{series.name}</h1>
-                {series.description && <p className="leading-relaxed text-white/90">{series.description}</p>}
+              <header className={cn("overflow-hidden rounded-3xl bg-gradient-to-br p-4 text-white shadow-xl sm:p-5", theme.card)}>
+                <div className="flex items-end gap-4">
+                  <SeriesPoster slug={series.slug} name={series.name} theme={series.theme} showTitle={false} className="w-28 shrink-0 ring-2 ring-white/40 sm:w-36" />
+                  <div className="min-w-0 flex-1 space-y-1.5 pb-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-widest text-white/80">
+                      {seriesCover(series.slug)?.category[language] ?? t.premium.eyebrow} · {series.language.toUpperCase()}
+                    </p>
+                    <h1 className="text-2xl font-bold leading-tight sm:text-3xl">{series.name}</h1>
+                    <p className="text-sm text-white/85">
+                      {t.store.tileMeta(series.volumes.length, series.volumes.reduce((sum, volume) => sum + volume.cardTotal, 0), series.hasPath ? t.store.unitQuestions : t.store.unitCards)}
+                    </p>
+                  </div>
+                </div>
+                {series.description && <p className="mt-4 text-sm leading-relaxed text-white/90">{series.description}</p>}
               </header>
 
               {series.hasPath && <PathLink seriesSlug={series.slug} />}
@@ -174,15 +216,18 @@ export default function SeriesPage() {
               )}
 
               <section className="space-y-3">
-                <h2 className="font-semibold">{t.premium.volumes}</h2>
-                {series.volumes.map((volume) => (
-                  <article key={volume.id} className="space-y-3 rounded-2xl bg-white p-5 shadow-sm">
+                <h2 className="text-lg font-semibold">{t.premium.chapters}</h2>
+                {series.volumes.map((volume) => {
+                  const list = episodes.filter((episode) => episode.categoryId === volume.id);
+                  return (
+                  <article key={volume.id} className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
                     <div className="flex items-start gap-3">
                       <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-lg font-bold text-white", deckThemeStyle(volume.theme).card)}>
                         {volume.volume}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <h3 className="font-semibold leading-snug">{shortVolumeName(series, volume)}</h3>
+                        <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">{t.premium.chapter(volume.volume)}</p>
+                        <h3 className="font-semibold leading-snug">{chapterTitle(series, volume)}</h3>
                         {volume.description && <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{volume.description}</p>}
                         <p className="mt-1 text-xs text-muted-foreground">
                           {series.hasPath ? t.premium.volumePathCards(volume.cardTotal, volume.previewCount) : t.premium.volumeCards(volume.cardTotal, volume.previewCount)}
@@ -190,6 +235,39 @@ export default function SeriesPage() {
                       </div>
                       {volume.owned ? <Check aria-label={t.premium.owned} className="size-5 text-emerald-600" /> : <Lock aria-hidden className="size-4 text-neutral-400" />}
                     </div>
+
+                    {list.length > 0 && (
+                      <ol className="divide-y divide-neutral-100 overflow-hidden rounded-xl border border-neutral-100">
+                        {list.map((episode, index) => {
+                          const body = (
+                            <>
+                              <span className="w-6 shrink-0 text-center text-sm font-bold tabular-nums text-muted-foreground">{index + 1}</span>
+                              <span className="text-xl" aria-hidden>{episode.icon ?? "🃏"}</span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-sm font-medium leading-snug">{episode.name}</span>
+                                <span className="block text-xs text-muted-foreground">{t.premium.episode(index + 1)}</span>
+                              </span>
+                              {volume.owned || series.hasPath
+                                ? <Play aria-hidden className="size-4 shrink-0 fill-current text-neutral-400" />
+                                : <ChevronRight aria-hidden className="size-4 shrink-0 text-neutral-300" />}
+                            </>
+                          );
+                          const rowClass = "flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-neutral-50";
+                          return (
+                            <li key={episode.id}>
+                              {series.hasPath ? (
+                                <Link to={`/seri/${series.slug}/jalur?materi=${volume.volume}`} className={rowClass}>{body}</Link>
+                              ) : volume.owned ? (
+                                <Link to={`/play/${volume.id}`} className={rowClass}>{body}</Link>
+                              ) : (
+                                <button type="button" className={rowClass} disabled={busy !== null || volume.previewCount === 0} onClick={() => openPreview(volume)}>{body}</button>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    )}
+
                     {volume.owned ? (
                       <Link to={`/play/${volume.id}`} className={buttonVariants({ size: "lg", className: "w-full rounded-full" })}>
                         <Play className="size-4" />{t.premium.play}
@@ -221,7 +299,8 @@ export default function SeriesPage() {
                       </div>
                     )}
                   </article>
-                ))}
+                  );
+                })}
               </section>
             </>
           )}

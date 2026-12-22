@@ -762,6 +762,10 @@ export const id = {
   },
 
   store: {
+    allSeries: "Semua seri",
+    tileFree: "Gratis dicoba",
+    tilePlay: "Main sekarang",
+    tileMeta: (chapters: number, total: number, unit: string) => `${chapters} chapter · ${total} ${unit}`,
     title: "Paket Deck",
     storeSubtitle: "Kumpulan deck siap main. Coba gratis dulu, beli kalau cocok.",
     catalogError: "Paket deck belum bisa dimuat",
@@ -1016,6 +1020,9 @@ export const id = {
   },
 
   premium: {
+    chapters: "Chapter & episode",
+    chapter: (n: number) => `Chapter ${n}`,
+    episode: (n: number) => `Episode ${n}`,
     eyebrow: "Seri premium",
     loading: "Membuka seri",
     notFoundTitle: "Seri tidak ditemukan",

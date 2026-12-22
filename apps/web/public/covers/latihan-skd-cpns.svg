@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff3d8b"/>
+      <stop offset="0.55" stop-color="#f43f5e"/>
+      <stop offset="1" stop-color="#fb923c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.75" cy="0.2" r="0.6">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#7f1d1d" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect width="600" height="800" fill="url(#bg)"/>
+  <rect width="600" height="800" fill="url(#glow)"/>
+  <circle cx="90" cy="690" r="170" fill="#fff" opacity="0.07"/>
+  <circle cx="540" cy="120" r="90" fill="#fff" opacity="0.08"/>
+  <g font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="800">
+    <!-- TWK -->
+    <g transform="translate(150 330) rotate(-14)" filter="url(#shadow)">
+      <rect x="-105" y="-150" width="210" height="290" rx="26" fill="#0ea5e9"/>
+      <rect x="-89" y="-134" width="178" height="258" rx="18" fill="none" stroke="#fff" stroke-opacity="0.45" stroke-width="2"/>
+      <text x="0" y="-70" text-anchor="middle" font-size="44" fill="#fff">TWK</text>
+      <path d="M-30 0 h60 M-40 30 h80 M-30 60 h60" stroke="#fff" stroke-opacity="0.7" stroke-width="10" stroke-linecap="round"/>
+    </g>
+    <!-- TKP -->
+    <g transform="translate(450 340) rotate(13)" filter="url(#shadow)">
+      <rect x="-105" y="-150" width="210" height="290" rx="26" fill="#8b5cf6"/>
+      <rect x="-89" y="-134" width="178" height="258" rx="18" fill="none" stroke="#fff" stroke-opacity="0.45" stroke-width="2"/>
+      <text x="0" y="-70" text-anchor="middle" font-size="44" fill="#fff">TKP</text>
+      <g fill="#fff" opacity="0.85">
+        <circle cx="-44" cy="20" r="14"/><circle cx="0" cy="20" r="14"/><circle cx="44" cy="20" r="14"/>
+        <rect x="-60" y="56" width="120" height="16" rx="8" opacity="0.6"/>
+      </g>
+    </g>
+    <!-- TIU (front) -->
+    <g transform="translate(300 300) rotate(-2)" filter="url(#shadow)">
+      <rect x="-120" y="-165" width="240" height="320" rx="30" fill="#fff"/>
+      <text x="0" y="-92" text-anchor="middle" font-size="48" fill="#f43f5e">TIU</text>
+      <text x="0" y="-30" text-anchor="middle" font-size="30" font-weight="700" fill="#1f2937">2, 5, 11, 23, …</text>
+      <g font-size="22" font-weight="700">
+        <rect x="-90" y="5" width="180" height="40" rx="20" fill="#f3f4f6"/>
+        <text x="-70" y="33" fill="#6b7280">A</text><text x="0" y="33" text-anchor="middle" fill="#374151">45</text>
+        <rect x="-90" y="55" width="180" height="40" rx="20" fill="#dcfce7"/>
+        <text x="-70" y="83" fill="#16a34a">B</text><text x="0" y="83" text-anchor="middle" fill="#15803d">47</text>
+        <circle cx="68" cy="75" r="13" fill="#16a34a"/>
+        <path d="M61 75 l5 5 l9 -10" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="-90" y="105" width="180" height="40" rx="20" fill="#f3f4f6"/>
+        <text x="-70" y="133" fill="#6b7280">C</text><text x="0" y="133" text-anchor="middle" fill="#374151">49</text>
+      </g>
+    </g>
+  </g>
+  <!-- stars / level path -->
+  <g transform="translate(300 560)" fill="#fde68a">
+    <path d="M-70 0 l7 15 16 2 -12 11 3 16 -14 -8 -14 8 3 -16 -12 -11 16 -2z"/>
+    <path d="M0 -8 l9 19 21 3 -15 14 4 21 -19 -10 -19 10 4 -21 -15 -14 21 -3z"/>
+    <path d="M70 0 l7 15 16 2 -12 11 3 16 -14 -8 -14 8 3 -16 -12 -11 16 -2z" opacity="0.45"/>
+  </g>
+</svg>

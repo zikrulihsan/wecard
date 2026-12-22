@@ -728,6 +728,10 @@ export const en: Messages = {
   },
 
   store: {
+    allSeries: "All series",
+    tileFree: "Free to try",
+    tilePlay: "Play now",
+    tileMeta: (chapters: number, total: number, unit: string) => `${chapters} chapters · ${total} ${unit}`,
     title: "Deck Packs",
     storeSubtitle: "Ready-to-play deck collections. Try free first, buy if it fits.",
     catalogError: "Deck packs couldn't be loaded",
@@ -982,6 +986,9 @@ export const en: Messages = {
   },
 
   premium: {
+    chapters: "Chapters & episodes",
+    chapter: (n: number) => `Chapter ${n}`,
+    episode: (n: number) => `Episode ${n}`,
     eyebrow: "Premium series",
     loading: "Opening series",
     notFoundTitle: "Series not found",

@@ -1,0 +1,44 @@
+import { DECK_THEME_STYLES } from "@/lib/deck-theme";
+import { seriesCover } from "@/lib/series-covers";
+import { cn } from "@/lib/utils";
+import type { DeckTheme } from "@flipcard/types";
+
+/**
+ * Sampul seri berbentuk poster 3:4. Memakai gambar dari `lib/series-covers`
+ * bila ada; kalau belum, gradien tema seri dengan emoji besar. Judul (opsional)
+ * ditulis di bagian bawah dengan bayangan gelap supaya terbaca di atas gambar
+ * apa pun.
+ */
+export function SeriesPoster({
+  slug,
+  name,
+  theme,
+  showTitle = true,
+  className,
+  children,
+}: {
+  slug: string;
+  name: string;
+  theme: DeckTheme;
+  showTitle?: boolean;
+  className?: string;
+  /** Lencana di pojok kiri atas, mis. "Dimiliki". */
+  children?: React.ReactNode;
+}) {
+  const cover = seriesCover(slug);
+  return (
+    <div className={cn("relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-gradient-to-br shadow-lg", DECK_THEME_STYLES[theme].card, className)}>
+      {cover?.image ? (
+        <img src={cover.image} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
+      ) : (
+        <span className="absolute inset-0 flex items-center justify-center pb-10 text-6xl" aria-hidden>{cover?.emoji ?? "🃏"}</span>
+      )}
+      {children && <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">{children}</div>}
+      {showTitle && (
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent px-3 pt-10 pb-3">
+          <p className="text-base font-extrabold leading-tight text-white drop-shadow sm:text-lg">{name}</p>
+        </div>
+      )}
+    </div>
+  );
+}
