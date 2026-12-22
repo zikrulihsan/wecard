@@ -26,18 +26,11 @@ export function isLanguage(value: unknown): value is Language {
 }
 
 /**
- * Tebakan pertama dari pengaturan browser. Mayoritas pemain dari Indonesia,
- * tapi banyak HP di sini disetel ke bahasa Inggris — jadi cukup ada "id" (atau
- * Melayu, yang dekat) di daftar bahasa mana pun untuk memilih Indonesia.
+ * Bahasa awal selalu Indonesia, apa pun bahasa browsernya. Pemain yang mau
+ * bahasa Inggris memilihnya lewat tombol bahasa, dan pilihannya disimpan.
  */
 function detectLanguage(): Language {
-  if (typeof navigator === "undefined") return "id";
-  const preferred = navigator.languages?.length
-    ? navigator.languages
-    : [navigator.language];
-  return preferred.some((tag) => /^(id|in|ms)\b/i.test(tag ?? ""))
-    ? "id"
-    : "en";
+  return "id";
 }
 
 type LanguageStore = {
