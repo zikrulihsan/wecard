@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { m, useReducedMotion } from "framer-motion";
-import { ChevronLeft, Crown, Lock, Medal, Play, RotateCcw, Star, Trophy, X } from "lucide-react";
+import { ChevronLeft, Crown, Lock, Medal, Play, RotateCcw, Star, Timer, Trophy, X } from "lucide-react";
 import type { CardTimerSettings, GameCard } from "@flipcard/types";
 import { LocalPlay } from "@/components/game/local-play";
 import { scoreQuiz } from "@/components/game/quiz-score";
@@ -151,6 +151,7 @@ export default function PathPage() {
   const [playing, setPlaying] = useState<Playing | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
+  const [levelTimer, setLevelTimer] = useLevelTimer();
 
   useEffect(() => {
     let active = true;
@@ -191,11 +192,13 @@ export default function PathPage() {
       if (node.kind === "level") {
         const cards = await fetchTopicCards(node.topic.id, node.level.stage);
         if (cards.length === 0) throw new Error("tidak ada kartu");
-        setPlaying({ node, cards, attempt: Date.now() });
+        // Timer level pilihan pemain; kalau habis, soal dihitung salah dan pembahasan dibuka.
+        setPlaying({ node, cards, timer: levelTimer ? { seconds: TRYOUT_SECONDS_PER_CARD, autoAdvance: false } : undefined, attempt: Date.now() });
       } else if (node.kind === "exam") {
         const cards = pickExamCards(await fetchTopicCards(node.topic.id));
         if (cards.length === 0) throw new Error("tidak ada kartu");
-        setPlaying({ node, cards, attempt: Date.now() });
+        // Ujian bab selalu berwaktu, setempo tryout dan SKD.
+        setPlaying({ node, cards, timer: { seconds: TRYOUT_SECONDS_PER_CARD, autoAdvance: true }, attempt: Date.now() });
       } else {
         const cards = pickTryoutCards(await fetchTryoutCards(map));
         if (cards.length === 0) throw new Error("tidak ada kartu");
@@ -207,7 +210,7 @@ export default function PathPage() {
     } finally {
       setBusy(false);
     }
-  }, [t]);
+  }, [t, levelTimer]);
 
   if (state.status === "ready" && !state.map) return <NotFound />;
 
@@ -381,6 +384,26 @@ export default function PathPage() {
                 })}
               </nav>
 
+              <button
+                type="button"
+                role="switch"
+                aria-checked={levelTimer}
+                onClick={() => setLevelTimer(!levelTimer)}
+                className="flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left shadow-sm"
+              >
+                <Timer className="size-5 shrink-0 text-neutral-500" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">{t.path.timerTitle}</span>
+                  <span className="block text-xs text-muted-foreground">{t.path.timerHint(TRYOUT_SECONDS_PER_CARD)}</span>
+                </span>
+                <span
+                  aria-hidden
+                  className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors", levelTimer ? "bg-emerald-500" : "bg-neutral-200")}
+                >
+                  <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-all", levelTimer ? "left-[1.375rem]" : "left-0.5")} />
+                </span>
+              </button>
+
               <section className="space-y-3">
                 {volume.topics.map((topic) => (
                   <TopicPath
@@ -497,6 +520,28 @@ function ContinueButton({
       </span>
     </button>
   );
+}
+
+const LEVEL_TIMER_KEY = "flipcard:path-level-timer";
+
+/** Pilihan timer di level, disimpan di perangkat. Default mati. */
+function useLevelTimer(): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(() => {
+    try {
+      return localStorage.getItem(LEVEL_TIMER_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const set = (value: boolean) => {
+    setOn(value);
+    try {
+      localStorage.setItem(LEVEL_TIMER_KEY, value ? "1" : "0");
+    } catch {
+      // Penyimpanan diblokir: pilihan berlaku sampai halaman ditutup.
+    }
+  };
+  return [on, set];
 }
 
 function TopicPath({

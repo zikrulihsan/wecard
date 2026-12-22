@@ -1046,6 +1046,8 @@ export const en: Messages = {
     levelCards: (count: number) => `${count} questions`,
     exam: "Chapter exam",
     examHint: (count: number) => `${count} mixed questions from every level of this topic`,
+    timerTitle: "Timer on levels",
+    timerHint: (seconds: number) => `${seconds} seconds per question, like the SKD. Chapter exams and the tryout are always timed.`,
     examBadge: "Topic badge",
     tryout: "Final tryout",
     tryoutHint: (count: number, minutes: number) => `${count} TWK, TIU and TKP questions · about ${minutes} minutes`,

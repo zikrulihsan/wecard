@@ -132,8 +132,19 @@ export function LocalPlay({
           <CardTimer
             key={card.id}
             seconds={timer.seconds}
-            running={revealed}
-            onExpire={timer.autoAdvance ? goNext : noop}
+            // Mode latihan: waktu berhenti begitu soal dijawab atau dibuka
+            // pembahasannya, dan tidak berjalan selama kartu dikocok.
+            running={quiz ? dealt && revealed && !answered && !answerRevealed : revealed}
+            controls={!quiz}
+            onExpire={
+              timer.autoAdvance ? goNext
+              : quiz ? () => {
+                  // Waktu habis tanpa jawaban: dihitung salah, pembahasan dibuka.
+                  setResults((value) => ({ ...value, [card.id]: false }));
+                  setAnswerRevealed(true);
+                }
+              : noop
+            }
           />
         )}
         {badge && (

@@ -21,8 +21,14 @@ export function CardTimer({
   seconds,
   running,
   onExpire,
+  controls = true,
 }: {
   seconds: number;
+  /**
+   * Tombol jeda dan ulang. Dimatikan di mode latihan/ujian supaya waktu
+   * tidak bisa ditahan.
+   */
+  controls?: boolean;
   /** Timer baru berjalan setelah kartu dibuka. */
   running: boolean;
   onExpire: () => void;
@@ -80,8 +86,8 @@ export function CardTimer({
     <div className="shrink-0 flex items-center gap-1">
       <button
         type="button"
-        onClick={() => running && !expired && setPaused((p) => !p)}
-        disabled={!running || expired}
+        onClick={() => controls && running && !expired && setPaused((p) => !p)}
+        disabled={!controls || !running || expired}
         aria-label={
           expired
             ? t.game.timeUp
@@ -96,7 +102,7 @@ export function CardTimer({
             : warning
               ? "bg-destructive/15 text-destructive animate-pulse"
               : "bg-white/70 text-foreground",
-          !running && "opacity-60"
+          !running && !expired && "opacity-60"
         )}
       >
         {paused ? (
@@ -106,7 +112,7 @@ export function CardTimer({
         )}
         {expired ? t.game.timeUpShort : formatTime(remainingSeconds)}
       </button>
-      <button
+      {controls && <button
         type="button"
         onClick={reset}
         disabled={!canReset}
@@ -114,7 +120,7 @@ export function CardTimer({
         className="size-8 rounded-full flex items-center justify-center bg-white/70 text-foreground transition-opacity disabled:opacity-40"
       >
         <RotateCcw className="size-3.5" />
-      </button>
+      </button>}
     </div>
   );
 }
