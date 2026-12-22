@@ -578,9 +578,15 @@ function TopicPath({
                     aria-hidden
                     className={cn("pointer-events-none absolute inset-0 rounded-full bg-gradient-to-br", theme.card)}
                     style={{ willChange: "transform, opacity" }}
-                    initial={{ scale: 1, opacity: 0.35 }}
-                    animate={{ scale: 1.35, opacity: 0 }}
-                    transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }}
+                    // Mulai dari tak terlihat lalu muncul pelan sambil membesar:
+                    // kalau langsung pekat di awal, tiap putaran terlihat seperti
+                    // kilatan yang meloncat, terutama di iPhone.
+                    initial={{ scale: 1, opacity: 0 }}
+                    animate={{ scale: [1, 1.4], opacity: [0, 0.28, 0] }}
+                    transition={{
+                      scale: { duration: 2.4, repeat: Infinity, ease: [0.25, 0.1, 0.25, 1] },
+                      opacity: { duration: 2.4, repeat: Infinity, times: [0, 0.3, 1], ease: "easeInOut" },
+                    }}
                   />
                 )}
                 <button
