@@ -1002,8 +1002,9 @@ export const en: Messages = {
     toPath: "Level path",
     playTopic: (count: number) => `Play ${count} questions`,
     back: "Back to the preview",
-    bankTab: "TIU question bank",
+    bankTab: "Question bank",
     bankIntro: "A new series, separate from the level path: each deck holds one question type, from easy to hard.",
+    bankGroup: (materi: string) => `${materi} question bank`,
     bankFree: (count: number) => `First ${count} questions free`,
   },
   path: {

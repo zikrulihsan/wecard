@@ -18,11 +18,12 @@ type ReviewRow = CardRow & { materi: string; path_level: number; sort: number; o
 type Topic = { slug: string; name: string; materi: string; levels: GameCard[][] };
 
 /** Baris soal di bank-soal-pratinjau.json (dibuat bank_build.py). */
-type BankRow = CardRow & { order: number; sort: number; free: boolean };
+type BankRow = CardRow & { materi: string; order: number; sort: number; free: boolean };
 
-type Deck = { slug: string; name: string; cards: GameCard[]; free: number };
+type Deck = { slug: string; name: string; materi: string; cards: GameCard[]; free: number };
 
 const BANK = "BANK";
+const BANK_ORDER = ["TWK", "TIU", "TKP"];
 
 /**
  * Pratinjau semua soal bank CPNS langsung dari file soal di repo, tanpa
@@ -67,12 +68,13 @@ export default function CpnsReviewPage() {
     for (const row of [...bankRows].sort((a, b) => a.order - b.order || a.sort - b.sort)) {
       const card = cards.get(row.id);
       if (!card) continue;
-      const deck = map.get(row.section_slug) ?? { slug: row.section_slug, name: row.section_name, cards: [], free: 0 };
+      const deck = map.get(row.section_slug) ?? { slug: row.section_slug, name: row.section_name, materi: row.materi, cards: [], free: 0 };
       deck.cards.push(card);
       if (row.free) deck.free += 1;
       map.set(row.section_slug, deck);
     }
-    return [...map.values()];
+    // Urutan tampil mengikuti SKD (TWK, TIU, TKP), bukan urutan id dek.
+    return [...map.values()].sort((a, b) => BANK_ORDER.indexOf(a.materi) - BANK_ORDER.indexOf(b.materi));
   }, [bankRows]);
 
   const topics = useMemo<Topic[]>(() => {
@@ -174,19 +176,24 @@ export default function CpnsReviewPage() {
               ) : (
                 <>
                   <p className="text-sm leading-relaxed text-muted-foreground">{t.cpnsReview.bankIntro}</p>
-                  <ul className="space-y-3">
-                    {decks.map((deck) => (
-                      <li key={deck.slug} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm">
-                        <div className="min-w-0 flex-1">
-                          <h2 className="font-semibold leading-snug">{deck.name}</h2>
-                          <p className="text-xs text-muted-foreground">{t.cpnsReview.bankFree(deck.free)}</p>
-                        </div>
-                        <Button size="sm" className="shrink-0 rounded-full" onClick={() => play(deck.cards, deck.name)}>
-                          <Play className="size-3.5" />{t.cpnsReview.playTopic(deck.cards.length)}
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
+                  {BANK_ORDER.map((group) => (
+                    <section key={group} className="space-y-3">
+                      <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">{t.cpnsReview.bankGroup(group)}</h2>
+                      <ul className="space-y-3">
+                        {decks.filter((deck) => deck.materi === group).map((deck) => (
+                          <li key={deck.slug} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm">
+                            <div className="min-w-0 flex-1">
+                              <h3 className="font-semibold leading-snug">{deck.name}</h3>
+                              <p className="text-xs text-muted-foreground">{t.cpnsReview.bankFree(deck.free)}</p>
+                            </div>
+                            <Button size="sm" className="shrink-0 rounded-full" onClick={() => play(deck.cards, deck.name)}>
+                              <Play className="size-3.5" />{t.cpnsReview.playTopic(deck.cards.length)}
+                            </Button>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
                 </>
               )
             ) : (

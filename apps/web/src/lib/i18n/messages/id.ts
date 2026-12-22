@@ -1036,8 +1036,9 @@ export const id = {
     toPath: "Jalur level",
     playTopic: (count: number) => `Main ${count} soal`,
     back: "Kembali ke pratinjau",
-    bankTab: "Bank Soal TIU",
+    bankTab: "Bank Soal",
     bankIntro: "Seri baru, terpisah dari jalur level: satu dek hanya berisi satu jenis soal, dari mudah ke sulit.",
+    bankGroup: (materi: string) => `Bank Soal ${materi}`,
     bankFree: (count: number) => `${count} soal pertama gratis`,
   },
   path: {
