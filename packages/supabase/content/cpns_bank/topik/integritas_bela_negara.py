@@ -10,13 +10,14 @@ P_TOKOH = "Teladan tokoh: rumuskan nilai inti kisahnya dalam satu kalimat, lalu 
 P_BN = "Bela negara non-militer: tindakan yang melindungi atau membangun negara lewat peran dan profesi sendiri; menyebar, membocorkan, atau memalsukan bukan bela negara."
 P_BN_NOMOR = "Pernyataan bernomor: nilai tiap nomor benar atau salah dulu, coret opsi yang memuat nomor salah, baru pilih."
 P_SIBER = "Bela negara siber: lindungi data dan laporkan lewat kanal resmi secara tertutup; membuka, mengunduh, atau mengumbar celah justru menambah risiko."
+P_HUKUM_BN = "Dasar hukum bela negara: Pasal 27 ayat (3) dan Pasal 30 UUD 1945 mengatur hak dan wajib warga serta sistem pertahanan rakyat semesta; UU 23/2019 mengatur cara keikutsertaan, nilai dasar, Komponen Cadangan, dan Komponen Pendukung."
 P_ANCAMAN = "Ancaman nonmiliter: tidak memakai kekuatan bersenjata (siber, narkoba, disinformasi, krisis pangan); kapal perang atau pasukan asing termasuk ancaman militer."
 
 TOPIC = {
     "section": "c5000000-0000-0000-0001-000000000004", "vol": 1, "sec": 4,
     "rename": {
         "name": "Integritas & Bela Negara",
-        "description": "Konflik kepentingan, gratifikasi, kejujuran, teladan tokoh sejarah, dan bela negara non-militer dalam kasus kerja dan kehidupan sehari-hari.",
+        "description": "Konflik kepentingan, gratifikasi, kejujuran, teladan tokoh sejarah, dasar hukum bela negara (Pasal 30 UUD 1945 dan UU 23/2019), dan bela negara non-militer dalam kasus kerja dan kehidupan sehari-hari.",
     },
     "_expect_replaces": {
         "c5000000-0001-0004-0000-000000000002": (1, 2),
@@ -90,19 +91,11 @@ TOPIC = {
          "options": ["1", "2", "3", "4", "2 dan 4"], "key": 1, "keep_order": True,
          "explanation": "Parsel dari pemohon yang berkasnya sedang diproses jelas terkait jabatan dan berpotensi memengaruhi keputusan. Hadiah keluarga tanpa urusan dinas, hadiah lomba yang diikuti dengan biaya sendiri, dan hidangan yang dibagikan ke semua pegawai tidak terkait keputusan jabatan.",
          "sumber": "Pengecualian: Peraturan KPK 2/2019 jo. Peraturan KPK 1/2026, Pasal 2 ayat (3) huruf a (keluarga, tanpa konflik kepentingan), f (lomba dengan biaya sendiri, tidak terkait kedinasan), n/o (rekan kerja; hidangan berlaku umum)."},
-        {"level": 1, "pattern": P_TOKOH,
-         "passage": "Dikisahkan, Mohammad Hatta lama menyimpan guntingan iklan sepatu yang ia idamkan, tetapi sepatu itu tidak pernah terbeli karena tabungannya tidak cukup, padahal ia pernah menjabat wakil presiden.",
-         "q": "Nilai dari kisah tersebut yang paling relevan diteladani ASN masa kini adalah…",
-         "options": [
-             "Gemar menabung untuk membeli barang bermerek luar negeri",
-             "Menunda keinginan sampai ada rekan yang menghadiahkannya",
-             "Menyimpan dokumen dan arsip pribadi dengan rapi",
-             "Hidup sederhana dan tidak memakai jabatan untuk diri sendiri",
-             "Menjaga penampilan agar tetap dihormati masyarakat",
-         ], "key": 3,
-         "explanation": "Hatta memegang jabatan tinggi tetapi tidak memanfaatkannya untuk memenuhi keinginan pribadi; inti kisahnya kesederhanaan dan integritas. Opsi tentang menabung hanya menangkap permukaan cerita, bukan nilai yang diteladankan.",
-         "sumber": "Kisah guntingan iklan sepatu (sering disebut merek Bally) yang disimpan Mohammad Hatta."},
-
+        {"level": 1, "pattern": P_HUKUM_BN,
+         "passage": "Dalam latihan penanggulangan bencana di sebuah kabupaten, TNI dan Polri memimpin evakuasi, sementara warga, relawan, dan pegawai pemerintah daerah ikut membantu dapur umum, pendataan pengungsi, dan jalur logistik.",
+         "q": "Menurut Pasal 30 ayat (2) UUD 1945, kedudukan warga dalam sistem pertahanan dan keamanan rakyat semesta seperti dalam latihan tersebut adalah sebagai…",
+         "options": ["kekuatan pendukung", "kekuatan utama", "pengganti tugas TNI dan Polri", "penonton yang tidak terlibat", "pemegang komando pertahanan"], "key": 0,
+         "explanation": "Pasal 30 ayat (2) menyebut usaha pertahanan dan keamanan negara dilaksanakan melalui sistem pertahanan dan keamanan rakyat semesta oleh TNI dan Polri sebagai kekuatan utama, dan rakyat sebagai kekuatan pendukung."},
         # ---------------- Level 2 ----------------
         {"level": 2, "pattern": P_BN_NOMOR,
          "statements": [
@@ -172,18 +165,16 @@ TOPIC = {
          "q": "Tindakan yang TIDAK mencerminkan bela negara adalah nomor…",
          "options": ["(1)", "(2)", "(3)", "(4)", "Semua mencerminkan bela negara"], "key": 2, "keep_order": True,
          "explanation": "Memalsukan label asal produk adalah penipuan konsumen dan merugikan produsen dalam negeri, jadi bukan bela negara. Ronda, edukasi keamanan digital, dan melaporkan pencurian ikan oleh kapal asing sama-sama melindungi warga dan kedaulatan."},
-        {"level": 2, "pattern": P_TOKOH,
-         "passage": "Ketika Belanda menyerang Yogyakarta pada 19 Desember 1948 dan menawan para pemimpin Republik, Sjafruddin Prawiranegara memimpin Pemerintahan Darurat Republik Indonesia (PDRI) di Sumatra Barat. Setelah para pemimpin dibebaskan, ia menyerahkan kembali mandatnya.",
-         "q": "Nilai dari peristiwa tersebut yang paling relevan bagi pejabat masa kini adalah…",
-         "options": [
-             "Mengambil alih jabatan atasan setiap kali atasan berhalangan",
-             "Membentuk lembaga baru agar kewenangan pribadinya bertambah",
-             "Memindahkan kantor ke daerah asal supaya dekat dengan keluarga",
-             "Menunda serah terima jabatan sampai situasi benar-benar aman",
-             "Memegang kekuasaan sebatas amanah dan mengembalikannya tepat waktu",
-         ], "key": 4,
-         "explanation": "Sjafruddin menjaga kelangsungan pemerintahan saat darurat, lalu mengembalikan mandat begitu tugasnya selesai; kekuasaan dipandang sebagai amanah, bukan milik pribadi. Mengambil alih jabatan setiap atasan berhalangan menangkap bentuk peristiwanya, bukan nilainya.",
-         "sumber": "PDRI resmi dibentuk 22 Desember 1948 di Sumatra Barat; mandat dikembalikan pertengahan Juli 1949."},
+        {"level": 2, "pattern": P_HUKUM_BN,
+         "q": "Menurut UU Nomor 23 Tahun 2019, keikutsertaan warga negara dalam usaha bela negara diselenggarakan melalui nomor…",
+         "statements": [
+             "Pendidikan kewarganegaraan",
+             "Pelatihan dasar kemiliteran secara wajib",
+             "Pengabdian sesuai dengan profesi",
+             "Keanggotaan dalam partai politik",
+         ],
+         "options": ["(2) dan (3)", "(1), (2), dan (3)", "(1) dan (4)", "(3) dan (4)", "(1), (2), (3), dan (4)"], "key": 1, "keep_order": True,
+         "explanation": "Pasal 6 ayat (2) UU 23/2019 menyebut empat cara: pendidikan kewarganegaraan, pelatihan dasar kemiliteran secara wajib, pengabdian sebagai prajurit TNI secara sukarela atau secara wajib, dan pengabdian sesuai dengan profesi. Keanggotaan partai politik tidak termasuk, jadi setiap opsi yang memuat (4) salah."},
         {"level": 2, "pattern": "Kelompok tipikor: cocokkan perbuatan dengan tujuh kelompok (kerugian keuangan negara, suap, penggelapan dalam jabatan, pemerasan, perbuatan curang, benturan kepentingan dalam pengadaan, gratifikasi).",
          "passage": "Seorang pejabat pembuat komitmen diam-diam memiliki saham di perusahaan rekanan yang mengerjakan proyek gedung yang ia urus dan awasi sendiri. Ia tidak menerima uang atau hadiah apa pun dari perusahaan itu.",
          "q": "Perbuatan pejabat tersebut paling tepat digolongkan sebagai kelompok tindak pidana korupsi…",
@@ -282,17 +273,17 @@ TOPIC = {
              "K1 berani, K2 mandiri, K3 disiplin, K4 peduli",
          ], "key": 2,
          "explanation": "Menegur senior dengan risiko dikucilkan adalah berani, menolak fasilitas yang tidak perlu adalah sederhana, laporan yang siap diperiksa adalah tanggung jawab, dan pembagian kerja tanpa pilih kasih adalah adil. Cara cepat: K2 dan K4 paling mudah dikenali, lalu coret opsi yang tidak memuat sederhana dan adil."},
-        {"level": 3, "pattern": P_TOKOH,
-         "passage": "Pada masa Agresi Militer Belanda II, Jenderal Soedirman memimpin perang gerilya berbulan-bulan dalam keadaan sakit paru-paru, sering kali harus ditandu, karena ia menilai kehadirannya penting bagi semangat pasukan dan kelangsungan Republik.",
-         "q": "Situasi masa kini yang paling sejalan dengan semangat tersebut adalah…",
+        {"level": 3, "pattern": P_HUKUM_BN,
+         "passage": "Raka, pegawai swasta berusia 29 tahun, ingin mendaftar menjadi Komponen Cadangan. Atasannya khawatir Raka harus berhenti dari pekerjaannya.",
+         "q": "Berdasarkan UU Nomor 23 Tahun 2019, penjelasan yang paling tepat untuk Raka dan atasannya adalah…",
          "options": [
-             "Pegawai yang masuk kantor saat sakit menular agar dinilai paling rajin",
-             "Pejabat yang memimpin rapat dari rumah sakit agar wakilnya tidak mengambil alih",
-             "Relawan yang tetap menjaga server layanan bencana saat libur karena warga membutuhkannya",
-             "Pegawai yang tidak pernah mengambil cuti supaya tunjangan kinerjanya maksimal",
-             "Atlet yang menolak berobat sebelum bertanding agar tidak dianggap lemah",
-         ], "key": 2,
-         "explanation": "Semangat Soedirman adalah pengabdian demi kepentingan bangsa, bukan demi citra atau keuntungan pribadi. Opsi lain juga \"berkorban\", tetapi tujuannya penilaian atasan, jabatan, tunjangan, atau gengsi, dan masuk kantor saat sakit menular justru membahayakan orang lain."},
+             "Pendaftaran bersifat sukarela, calon wajib mengikuti pelatihan dasar kemiliteran, dan di luar masa aktif anggota tetap bekerja seperti biasa",
+             "Pendaftaran wajib bagi semua warga negara berusia 18 sampai 35 tahun, jadi Raka tidak bisa menolak",
+             "Raka harus berhenti bekerja karena anggota Komponen Cadangan langsung menjadi prajurit TNI",
+             "Raka tidak memenuhi syarat karena batas usia calon Komponen Cadangan paling tinggi 25 tahun",
+             "Komponen Cadangan hanya untuk pegawai negeri, sehingga pegawai swasta tidak boleh mendaftar",
+         ], "key": 0,
+         "explanation": "UU 23/2019 menyebut keanggotaan Komponen Cadangan sebagai pengabdian yang bersifat sukarela (Pasal 28 ayat (2)), setiap warga negara berhak mendaftar dengan batas usia 18–35 tahun (Pasal 33), calon wajib mengikuti pelatihan dasar kemiliteran selama 3 bulan (Pasal 35), dan di luar masa aktif anggota tetap menjalankan pekerjaannya (Pasal 44 ayat (2))."},
     ],
     "replaces": {
         "c5000000-0001-0004-0000-000000000002": {
