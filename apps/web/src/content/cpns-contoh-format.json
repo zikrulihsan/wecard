@@ -852,25 +852,26 @@
  },
  {
   "id": "contoh-030",
-  "content_text": "ARSITEK : RANCANGAN BANGUNAN = …",
+  "content_text": "Simpulan yang paling sesuai dengan data tersebut adalah…",
   "card_type": "multiple_choice",
   "difficulty": "easy",
   "special_kind": null,
   "level": 2,
   "details": {
+   "passage": "Enam puskesmas di sebuah kabupaten mulai mengirim pengingat jadwal imunisasi lewat pesan singkat. Dalam setahun, jumlah balita yang datang tepat waktu di keenam puskesmas itu naik dari sekitar 60% menjadi 80%.",
    "options": [
-    "Sopir : Jalan raya",
-    "Guru : Murid",
-    "Penjahit : Pakaian",
-    "Hakim : Pengadilan",
-    "Petani : Cangkul"
+    "Imunisasi tidak penting bagi balita yang datang terlambat",
+    "Puskesmas lain di kabupaten itu tidak melayani imunisasi",
+    "Jumlah balita di kabupaten itu bertambah",
+    "Semua orang tua pasti datang tepat waktu jika diberi pengingat",
+    "Pengingat lewat pesan singkat cenderung membuat lebih banyak balita datang tepat waktu"
    ],
-   "correctIndex": 2,
-   "explanation": "Arsitek menghasilkan rancangan bangunan sebagai hasil kerjanya. Penjahit menghasilkan pakaian. Petani : cangkul adalah pelaku dan alat, pengecoh.",
-   "pattern": "Analogi: rumuskan hubungannya dalam satu kalimat, lalu uji ke tiap opsi."
+   "correctIndex": 4,
+   "explanation": "Data dari enam puskesmas mendukung simpulan bahwa pengingat cenderung menaikkan kedatangan tepat waktu. 'Semua' dan 'pasti' terlalu luas, dan opsi lain membahas hal yang tidak ada dalam data.",
+   "pattern": "Generalisasi: simpulan hanya seluas yang diamati; pilih opsi dengan 'cenderung/kemungkinan', buang yang 'semua/pasti'."
   },
-  "section_name": "TIU · Analogi verbal",
-  "section_slug": "tiu-analogi-verbal"
+  "section_name": "TIU · Penalaran induktif",
+  "section_slug": "tiu-penalaran-induktif"
  },
  {
   "id": "contoh-031",

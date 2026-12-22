@@ -42,7 +42,7 @@ OUT = HERE.parent.parent / "seed_cpns_bank_soal.sql"
 SAMPLES_OUT = HERE.parents[3] / "apps" / "web" / "src" / "content" / "cpns-contoh-format.json"
 # Semua soal bank, untuk halaman pratinjau yang tidak membaca database.
 REVIEW_OUT = HERE.parents[3] / "apps" / "web" / "src" / "content" / "cpns-pratinjau.json"
-STIMULUS = ("pattern", "passage", "table", "statements")
+STIMULUS = ("pattern", "passage", "table", "statements", "figure")
 CHECK = HERE / "PERLU_DICEK.md"
 MATERI = ["twk", "tiu", "tkp"]
 DIFFICULTY = {1: "easy", 2: "medium", 3: "hard"}
@@ -68,16 +68,58 @@ def keep_order(options: list[str]) -> bool:
     )
 
 
+def shuffle_order(seed: str, options: list[str], force: bool = False) -> list[int]:
+    """Urutan acak yang tetap (sama tiap build) supaya kunci jawaban tersebar."""
+    order = list(range(5))
+    if force or not keep_order(options):
+        random.Random(hashlib.sha256(seed.encode()).hexdigest()).shuffle(order)
+    return order
+
+
 def shuffled(question: str, options: list[str], key):
     """Acak urutan pilihan secara tetap (sama tiap build) supaya kunci jawaban tersebar."""
-    if keep_order(options):
-        return options, key
-    order = list(range(5))
-    random.Random(hashlib.sha256(question.encode()).hexdigest()).shuffle(order)
+    order = shuffle_order(question, options)
     new_options = [options[i] for i in order]
     if isinstance(key, list):
         return new_options, [key[i] for i in order]
     return new_options, order.index(key)
+
+
+FIGURE_SHAPES = {"circle", "square", "triangle", "diamond", "star", "arrow", "polygon", "half", "line", "cross", "frame"}
+FIGURE_FILLS = {"solid", "empty", "striped"}
+
+
+def check_panel(panel, where: str, errors: list[str]) -> None:
+    if not isinstance(panel, list) or not panel:
+        errors.append(f"{where}: panel gambar kosong")
+        return
+    for shape in panel:
+        if shape.get("shape") not in FIGURE_SHAPES:
+            errors.append(f"{where}: bentuk {shape.get('shape')!r}")
+        if shape.get("fill", "empty") not in FIGURE_FILLS:
+            errors.append(f"{where}: isi {shape.get('fill')!r}")
+        for field, low, high in (("x", 0, 100), ("y", 0, 100), ("size", 4, 96)):
+            if field in shape and not low <= shape[field] <= high:
+                errors.append(f"{where}: {field} {shape[field]} di luar {low}–{high}")
+
+
+def canon(panel) -> str:
+    """Bentuk baku sebuah panel, untuk memastikan lima gambar pilihan berbeda."""
+    def norm(shape):
+        data = {"x": 50, "y": 50, "size": 56, "fill": "empty", "rotate": 0, **shape}
+        data["rotate"] = data["rotate"] % 360
+        if data["shape"] in ("circle", "frame"):
+            data["rotate"] = 0
+        if data["shape"] in ("line",):
+            data["rotate"] %= 180
+        if data["shape"] in ("square", "cross"):
+            data["rotate"] %= 90
+        if data["shape"] == "diamond":
+            data["rotate"] %= 180
+        if data["shape"] in ("line", "cross", "half", "frame"):
+            data["fill"] = "-"
+        return json.dumps(data, sort_keys=True)
+    return json.dumps(sorted(norm(shape) for shape in panel))
 
 
 def normalize(item) -> dict:
@@ -97,14 +139,52 @@ def card_details(item: dict, where: str, errors: list[str]) -> dict:
         errors.append(f"{where}: level {level}")
     if len(options) != 5 or len(set(options)) != 5:
         errors.append(f"{where}: pilihan harus 5 dan berbeda")
+    figures = item.get("option_figures")
     if item.get("keep_order"):
         key = item["key"]
+        order = list(range(5))
     else:
-        options, key = shuffled(question, options, item["key"])
+        # Soal figural sering berkalimat sama; gambarnya ikut menentukan urutan acak.
+        seed = question + (json.dumps(item.get("figure"), sort_keys=True) if item.get("figure") else "")
+        # Pilihan bergambar tidak punya urutan bermakna, jadi selalu diacak.
+        order = shuffle_order(seed, options, force=figures is not None)
+        options = [options[i] for i in order]
+        key = [item["key"][i] for i in order] if isinstance(item["key"], list) else order.index(item["key"])
     details: dict = {}
     for field in ("passage", "table", "statements"):
         if item.get(field):
             details[field] = item[field]
+    if item.get("statements") and len(item["statements"]) > 5:
+        errors.append(f"{where}: pernyataan bernomor paling banyak 5")
+    if item.get("figure"):
+        figure = item["figure"]
+        panels = figure.get("panels", [])
+        expected = {"matrix": 9, "analogy": 4}.get(figure.get("kind"))
+        if figure.get("kind") not in ("series", "analogy", "matrix"):
+            errors.append(f"{where}: jenis gambar {figure.get('kind')!r}")
+        if expected and len(panels) != expected:
+            errors.append(f"{where}: gambar {figure.get('kind')} harus {expected} panel")
+        if sum(panel is None for panel in panels) != 1:
+            errors.append(f"{where}: harus ada tepat satu panel tanda tanya")
+        for n, panel in enumerate(panels):
+            if panel is not None:
+                check_panel(panel, f"{where} panel {n + 1}", errors)
+        details["figure"] = figure
+    if figures is not None:
+        if len(figures) != 5:
+            errors.append(f"{where}: gambar pilihan harus 5")
+        else:
+            for n, panel in enumerate(figures):
+                check_panel(panel, f"{where} pilihan {n + 1}", errors)
+            if len({canon(panel) for panel in figures}) != 5:
+                errors.append(f"{where}: lima gambar pilihan harus berbeda")
+            figure = item.get("figure")
+            if figure:
+                answer = canon(figures[item["key"] if not isinstance(item["key"], list) else 0])
+                shown = [canon(panel) for panel in figure["panels"] if panel is not None]
+                if figure["kind"] == "series" and answer in shown[-1:]:
+                    errors.append(f"{where}: jawaban sama dengan gambar terakhir deret")
+            details["optionFigures"] = [figures[i] for i in order]
     table = item.get("table")
     if table and any(len(row) != len(table["headers"]) for row in table["rows"]):
         errors.append(f"{where}: baris tabel tidak selebar header")
