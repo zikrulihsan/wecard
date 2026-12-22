@@ -405,7 +405,7 @@ export default function DeckReviewPage() {
               {message && (
                 <div role="alert" className="space-y-2 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
                   <p>{message.text}</p>
-                  {message.buy && <Link to="/store" className="font-semibold underline">{t.review.buy}</Link>}
+                  {message.buy && <Link to="/kredit" className="font-semibold underline">{t.review.buy}</Link>}
                 </div>
               )}
               {isDraft ? (

@@ -18,6 +18,7 @@ const loadPlay = () => import("@/pages/play");
 const loadSession = () => import("@/pages/session");
 const loadProfile = () => import("@/pages/profile");
 const loadStore = () => import("@/pages/store");
+const loadCredits = () => import("@/pages/credits");
 
 const LoginPage = lazy(() => import("@/pages/login"));
 const RegisterPage = lazy(() => import("@/pages/register"));
@@ -28,6 +29,7 @@ const PlayPage = lazy(loadPlay);
 const SessionPage = lazy(loadSession);
 const ProfilePage = lazy(loadProfile);
 const StorePage = lazy(loadStore);
+const CreditsPage = lazy(loadCredits);
 const NotFound = lazy(() => import("@/pages/not-found"));
 const CallbackPage = lazy(() => import("@/pages/callback"));
 const TrySessionPage = lazy(() => import("@/pages/try-session"));
@@ -186,6 +188,7 @@ export default function App() {
             <Route path="/create" element={<CreatePage />} />
             <Route path="/create/:deckId" element={<DeckReviewPage />} />
             <Route path="/store" element={<StorePage />} />
+            <Route path="/kredit" element={<CreditsPage />} />
             <Route path="/hadiah/:code" element={<RedeemPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/play/:deckId" element={<PlayPage />} />

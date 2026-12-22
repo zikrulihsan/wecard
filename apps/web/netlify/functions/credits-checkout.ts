@@ -54,7 +54,8 @@ export default async function handler(request: Request): Promise<Response> {
       itemId: product.order.pack_id,
       itemName: product.itemName,
       email: auth.user.email,
-      finishUrl: `${origin}/store?order=${order.id}`,
+      // Kredit AI kembali ke halaman Kredit; paket deck kembali ke Toko.
+      finishUrl: `${origin}/${body?.product === "credits" ? "kredit" : "store"}?order=${order.id}`,
     });
     return Response.json({ orderId: order.id, redirectUrl: snap.redirect_url });
   } catch (error) {
