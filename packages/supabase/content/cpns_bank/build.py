@@ -23,6 +23,10 @@ Topik juga boleh punya:
     replaces  {id kartu lama: soal dict + "sort"} untuk menulis ulang kartu
               dari seed lain (mis. seed_cpns_kisi_2026.sql) di slot yang sama Contoh di format_baru.py juga
 ditulis ke apps/web/src/content/cpns-contoh-format.json untuk halaman contoh.
+
+Seri Bank Soal (satu dek per jenis soal, tanpa jalur level) dibangun terpisah
+oleh bank_build.py, yang memakai ulang soal di sini. Jalankan keduanya setelah
+mengubah soal TIU supaya seed_bank_soal_skd.sql ikut diperbarui.
 """
 
 from __future__ import annotations
