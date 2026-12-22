@@ -1,13 +1,19 @@
-"""Bangun seed_bank_soal_skd.sql: seri "Bank Soal SKD CPNS", satu dek per jenis soal.
+"""Bangun mode "Per jenis soal" untuk seri Latihan SKD CPNS.
 
+    python3 -I packages/supabase/content/cpns_bank/build.py
     python3 -I packages/supabase/content/cpns_bank/bank_build.py
 
-Bank Soal terpisah dari jalur level (path_level kosong). Isinya soal jalur yang
-dipilah per jenis (tiu.py, twk.py, tkp.py, topik/*) ditambah soal baru di
-bank_tiu.py, bank_tiu_figural.py, bank_twk.py, dan bank_tkp.py. Tiga volume:
-TWK, TIU, TKP. Tiap dek diurutkan dari mudah ke sulit; 3 soal pertama
-tiap dek gratis sebagai contoh. Hasil juga ditulis ke
-apps/web/src/content/bank-soal-pratinjau.json untuk halaman pratinjau.
+Mode ini memakai soal jalur yang sama, dikelompokkan per jenis soal lewat
+details.deck yang ditulis build.py (lihat bank_decks.py), ditambah soal baru
+yang hanya ada di mode ini (bank_tiu.py, bank_tiu_figural.py, bank_twk.py,
+bank_tkp.py). Soal baru itu masuk satu section per materi di volume yang
+sama, tanpa path_level, jadi ikut terbuka saat volume dibeli dan tidak muncul
+di jalur level. Hasil:
+
+- packages/supabase/seed_cpns_latihan_per_jenis.sql: soal baru saja.
+- apps/web/src/content/latihan-per-jenis.json: daftar dek untuk aplikasi.
+- apps/web/src/content/bank-soal-pratinjau.json: semua soal per dek, untuk
+  halaman pratinjau yang tidak membaca database.
 """
 
 from __future__ import annotations
@@ -22,82 +28,32 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import build  # noqa: E402
+import bank_decks  # noqa: E402
 import bank_tiu  # noqa: E402
 import bank_tiu_figural  # noqa: E402
 import bank_twk  # noqa: E402
 import bank_tkp  # noqa: E402
 
-OUT = HERE.parent.parent / "seed_bank_soal_skd.sql"
-REVIEW_OUT = HERE.parents[3] / "apps" / "web" / "src" / "content" / "bank-soal-pratinjau.json"
+OUT = HERE.parent.parent / "seed_cpns_latihan_per_jenis.sql"
+WEB = HERE.parents[3] / "apps" / "web" / "src" / "content"
+DECKS_OUT = WEB / "latihan-per-jenis.json"
+REVIEW_OUT = WEB / "bank-soal-pratinjau.json"
 
-SERIES_ID = "c5100000-0000-0000-0000-000000000001"
-SERIES = {
-    "slug": "bank-soal-skd-cpns",
-    "name": "Bank Soal SKD CPNS",
-    "description": "Latihan per jenis soal TWK, TIU, dan TKP: satu dek hanya berisi satu bentuk soal, misalnya sidang BPUPKI, tabel angka, atau anti-radikalisme, supaya kamu bisa fokus pada bagian yang paling lemah. Pilihan ganda A–E dengan pembahasan dan cara cepatnya.",
-    "theme": "indigo",
-    "price": 25000,
-    "sort": 3,
-}
+SERIES_SLUG = "latihan-skd-cpns"
+# Volume jalur Latihan SKD CPNS (seed_cpns.sql). Soal baru per materi masuk
+# section nomor 90 di volume itu.
 VOLUMES = {
-    "twk": {
-        "id": "c5100000-0000-0000-0000-000000000011", "volume": 1, "slug": "bank-soal-skd-cpns-twk",
-        "name": "Bank Soal SKD CPNS · Vol. 1: TWK per Jenis Soal",
-        "description": "9 dek TWK: Pancasila dan toleransi, UUD dan lembaga negara, nasionalisme, sidang BPUPKI dan PPKI, integritas dan antikorupsi, bela negara, ejaan, kalimat efektif, serta ide pokok dan simpulan.",
-        "price": 10000, "sort": 40, "theme": "indigo",
-    },
-    "tiu": {
-        "id": "c5100000-0000-0000-0000-000000000012", "volume": 2, "slug": "bank-soal-skd-cpns-tiu",
-        "name": "Bank Soal SKD CPNS · Vol. 2: TIU per Jenis Soal",
-        "description": "14 dek TIU: tabel, kecukupan data, perbandingan x dan y, perkiraan, kombinasi hitung, deret, tabel angka, soal cerita, silogisme, analitis, penalaran induktif, dan tiga jenis figural.",
-        "price": 10000, "sort": 41, "theme": "indigo",
-    },
-    "tkp": {
-        "id": "c5100000-0000-0000-0000-000000000013", "volume": 3, "slug": "bank-soal-skd-cpns-tkp",
-        "name": "Bank Soal SKD CPNS · Vol. 3: TKP per Aspek",
-        "description": "6 dek TKP: pelayanan publik, profesionalisme, jejaring kerja, sosial budaya, teknologi informasi, dan anti-radikalisme. Tiap pilihan berpoin 1–5.",
-        "price": 10000, "sort": 42, "theme": "indigo",
-    },
+    "twk": {"volume": 1, "category": "c5000000-0000-0000-0000-000000000011"},
+    "tiu": {"volume": 2, "category": "c5000000-0000-0000-0000-000000000012"},
+    "tkp": {"volume": 3, "category": "c5000000-0000-0000-0000-000000000013"},
 }
-# Urutan dek di seed. Nomor section (dan id kartu) mengikuti urutan ini, jadi
-# dek baru selalu ditambahkan di akhir agar id dek lama tidak bergeser.
-MATERI_ORDER = ["tiu", "twk", "tkp"]
-FREE_PER_DECK = 3
+EXTRA_SEC = 90
 TARGET = {
     "penalaran-induktif": 30,
     "pancasila-toleransi": 30, "uud-lembaga-negara": 30, "nasionalisme-sejarah": 30, "bpupki-ppki": 15, "kalimat-efektif": 15,
     "pelayanan-publik": 30, "profesionalisme": 21,
 }
 DEFAULT_TARGET = 20
-
-
-def deck_of(slug: str, item: dict) -> str:
-    """Pilah soal jalur TIU ke dek Bank Soal menurut jenisnya."""
-    pattern = (item.get("pattern") or "").lower()
-    options = " | ".join(item["options"]).lower()
-    if slug == "figural-simbol":
-        return {"series": "figural-serial", "analogy": "figural-analogi", "matrix": "figural-matriks"}[item["figure"]["kind"]]
-    if slug == "penalaran-induktif":
-        return "penalaran-induktif"
-    if slug == "logika":
-        return "analitis" if any(k in pattern for k in ("jadwal", "posisi", "urutan", "analitis", "susunan")) else "silogisme"
-    if slug == "numerik":
-        if pattern.startswith("pola grid"):
-            return "tabel-angka"
-        return "deret-angka" if any(k in pattern for k in ("deret", "suku ke-n")) else "soal-cerita"
-    if slug == "perbandingan-hitung-cepat":
-        if "cukup" in options:
-            return "kecukupan-data"
-        if pattern.startswith("perkiraan"):
-            return "perkiraan-terdekat"
-        if pattern.startswith("tabel"):
-            return "tabel-grafik"
-        if pattern.startswith("kombinasi"):
-            return "hitung-hasil-sama"
-        if pattern.startswith("perbandingan"):
-            return "perbandingan-x-y"
-        return "soal-cerita"
-    raise ValueError(f"topik tidak dikenal: {slug}")
 
 
 def number(text: str) -> float:
@@ -142,14 +98,8 @@ def grid_items(errors: list[str]) -> list[dict]:
     return items
 
 
-def collect_tiu(errors: list[str]) -> dict[str, list[dict]]:
+def tiu_extra(errors: list[str]) -> dict[str, list[dict]]:
     decks: dict[str, list[dict]] = defaultdict(list)
-    tiu = build.load("tiu")
-    for slug, topic in tiu.TOPICS.items():
-        for raw in [*topic["items"], *topic.get("replaces", {}).values()]:
-            item = dict(build.normalize(raw))
-            item.pop("sort", None)
-            decks[deck_of(slug, item)].append(item)
     for deck, items in bank_tiu.LAMA.items():
         decks[deck].extend(items)
     for item in bank_tiu.SAMA:
@@ -169,164 +119,140 @@ def collect_tiu(errors: list[str]) -> dict[str, list[dict]]:
     return decks
 
 
-def jalur_items(materi: str):
-    """Soal jalur per topik, berurutan seperti di berkas topik (items lalu replaces)."""
+MATERI = {
+    "twk": (bank_twk.DECKS, lambda errors: bank_twk.BARU),
+    "tiu": (bank_tiu.DECKS, tiu_extra),
+    "tkp": (bank_tkp.DECKS, lambda errors: bank_tkp.BARU),
+}
+
+
+def jalur_cards(materi: str) -> dict[str, list[tuple[str, dict]]]:
+    """Kartu jalur per dek: (id kartu, soal). Id sama dengan yang ditulis build.py."""
+    decks: dict[str, list[tuple[str, dict]]] = defaultdict(list)
     module = build.load(materi)
     for slug, topic in module.TOPICS.items():
-        for index, raw in enumerate([*topic["items"], *topic.get("replaces", {}).values()]):
+        entries = [
+            (f"c5000000-{topic['vol']:04d}-{topic['sec']:04d}-0001-{index:012d}", raw)
+            for index, raw in enumerate(topic["items"], start=1)
+        ] + list(topic.get("replaces", {}).items())
+        for position, (card_id, raw) in enumerate(entries):
             item = dict(build.normalize(raw))
             item.pop("sort", None)
-            yield slug, index, item
-
-
-def collect_twk(errors: list[str]) -> dict[str, list[dict]]:
-    from topik.sejarah_kebangsaan import P_PERUMUSAN
-    decks: dict[str, list[dict]] = defaultdict(list)
-    bahasa = {i: deck for deck, indexes in bank_twk.BAHASA.items() for i in indexes}
-    for slug, index, item in jalur_items("twk"):
-        if slug == "pancasila":
-            deck = "pancasila-toleransi"
-        elif slug == "uud-nkri":
-            deck = "uud-lembaga-negara"
-        elif slug == "sejarah-kebangsaan":
-            deck = "bpupki-ppki" if item.get("pattern") == P_PERUMUSAN else "nasionalisme-sejarah"
-        elif slug == "integritas-bela-negara":
-            deck = "integritas-antikorupsi" if index in bank_twk.INTEGRITAS["antikorupsi"] else "bela-negara"
-        elif slug == "bahasa-indonesia":
-            deck = bahasa.get(index, "ide-pokok-simpulan")
-        else:
-            errors.append(f"topik TWK tidak dikenal: {slug}")
-            continue
-        decks[deck].append(item)
-    for deck, items in bank_twk.BARU.items():
-        decks[deck].extend(items)
+            decks[bank_decks.deck_for(materi, slug, position, item)].append((card_id, item))
     return decks
-
-
-def collect_tkp(errors: list[str]) -> dict[str, list[dict]]:
-    from topik.profesionalisme import P_JEJ
-    from topik.sosbud_tik import P_KEKERASAN, P_EKSKLUSIF, P_DONASI, P_SIMBOL
-    from topik.jejaring_tik import P_JJ, P_KONF, P_MITRA
-    decks: dict[str, list[dict]] = defaultdict(list)
-    for slug, _index, item in jalur_items("tkp"):
-        pattern = item.get("pattern")
-        if slug == "pelayanan-publik":
-            deck = "pelayanan-publik"
-        elif slug == "profesionalisme":
-            deck = "jejaring-kerja" if pattern == P_JEJ else "profesionalisme"
-        elif slug == "sosbud-tik":
-            deck = "anti-radikalisme" if pattern in (P_KEKERASAN, P_EKSKLUSIF, P_DONASI, P_SIMBOL) else "sosial-budaya"
-        elif slug == "jejaring-tik":
-            deck = "jejaring-kerja" if pattern in (P_JJ, P_KONF, P_MITRA) else "teknologi-informasi"
-        else:
-            errors.append(f"topik TKP tidak dikenal: {slug}")
-            continue
-        decks[deck].append(item)
-    for deck, items in bank_tkp.BARU.items():
-        decks[deck].extend(items)
-    return decks
-
-
-MATERI = {
-    "tiu": (bank_tiu.DECKS, collect_tiu),
-    "twk": (bank_twk.DECKS, collect_twk),
-    "tkp": (bank_tkp.DECKS, collect_tkp),
-}
 
 
 def main() -> int:
     errors: list[str] = []
     sql = build.sql
-    lines = [
-        "INSERT INTO series (id, slug, name, description, theme, language, price_idr, sort_order) VALUES\n"
-        f"  ({sql(SERIES_ID)}, {sql(SERIES['slug'])}, {sql(SERIES['name'])}, {sql(SERIES['description'])}, {sql(SERIES['theme'])}, 'id', {SERIES['price']}, {SERIES['sort']})\n"
-        "ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, price_idr = EXCLUDED.price_idr;",
-    ]
-    review = []
-    summary = []
+    lines: list[str] = []
+    review: list[dict] = []
+    deck_index: list[dict] = []
+    summary: list[str] = []
     positions: Counter[int] = Counter()
-    total = 0
-    sec = 0
-    for materi in MATERI_ORDER:
-        deck_list, collect = MATERI[materi]
-        decks = collect(errors)
+    total_new = 0
+    order = 0
+    for materi, (deck_list, extra_of) in MATERI.items():
+        volume = VOLUMES[materi]
         names = {slug for slug, _name, _description in deck_list}
-        for slug in decks:
+        jalur = jalur_cards(materi)
+        extra = extra_of(errors)
+        for slug in [*jalur, *extra]:
             if slug not in names:
                 errors.append(f"{materi}: dek {slug} tidak ada di DECKS")
-        volume = VOLUMES[materi]
+        section_id = f"c5000000-0000-0000-{volume['volume']:04d}-{EXTRA_SEC:012d}"
         lines.append(
-            f"\n-- Vol. {volume['volume']}: {materi.upper()}\n"
-            "INSERT INTO categories (id, slug, name, description, is_free, price_idr, sort_order, theme, mode, language, series_id, volume) VALUES\n"
-            f"  ({sql(volume['id'])}, {sql(volume['slug'])}, {sql(volume['name'])}, {sql(volume['description'])}, false, {volume['price']}, {volume['sort']}, {sql(volume['theme'])}, 'kuis', 'id', {sql(SERIES_ID)}, {volume['volume']})\n"
-            "ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, price_idr = EXCLUDED.price_idr, sort_order = EXCLUDED.sort_order, volume = EXCLUDED.volume;"
+            f"\n-- {materi.upper()}: soal baru mode per jenis soal\n"
+            "INSERT INTO sections (id, category_id, slug, name, description, icon, sort_order) VALUES "
+            f"({sql(section_id)}, {sql(volume['category'])}, {sql(materi + '-latihan-per-jenis')}, {sql('Latihan per Jenis Soal')}, "
+            f"{sql('Soal tambahan untuk mode latihan per jenis soal. Soal jalur level ikut dikelompokkan per jenis di mode itu.')}, NULL, {EXTRA_SEC})\n"
+            "ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, sort_order = EXCLUDED.sort_order;"
         )
-        for order, (slug, name, description) in enumerate(deck_list, start=1):
-            sec += 1
-            items = sorted(decks.get(slug, []), key=lambda item: item["level"])
+        rows = []
+        decks_out = []
+        new_index = 0
+        for slug, name, description in deck_list:
+            order += 1
+            entries = [(card_id, item, True) for card_id, item in jalur.get(slug, [])]
+            for item in extra.get(slug, []):
+                new_index += 1
+                entries.append((f"c5000000-{volume['volume']:04d}-{EXTRA_SEC:04d}-0000-{new_index:012d}", item, False))
+            entries.sort(key=lambda entry: entry[1]["level"])
             target = TARGET.get(slug, DEFAULT_TARGET)
-            if len(items) != target:
-                errors.append(f"dek {materi}-{slug}: {len(items)} soal, seharusnya {target}")
-            questions = Counter(item["q"] + json.dumps(item.get("table") or item.get("figure") or item.get("statements") or item.get("passage"), sort_keys=True, ensure_ascii=False) for item in items)
+            if len(entries) != target:
+                errors.append(f"dek {materi}-{slug}: {len(entries)} soal, seharusnya {target}")
+            questions = Counter(item["q"] + json.dumps(item.get("table") or item.get("figure") or item.get("statements") or item.get("passage"), sort_keys=True, ensure_ascii=False) for _id, item, _jalur in entries)
             for q, count in questions.items():
                 if count > 1:
                     errors.append(f"dek {materi}-{slug}: soal ganda {q[:60]}")
-            section_id = f"c5100000-0000-0000-0001-{sec:012d}"
-            section_slug = f"{materi}-{slug}"
-            lines.append(
-                f"\n-- {section_slug}\nINSERT INTO sections (id, category_id, slug, name, description, icon, sort_order) VALUES "
-                f"({sql(section_id)}, {sql(volume['id'])}, {sql(section_slug)}, {sql(name)}, {sql(description)}, NULL, {order})\n"
-                "ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, sort_order = EXCLUDED.sort_order;"
-            )
-            rows = []
-            for index, item in enumerate(items, start=1):
-                where = f"bank/{section_slug} #{index}"
+            free = 0
+            for sort, (card_id, item, is_jalur) in enumerate(entries, start=1):
+                where = f"per-jenis/{materi}-{slug} #{sort}"
                 details = build.card_details(item, where, errors)
+                details["deck"] = slug
+                level = item["level"]
+                # Kartu jalur Level 1 gratis (build.py); soal baru hanya untuk pembeli.
+                is_free = is_jalur and level == 1
+                free += is_free
                 if "scores" not in details:
                     positions[details["correctIndex"]] += 1
-                card_id = f"c5100000-0001-{sec:04d}-0000-{index:012d}"
-                level = item["level"]
-                free = index <= FREE_PER_DECK
-                rows.append(
-                    f"  ({sql(card_id)}, {sql(section_id)}, 'multiple_choice', {sql(build.DIFFICULTY[level])}, {build.CARD_LEVEL[level]}, "
-                    f"{sql(item['q'])}, {sql(json.dumps(details, ensure_ascii=False))}::jsonb, {index}, {str(free).lower()})"
-                )
+                if not is_jalur:
+                    rows.append(
+                        f"  ({sql(card_id)}, {sql(section_id)}, 'multiple_choice', {sql(build.DIFFICULTY[level])}, {build.CARD_LEVEL[level]}, "
+                        f"{sql(item['q'])}, {sql(json.dumps(details, ensure_ascii=False))}::jsonb, {1000 + new_index_of(card_id)}, false)"
+                    )
+                    total_new += 1
                 review.append({
                     "id": card_id, "content_text": item["q"], "card_type": "multiple_choice",
                     "difficulty": build.DIFFICULTY[level], "special_kind": None, "level": build.CARD_LEVEL[level],
-                    "details": details, "section_name": name, "section_slug": section_slug, "materi": materi.upper(),
-                    "path_level": None, "sort": index, "order": sec, "free": free,
+                    "details": details, "section_name": name, "section_slug": f"{materi}-{slug}", "materi": materi.upper(),
+                    "path_level": None, "sort": sort, "order": order, "free": is_free,
                 })
-                total += 1
+            decks_out.append({"slug": slug, "name": name, "description": description, "total": len(entries), "free": free})
+            levels = Counter(item["level"] for _id, item, _jalur in entries)
+            new = sum(not is_jalur for _id, _item, is_jalur in entries)
+            summary.append(f"-- {materi.upper()} {slug}: {len(entries)} soal, {new} baru (level {dict(sorted(levels.items()))})")
+        deck_index.append({"volume": volume["volume"], "materi": materi.upper(), "decks": decks_out})
+        if rows:
             lines.append(
                 "INSERT INTO cards (id, section_id, card_type, difficulty, level, content_text, details, sort_order, is_free_preview) VALUES\n"
                 + ",\n".join(rows)
                 + "\nON CONFLICT (id) DO UPDATE SET section_id = EXCLUDED.section_id, difficulty = EXCLUDED.difficulty, level = EXCLUDED.level,"
                 " content_text = EXCLUDED.content_text, details = EXCLUDED.details, sort_order = EXCLUDED.sort_order, is_free_preview = EXCLUDED.is_free_preview;"
             )
-            levels = Counter(item["level"] for item in items)
-            summary.append(f"-- {materi.upper()} {slug}: {len(items)} soal (level {dict(sorted(levels.items()))})")
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
+    total = len(review)
     header = f"""-- ============================================================
--- BANK SOAL SKD CPNS ({total} soal), seri terpisah dari jalur level.
+-- LATIHAN PER JENIS SOAL untuk seri Latihan SKD CPNS ({total_new} soal baru)
 -- DIBUAT OTOMATIS dari packages/supabase/content/cpns_bank/bank_build.py.
 -- Jangan diedit langsung: ubah datanya lalu jalankan bank_build.py lagi.
 --
--- Tiga volume (TWK, TIU, TKP), satu dek (section) per jenis soal, diurutkan
--- dari mudah ke sulit. {FREE_PER_DECK} soal pertama tiap dek gratis sebagai contoh.
--- Aman dijalankan ulang (upsert). Tidak bergantung pada seed jalur level.
+-- Mode "Per jenis soal" mengelompokkan {total} soal per jenis lewat
+-- details.deck: soal jalur (seed_cpns_bank_soal.sql) ditambah soal baru di
+-- berkas ini. Soal baru masuk section "Latihan per Jenis Soal" di tiap
+-- volume, tanpa path_level dan tanpa preview gratis.
+--
+-- WAJIB jalankan dulu: seed_cpns_bank_soal.sql (menulis details.deck pada
+-- kartu jalur). JANGAN jalankan sync_path_preview atau seed_cpns_jalur.sql
+-- setelah ini: fungsi itu akan memberi level pada soal baru di sini.
+-- Aman dijalankan ulang (upsert).
 -- ============================================================
 {chr(10).join(summary)}
 """
     OUT.write_text(header + "\n".join(lines) + "\n", encoding="utf-8")
+    DECKS_OUT.write_text(json.dumps({"series": SERIES_SLUG, "volumes": deck_index}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     REVIEW_OUT.write_text(json.dumps(review, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-    print(f"{total} soal → {OUT.name}")
+    print(f"{total} soal per jenis, {total_new} soal baru → {OUT.name}")
     print("Sebaran kunci jawaban TWK/TIU (A–E):", [positions[i] for i in range(5)])
     for line in summary:
         print(line[3:])
     return 0
+
+
+def new_index_of(card_id: str) -> int:
+    return int(card_id.rsplit("-", 1)[1])
 
 
 if __name__ == "__main__":
