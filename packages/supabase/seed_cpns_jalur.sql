@@ -13,4 +13,9 @@
 -- semua kartu Level 1 (sekitar 1/3 soal tiap topik).
 -- ============================================================
 
-SELECT public.sync_path_preview('c5000000-0000-0000-0000-000000000001', 3);
+-- SUDAH TIDAK DIPAKAI LAGI (Des 2026). Kartu jalur sekarang membawa
+-- path_level sendiri dari seed_cpns_bank_soal.sql, dan seri ini juga berisi
+-- soal mode "Per jenis soal" tanpa path_level (seed_cpns_latihan_per_jenis.sql).
+-- Menjalankan sync_path_preview akan memberi level pada soal itu dan merusak
+-- jalur, jadi baris di bawah sengaja dinonaktifkan.
+-- SELECT public.sync_path_preview('c5000000-0000-0000-0000-000000000001', 3);

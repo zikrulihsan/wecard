@@ -1,0 +1,226 @@
+{
+ "series": "latihan-skd-cpns",
+ "volumes": [
+  {
+   "volume": 1,
+   "materi": "TWK",
+   "decks": [
+    {
+     "slug": "pancasila-toleransi",
+     "name": "Pancasila dan Toleransi",
+     "description": "Mengenali sila dari kasus, sikap toleran yang proporsional, Bhinneka Tunggal Ika, dan analisis kasus pelanggaran nilai.",
+     "total": 30,
+     "free": 10
+    },
+    {
+     "slug": "uud-lembaga-negara",
+     "name": "UUD dan Lembaga Negara",
+     "description": "Kewenangan lembaga negara, alur ketatanegaraan, bentuk negara, otonomi daerah, serta hak dan kewajiban warga.",
+     "total": 30,
+     "free": 10
+    },
+    {
+     "slug": "nasionalisme-sejarah",
+     "name": "Nasionalisme dan Makna Sejarah",
+     "description": "Makna peristiwa sejarah bagi masa kini, dilema nasionalisme, dan sikap terhadap konflik antarwarga.",
+     "total": 30,
+     "free": 9
+    },
+    {
+     "slug": "bpupki-ppki",
+     "name": "Sidang BPUPKI dan PPKI",
+     "description": "Perumusan dasar negara: sidang BPUPKI, Panitia Sembilan dan Piagam Jakarta, serta sidang PPKI 18–22 Agustus 1945.",
+     "total": 15,
+     "free": 1
+    },
+    {
+     "slug": "integritas-antikorupsi",
+     "name": "Integritas dan Antikorupsi",
+     "description": "Gratifikasi, konflik kepentingan, nilai antikorupsi, kelompok tindak pidana korupsi, dan teladan tokoh.",
+     "total": 20,
+     "free": 6
+    },
+    {
+     "slug": "bela-negara",
+     "name": "Bela Negara",
+     "description": "Dasar hukum bela negara, nilai dasarnya, bela negara non-militer dan siber, serta ancaman militer dan nonmiliter.",
+     "total": 20,
+     "free": 4
+    },
+    {
+     "slug": "ejaan-kata-baku",
+     "name": "Ejaan dan Kata Baku",
+     "description": "EYD Edisi V: kata baku, huruf kapital, tanda baca, kata depan, partikel, bentuk terikat, bilangan, dan singkatan.",
+     "total": 20,
+     "free": 5
+    },
+    {
+     "slug": "kalimat-efektif",
+     "name": "Kalimat Efektif",
+     "description": "Subjek dan predikat yang jelas, kehematan, kelogisan, kesejajaran, kalimat rancu, dan kalimat ambigu.",
+     "total": 15,
+     "free": 1
+    },
+    {
+     "slug": "ide-pokok-simpulan",
+     "name": "Ide Pokok dan Simpulan",
+     "description": "Ide pokok, kalimat utama, simpulan, kepaduan paragraf, judul, tujuan penulis, serta fakta dan opini.",
+     "total": 20,
+     "free": 4
+    }
+   ]
+  },
+  {
+   "volume": 2,
+   "materi": "TIU",
+   "decks": [
+    {
+     "slug": "tabel-grafik",
+     "name": "Tabel dan Grafik",
+     "description": "Membaca tabel data: total, selisih, rata-rata, persentase naik-turun, dan proyeksi sederhana.",
+     "total": 20,
+     "free": 2
+    },
+    {
+     "slug": "kecukupan-data",
+     "name": "Kecukupan Data",
+     "description": "Tentukan apakah pernyataan (1), (2), atau keduanya cukup untuk menjawab pertanyaan, tanpa harus menghitung sampai tuntas.",
+     "total": 20,
+     "free": 3
+    },
+    {
+     "slug": "perbandingan-x-y",
+     "name": "Perbandingan x dan y",
+     "description": "Bandingkan dua besaran: x > y, x < y, x = y, atau tidak dapat ditentukan.",
+     "total": 20,
+     "free": 2
+    },
+    {
+     "slug": "perkiraan-terdekat",
+     "name": "Perkiraan Terdekat",
+     "description": "Bulatkan ke angka mudah lalu pilih nilai yang paling mendekati.",
+     "total": 20,
+     "free": 2
+    },
+    {
+     "slug": "hitung-hasil-sama",
+     "name": "Kombinasi Hitung yang Hasilnya Sama",
+     "description": "Cari pembagian, perkalian, atau gabungan operasi yang hasilnya persis sama dengan soal.",
+     "total": 20,
+     "free": 1
+    },
+    {
+     "slug": "deret-angka",
+     "name": "Deret Angka",
+     "description": "Deret tambah, kali, bertingkat, bergantian, dan suku ke-n.",
+     "total": 20,
+     "free": 4
+    },
+    {
+     "slug": "tabel-angka",
+     "name": "Tabel Angka 3 × 3",
+     "description": "Temukan aturan tiap baris dari dua baris lengkap, lalu isi sel bertanda tanya.",
+     "total": 20,
+     "free": 1
+    },
+    {
+     "slug": "soal-cerita",
+     "name": "Soal Cerita",
+     "description": "Perbandingan, orang-hari, kecepatan, diskon, rata-rata gabungan, dan untung-rugi.",
+     "total": 20,
+     "free": 5
+    },
+    {
+     "slug": "silogisme",
+     "name": "Silogisme",
+     "description": "Menarik simpulan yang pasti benar dari dua atau tiga premis.",
+     "total": 20,
+     "free": 5
+    },
+    {
+     "slug": "analitis",
+     "name": "Penalaran Analitis",
+     "description": "Posisi duduk dan berjajar, jadwal, urutan, dan pilihan bersyarat.",
+     "total": 20,
+     "free": 5
+    },
+    {
+     "slug": "penalaran-induktif",
+     "name": "Penalaran Induktif",
+     "description": "Generalisasi, sebab-akibat, analogi induktif, memperkuat dan memperlemah simpulan.",
+     "total": 30,
+     "free": 10
+    },
+    {
+     "slug": "figural-serial",
+     "name": "Figural Serial",
+     "description": "Deret gambar: cari aturan putaran, jumlah, posisi, dan isi.",
+     "total": 20,
+     "free": 4
+    },
+    {
+     "slug": "figural-analogi",
+     "name": "Figural Analogi",
+     "description": "Pasangan gambar: terapkan perubahan gambar 1 ke gambar 2 pada gambar 3.",
+     "total": 20,
+     "free": 3
+    },
+    {
+     "slug": "figural-matriks",
+     "name": "Figural Matriks",
+     "description": "Matriks gambar 3 × 3: baca aturan per baris dan per kolom.",
+     "total": 20,
+     "free": 3
+    }
+   ]
+  },
+  {
+   "volume": 3,
+   "materi": "TKP",
+   "decks": [
+    {
+     "slug": "pelayanan-publik",
+     "name": "Pelayanan Publik",
+     "description": "Warga yang marah, antrean, calo dan pungli, layanan disabilitas, warga yang kesulitan teknologi, dan kesalahan instansi.",
+     "total": 30,
+     "free": 10
+    },
+    {
+     "slug": "profesionalisme",
+     "name": "Profesionalisme",
+     "description": "Beban kerja menumpuk, tugas di luar keahlian, kesalahan sendiri, jadwal bentrok, darurat keluarga, gratifikasi, dan integritas.",
+     "total": 21,
+     "free": 7
+    },
+    {
+     "slug": "jejaring-kerja",
+     "name": "Jejaring Kerja",
+     "description": "Membangun kerja sama lintas unit dan instansi, menyelesaikan konflik, dan memilih mitra secara terbuka.",
+     "total": 20,
+     "free": 6
+    },
+    {
+     "slug": "sosial-budaya",
+     "name": "Sosial Budaya",
+     "description": "Rekan dan warga dari latar budaya berbeda, candaan SARA, warga pendatang, tradisi lokal, media sosial, dan hoaks.",
+     "total": 20,
+     "free": 8
+    },
+    {
+     "slug": "teknologi-informasi",
+     "name": "Teknologi Informasi",
+     "description": "Memakai teknologi untuk menyelesaikan masalah, menjaga keamanan akun, melindungi data, dan memeriksa informasi.",
+     "total": 20,
+     "free": 7
+    },
+    {
+     "slug": "anti-radikalisme",
+     "name": "Anti-Radikalisme",
+     "description": "Kelompok tertutup, ajakan kekerasan, donasi mencurigakan, penolakan simbol negara, dan paham yang menolak dasar negara.",
+     "total": 20,
+     "free": 2
+    }
+   ]
+  }
+ ]
+}

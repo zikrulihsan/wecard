@@ -237,6 +237,25 @@ export async function fetchTryoutCards(map: PathMap): Promise<GameCard[][]> {
   return volumeIds.map((id) => assignStances(toGameCards(rows.filter((row) => row.categoryId === id))));
 }
 
+/**
+ * Kartu satu jenis soal di satu volume (mode "Per jenis soal"): kartu jalur
+ * dan soal tambahan yang details.deck-nya sama. RLS menyaring yang terkunci,
+ * jadi pemain yang belum membeli hanya mendapat soal gratisnya.
+ */
+export async function fetchDeckCards(volumeId: string, deck: string): Promise<GameCard[]> {
+  const { data, error } = await createClient()
+    .from("cards")
+    .select(CARD_COLUMNS)
+    .eq("section.category_id", volumeId)
+    .eq("details->>deck", deck)
+    .eq("is_hidden", false);
+  if (error) throw error;
+  // Urut dari mudah ke sulit, lintas topik jalur dan section soal tambahan.
+  const rows = toCards((data ?? []) as CardQueryRow[])
+    .sort((a, b) => Number(a.level ?? 0) - Number(b.level ?? 0) || a.id.localeCompare(b.id));
+  return assignStances(toGameCards(rows));
+}
+
 export type RecordOutcome =
   | { ok: true; stars: number; passed: boolean; firstPass: boolean }
   | { ok: false; code: string };

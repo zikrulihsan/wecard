@@ -8,13 +8,14 @@ P_MAKNA = "Makna peristiwa sejarah: rumuskan nilai inti peristiwanya dalam satu 
 P_PERN = "Pernyataan bernomor: uji satu per satu terhadap nilai yang ditanya; coret yang sempit, berlebihan, atau keliru secara fakta."
 P_LAWAN = "Sikap paling bertentangan: cari opsi yang memecah, merendahkan kelompok lain, atau mendahulukan kelompok sendiri di atas bangsa."
 P_KONFLIK = "Konflik antarwarga: opsi terbaik mempertemukan kedua pihak, menegakkan aturan yang sama untuk semua, dan menyentuh akar masalah."
+P_PERUMUSAN = "Sejarah perumusan dasar negara: ingat urutannya. Sidang I BPUPKI (29 Mei–1 Juni 1945) membahas dasar negara, Panitia Sembilan (22 Juni) merumuskan Piagam Jakarta, sidang II BPUPKI (10–17 Juli) membahas rancangan UUD, lalu PPKI (18 Agustus) mengesahkan UUD."
 P_TABEL = "Tabel nilai: cocokkan tiap baris dengan makna inti peristiwanya; baris yang membalik makna itulah jawabannya."
 
 TOPIC = {
     "section": "c5000000-0000-0000-0001-000000000003", "vol": 1, "sec": 3,
     "rename": {
         "name": "Nasionalisme & Sejarah Kebangsaan",
-        "description": "Dilema cinta tanah air di kantor dan masyarakat serta makna peristiwa sejarah kebangsaan bagi sikap ASN masa kini.",
+        "description": "Dilema cinta tanah air di kantor dan masyarakat, sejarah perumusan dasar negara (BPUPKI dan PPKI), serta makna peristiwa sejarah kebangsaan bagi sikap ASN masa kini.",
     },
     "_expect_replaces": {
         "c5000000-0001-0003-0000-000000000001": (1, 1),
@@ -81,17 +82,12 @@ TOPIC = {
              "Mengunggah ucapan hari kemerdekaan di media sosial pribadinya",
          ], "key": 2,
          "explanation": "Kemerdekaan diisi dengan kerja nyata yang mendekatkan cita-cita adil dan makmur; bagi ASN wujud paling langsungnya adalah pelayanan publik yang baik setiap hari. Upacara dan unggahan baik, tetapi bersifat seremonial dan tidak menyentuh tugas pokoknya."},
-        {"level": 1, "pattern": P_NAS,
-         "passage": "Sejak batik diakui UNESCO sebagai warisan budaya takbenda dari Indonesia pada 2 Oktober 2009, tanggal itu diperingati sebagai Hari Batik Nasional. Sebuah dinas mewajibkan pegawainya berbatik setiap Jumat, dan seorang pegawai menyebut aturan itu sekadar formalitas.",
-         "q": "Tanggapan yang paling tepat atas pendapat pegawai tersebut adalah…",
-         "options": [
-             "Aturan itu memang formalitas sehingga boleh diabaikan bila sedang sibuk",
-             "Aturan itu ikut melestarikan warisan budaya dan menghidupi perajin batik",
-             "Aturan itu sebaiknya diganti dengan seragam dinas biasa yang lebih praktis",
-             "Aturan itu cukup diterapkan saat ada tamu dari luar negeri saja",
-             "Aturan itu hanya berlaku bagi pegawai yang berasal dari Pulau Jawa",
-         ], "key": 1,
-         "explanation": "Kebiasaan berbatik menjaga warisan budaya tetap hidup dan sekaligus menciptakan permintaan bagi perajin dalam negeri. Membatasi batik untuk pegawai asal Jawa keliru, karena batik dan kain tradisional dimiliki banyak daerah dan merupakan identitas bangsa."},
+        {"level": 1, "pattern": P_PERUMUSAN,
+         "passage": "Dalam sidang pertama BPUPKI, beberapa tokoh menyampaikan gagasan tentang dasar negara, antara lain Muhammad Yamin pada 29 Mei 1945, Soepomo pada 31 Mei 1945, dan Soekarno pada 1 Juni 1945.",
+         "q": "Tokoh yang dalam pidatonya pada 1 Juni 1945 mengusulkan nama Pancasila untuk dasar negara adalah…",
+         "options": ["Soekarno", "Mohammad Hatta", "Muhammad Yamin", "Soepomo", "Ki Hajar Dewantara"], "key": 0,
+         "explanation": "Soekarno menyampaikan pidato tentang dasar negara pada 1 Juni 1945 dan menamainya Pancasila, sehingga tanggal itu diperingati sebagai Hari Lahir Pancasila. Yamin dan Soepomo juga berpidato di sidang yang sama, tetapi pada 29 dan 31 Mei.",
+         "sumber": "Pidato Soekarno 1 Juni 1945 di sidang pertama BPUPKI (29 Mei–1 Juni 1945); Keppres 24/2016 tentang Hari Lahir Pancasila."},
         {"level": 1, "pattern": P_MAKNA,
          "passage": "Ki Hajar Dewantara mendirikan Taman Siswa pada 1922 agar anak-anak bumiputra bisa bersekolah ketika pendidikan masih dibatasi pemerintah kolonial. Tanggal lahirnya, 2 Mei, kini diperingati sebagai Hari Pendidikan Nasional.",
          "q": "Kegiatan masa kini yang paling meneladani perjuangan tokoh tersebut adalah…",
@@ -187,17 +183,17 @@ TOPIC = {
              "Memaksa Belanda segera menyerahkan Irian Barat kepada Indonesia",
          ], "key": 1,
          "explanation": "Serangan itu mematahkan propaganda Belanda dan memperkuat posisi Indonesia dalam diplomasi internasional. Perjuangan bersenjata dan diplomasi justru berjalan bersama, bukan saling menggantikan."},
-        {"level": 2, "pattern": P_NAS,
-         "passage": "Sebuah video perkelahian dua pemuda viral dan dikaitkan dengan suku masing-masing. Kolom komentar dipenuhi ejekan antarsuku. Anda ASN yang mengikuti akun tersebut.",
-         "q": "Sikap yang paling mencerminkan semangat persatuan adalah…",
-         "options": [
-             "Membela pemuda yang satu suku dengan Anda agar tidak disudutkan",
-             "Membagikan video itu ke grup keluarga sebagai bahan kewaspadaan bersama",
-             "Menulis komentar bahwa kedua suku sama-sama suka membuat onar",
-             "Menutup aplikasi dan tidak mau tahu urusan di media sosial",
-             "Tidak ikut memanaskan, mengajak menahan diri, dan merujuk info resmi",
-         ], "key": 4,
-         "explanation": "Perkelahian perorangan tidak boleh digeneralisasi menjadi masalah suku; menahan diri dan merujuk informasi resmi mencegah konflik meluas. Membagikan video dengan dalih kewaspadaan tetap ikut menyebarkan materi yang memicu kebencian."},
+        {"level": 2, "pattern": P_PERUMUSAN,
+         "q": "Hasil sidang PPKI tanggal 18 Agustus 1945 adalah nomor…",
+         "statements": [
+             "Mengesahkan Undang-Undang Dasar 1945",
+             "Memilih Soekarno dan Mohammad Hatta sebagai presiden dan wakil presiden",
+             "Membagi wilayah Indonesia menjadi 8 provinsi",
+             "Membentuk Badan Keamanan Rakyat",
+         ],
+         "options": ["(1) dan (3)", "(2) dan (4)", "(1), (2), dan (3)", "(1) dan (2)", "(1), (2), (3), dan (4)"], "key": 3, "keep_order": True,
+         "explanation": "Pada 18 Agustus 1945 PPKI mengesahkan UUD 1945 serta memilih Soekarno dan Hatta. Pembagian 8 provinsi (bersama 12 kementerian) diputuskan pada 19 Agustus, dan Badan Keamanan Rakyat dibentuk pada 22 Agustus 1945.",
+         "sumber": "Hasil sidang PPKI 18, 19, dan 22 Agustus 1945."},
         {"level": 2, "pattern": P_LAWAN,
          "passage": "Dalam rapat perekrutan tenaga pendukung di sebuah kantor daerah, beberapa usulan disampaikan peserta rapat.",
          "q": "Usulan yang paling bertentangan dengan nilai nasionalisme adalah…",
@@ -222,17 +218,17 @@ TOPIC = {
              "Kurang tepat, sebab ikrar ketiga berbunyi menjunjung bahasa persatuan",
          ], "key": 4,
          "explanation": "Ikrar ketiga berbunyi menjunjung bahasa persatuan, bahasa Indonesia, berbeda dengan dua ikrar pertama yang memakai kata \"satu\". Rumusan itu menempatkan bahasa Indonesia sebagai pemersatu, sementara bahasa daerah tetap dihargai sebagai kekayaan bangsa. Opsi bahwa ikrar hanya berlaku bagi pemuda masa itu keliru karena nilainya terus menjadi pegangan bangsa."},
-        {"level": 3, "pattern": P_NAS,
-         "passage": "Pemerintah kota ditawari kerja sama oleh perusahaan asing untuk membangun fasilitas pengolahan sampah. Perusahaan bersedia melatih teknisi daerah. Sebagian anggota tim menolak karena menganggap kerja sama dengan asing tidak nasionalis.",
-         "q": "Sikap yang paling sejalan dengan nasionalisme Indonesia adalah…",
-         "options": [
-             "Menolak kerja sama karena teknologi dari pihak asing selalu merugikan bangsa",
-             "Menerima dengan syarat ada alih teknologi dan kepentingan daerah terjaga",
-             "Menerima tanpa syarat karena teknologi asing pasti lebih unggul",
-             "Menunda keputusan sampai teknologi serupa dibuat di dalam negeri",
-             "Menyerahkan pengelolaan sampah sepenuhnya kepada perusahaan asing",
-         ], "key": 1,
-         "explanation": "Nasionalisme Indonesia bukan chauvinisme: kerja sama dengan bangsa lain boleh selama memperkuat kemampuan bangsa dan kepentingan nasional terjaga. Menolak mentah-mentah adalah nasionalisme sempit, sedangkan menerima tanpa syarat mengabaikan kemandirian."},
+        {"level": 3, "pattern": P_PERUMUSAN,
+         "q": "Urutan peristiwa yang benar adalah…",
+         "statements": [
+             "PPKI mengesahkan Undang-Undang Dasar",
+             "Panitia Sembilan merumuskan Piagam Jakarta",
+             "Soekarno menyampaikan pidato dasar negara dalam sidang BPUPKI",
+             "BPUPKI membahas rancangan undang-undang dasar dalam sidang kedua",
+         ],
+         "options": ["(2), (3), (4), (1)", "(3), (4), (2), (1)", "(4), (3), (2), (1)", "(3), (2), (1), (4)", "(3), (2), (4), (1)"], "key": 4, "keep_order": True,
+         "explanation": "Pidato Soekarno 1 Juni 1945 (3), Piagam Jakarta 22 Juni 1945 (2), sidang kedua BPUPKI 10–17 Juli 1945 (4), lalu pengesahan UUD oleh PPKI 18 Agustus 1945 (1). Jebakannya menaruh Piagam Jakarta sebelum sidang pertama atau pengesahan UUD sebelum sidang kedua BPUPKI.",
+         "sumber": "Sidang I BPUPKI 29 Mei–1 Juni 1945, Piagam Jakarta 22 Juni 1945, sidang II BPUPKI 10–17 Juli 1945, sidang PPKI 18 Agustus 1945."},
         {"level": 3, "pattern": P_PERN,
          "passage": "Seorang peserta pelatihan menulis beberapa pernyataan tentang makna Kebangkitan Nasional.",
          "statements": [

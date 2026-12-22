@@ -17,6 +17,14 @@ type ReviewRow = CardRow & { materi: string; path_level: number; sort: number; o
 
 type Topic = { slug: string; name: string; materi: string; levels: GameCard[][] };
 
+/** Baris soal di bank-soal-pratinjau.json (dibuat bank_build.py). */
+type BankRow = CardRow & { materi: string; order: number; sort: number; free: boolean };
+
+type Deck = { slug: string; name: string; materi: string; cards: GameCard[]; free: number };
+
+const BANK = "BANK";
+const BANK_ORDER = ["TWK", "TIU", "TKP"];
+
 /**
  * Pratinjau semua soal bank CPNS langsung dari file soal di repo, tanpa
  * membaca atau menulis database. Dipakai untuk meninjau soal sebelum seed
@@ -29,6 +37,7 @@ export default function CpnsReviewPage() {
   const [materi, setMateri] = useState("TWK");
   const [playing, setPlaying] = useState<{ cards: GameCard[]; title: string } | null>(null);
   const [timerOn, setTimerOn] = useLevelTimer();
+  const [bankRows, setBankRows] = useState<BankRow[] | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -40,6 +49,33 @@ export default function CpnsReviewPage() {
       alive = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (materi !== BANK || bankRows) return;
+    let alive = true;
+    import("@/content/bank-soal-pratinjau.json").then((module) => {
+      if (alive) setBankRows(module.default as unknown as BankRow[]);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [materi, bankRows]);
+
+  const decks = useMemo<Deck[]>(() => {
+    if (!bankRows) return [];
+    const cards = new Map(toGameCards(bankRows).map((card) => [card.id, card]));
+    const map = new Map<string, Deck>();
+    for (const row of [...bankRows].sort((a, b) => a.order - b.order || a.sort - b.sort)) {
+      const card = cards.get(row.id);
+      if (!card) continue;
+      const deck = map.get(row.section_slug) ?? { slug: row.section_slug, name: row.section_name, materi: row.materi, cards: [], free: 0 };
+      deck.cards.push(card);
+      if (row.free) deck.free += 1;
+      map.set(row.section_slug, deck);
+    }
+    // Urutan tampil mengikuti SKD (TWK, TIU, TKP), bukan urutan id dek.
+    return [...map.values()].sort((a, b) => BANK_ORDER.indexOf(a.materi) - BANK_ORDER.indexOf(b.materi));
+  }, [bankRows]);
 
   const topics = useMemo<Topic[]>(() => {
     if (!rows) return [];
@@ -102,8 +138,8 @@ export default function CpnsReviewPage() {
           <CardLoader label={t.cpnsReview.loading} />
         ) : (
           <>
-            <nav className="flex gap-2" aria-label={t.cpnsReview.materi}>
-              {["TWK", "TIU", "TKP"].map((item) => (
+            <nav className="flex flex-wrap gap-2" aria-label={t.cpnsReview.materi}>
+              {["TWK", "TIU", "TKP", BANK].map((item) => (
                 <button
                   key={item}
                   type="button"
@@ -114,7 +150,7 @@ export default function CpnsReviewPage() {
                     item === materi ? "bg-neutral-900 text-white" : "bg-white text-neutral-600 shadow-sm"
                   )}
                 >
-                  {item}
+                  {item === BANK ? t.cpnsReview.bankTab : item}
                 </button>
               ))}
             </nav>
@@ -134,36 +170,64 @@ export default function CpnsReviewPage() {
                 <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-all", timerOn ? "left-[1.375rem]" : "left-0.5")} />
               </span>
             </button>
-            <ul className="space-y-3">
-              {shown.map((topic) => (
-                <li key={topic.slug} className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
-                  <div className="flex items-center gap-2">
-                    <h2 className="flex-1 font-semibold leading-snug">{topic.name}</h2>
-                    <button
-                      type="button"
-                      onClick={() => play(topic.levels.flat(), topic.name)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-pink-600 hover:underline"
-                    >
-                      <Play className="size-3.5" />{t.cpnsReview.playTopic(topic.levels.flat().length)}
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {topic.levels.map((cards, index) => (
-                      <Button
-                        key={index}
-                        variant="outline"
-                        className="h-auto flex-col gap-0 rounded-xl py-2"
-                        disabled={!cards.length}
-                        onClick={() => play(cards, `${topic.name} · ${t.path.level(index + 1)}`)}
+            {materi === BANK ? (
+              !bankRows ? (
+                <CardLoader label={t.cpnsReview.loading} />
+              ) : (
+                <>
+                  <p className="text-sm leading-relaxed text-muted-foreground">{t.cpnsReview.bankIntro}</p>
+                  {BANK_ORDER.map((group) => (
+                    <section key={group} className="space-y-3">
+                      <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">{t.cpnsReview.bankGroup(group)}</h2>
+                      <ul className="space-y-3">
+                        {decks.filter((deck) => deck.materi === group).map((deck) => (
+                          <li key={deck.slug} className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm">
+                            <div className="min-w-0 flex-1">
+                              <h3 className="font-semibold leading-snug">{deck.name}</h3>
+                              <p className="text-xs text-muted-foreground">{t.cpnsReview.bankFree(deck.free)}</p>
+                            </div>
+                            <Button size="sm" className="shrink-0 rounded-full" onClick={() => play(deck.cards, deck.name)}>
+                              <Play className="size-3.5" />{t.cpnsReview.playTopic(deck.cards.length)}
+                            </Button>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </>
+              )
+            ) : (
+              <ul className="space-y-3">
+                {shown.map((topic) => (
+                  <li key={topic.slug} className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
+                    <div className="flex items-center gap-2">
+                      <h2 className="flex-1 font-semibold leading-snug">{topic.name}</h2>
+                      <button
+                        type="button"
+                        onClick={() => play(topic.levels.flat(), topic.name)}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-pink-600 hover:underline"
                       >
-                        <span className="font-semibold">{t.path.level(index + 1)}</span>
-                        <span className="text-[11px] font-normal text-muted-foreground">{t.path.levelCards(cards.length)}</span>
-                      </Button>
-                    ))}
-                  </div>
-                </li>
-              ))}
-            </ul>
+                        <Play className="size-3.5" />{t.cpnsReview.playTopic(topic.levels.flat().length)}
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {topic.levels.map((cards, index) => (
+                        <Button
+                          key={index}
+                          variant="outline"
+                          className="h-auto flex-col gap-0 rounded-xl py-2"
+                          disabled={!cards.length}
+                          onClick={() => play(cards, `${topic.name} · ${t.path.level(index + 1)}`)}
+                        >
+                          <span className="font-semibold">{t.path.level(index + 1)}</span>
+                          <span className="text-[11px] font-normal text-muted-foreground">{t.path.levelCards(cards.length)}</span>
+                        </Button>
+                      ))}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </>
         )}
       </div>
