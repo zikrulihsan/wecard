@@ -1002,6 +1002,9 @@ export const en: Messages = {
     toPath: "Level path",
     playTopic: (count: number) => `Play ${count} questions`,
     back: "Back to the preview",
+    bankTab: "TIU question bank",
+    bankIntro: "A new series, separate from the level path: each deck holds one question type, from easy to hard.",
+    bankFree: (count: number) => `First ${count} questions free`,
   },
   path: {
     streakStart: "Start a streak",
