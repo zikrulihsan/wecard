@@ -125,6 +125,13 @@ export function CardDisplay({
   // skipsCover), jadi kartunya dianggap sudah terbuka sejak awal.
   const opened = isRevealed || skipsCover(card.cardType);
   const rotation = !opened ? 0 : withAnswer && answerShown ? 360 : 180;
+  // Sisi yang sedang membelakangi layar memang tak terlihat (backface hidden),
+  // tapi Safari iOS tetap menghitungnya saat menentukan elemen mana yang
+  // disentuh. Karena sisi belakang ada di atas dalam DOM, geseran jari di sisi
+  // jawaban justru menggulir kotak soal yang tersembunyi, sehingga pembahasan
+  // terpotong dan tak bisa digulir. Sisi yang membelakangi dibuat tak bisa
+  // disentuh sama sekali.
+  const frontFacing = rotation !== 180;
 
   // Mengetuk kartu soal = membaliknya ke jawaban. Pilihan ganda & mitos-fakta
   // dikecualikan: di sana jawaban dibuka dengan memilih, supaya ketukan yang
@@ -194,7 +201,10 @@ export function CardDisplay({
         "w-full cursor-pointer no-select",
         // Mode latihan: kartu memakai seluruh tinggi layar supaya soal
         // panjang, tabel, dan lima pilihan muat tanpa banyak menggulir.
-        quizMode ? "h-full max-w-md" : "max-w-sm max-h-full aspect-[3/4]"
+        quizMode ? "h-full max-w-md" : "max-w-sm max-h-full aspect-[3/4]",
+        // touch-manipulation mematikan zoom ketuk-dua-kali di iOS, yang mudah
+        // terpicu saat kartu diketuk cepat untuk dibalik.
+        "touch-manipulation"
       )}
       style={{ perspective: "1200px" }}
       onClick={flip}
@@ -210,7 +220,7 @@ export function CardDisplay({
       >
         {/* Sisi depan: sampul sebelum dibuka, jawaban setelah dibalik lagi */}
         {withAnswer && answerShown ? (
-          <Face>
+          <Face facing={frontFacing}>
             <FaceHeader
               label={opinion ? t.card.stanceHeader : quizMode ? card.sectionName : t.card.answerHeader}
               badge={badge}
@@ -236,9 +246,10 @@ export function CardDisplay({
             className={cn(
               "absolute inset-0 rounded-3xl shadow-2xl flex items-center justify-center p-8",
               "bg-gradient-to-br",
-              style.bg
+              style.bg,
+              !frontFacing && "pointer-events-none"
             )}
-            style={{ backfaceVisibility: "hidden" }}
+            style={HIDDEN_BACKFACE}
           >
             <div className="text-center text-white space-y-4">
               <div className="text-6xl">{type.emoji}</div>
@@ -259,7 +270,7 @@ export function CardDisplay({
         )}
 
         {/* Sisi belakang: pertanyaan / isi kartu */}
-        <Face back>
+        <Face back facing={!frontFacing}>
           <FaceHeader
             label={
               quizMode ? card.sectionName : (
@@ -289,12 +300,31 @@ export function CardDisplay({
   );
 }
 
-function Face({ back, children }: { back?: boolean; children: ReactNode }) {
+// Safari lama (iOS < 15.4) hanya mengenal versi berawalan -webkit-.
+const HIDDEN_BACKFACE = {
+  backfaceVisibility: "hidden",
+  WebkitBackfaceVisibility: "hidden",
+} as const;
+
+function Face({
+  back,
+  facing,
+  children,
+}: {
+  back?: boolean;
+  /** Sisi ini sedang menghadap layar. Kalau tidak, ia tak menerima sentuhan. */
+  facing: boolean;
+  children: ReactNode;
+}) {
   return (
     <div
-      className="absolute inset-0 rounded-3xl shadow-2xl bg-white flex flex-col p-6 sm:p-8"
+      aria-hidden={!facing}
+      className={cn(
+        "absolute inset-0 rounded-3xl shadow-2xl bg-white flex flex-col p-6 sm:p-8",
+        !facing && "pointer-events-none"
+      )}
       style={{
-        backfaceVisibility: "hidden",
+        ...HIDDEN_BACKFACE,
         transform: back ? "rotateY(180deg)" : undefined,
       }}
     >
@@ -972,7 +1002,7 @@ function QuizAnswer({
       : tone === "close" ? t.card.quizClose
       : t.card.quizWrong;
   return (
-    <div className="min-h-full flex flex-col justify-center gap-3">
+    <div className="min-h-full flex flex-col justify-center gap-3 pb-2">
       <m.div
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
