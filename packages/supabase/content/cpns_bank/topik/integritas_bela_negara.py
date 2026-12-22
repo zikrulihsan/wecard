@@ -95,7 +95,8 @@ TOPIC = {
          "passage": "Dalam latihan penanggulangan bencana di sebuah kabupaten, TNI dan Polri memimpin evakuasi, sementara warga, relawan, dan pegawai pemerintah daerah ikut membantu dapur umum, pendataan pengungsi, dan jalur logistik.",
          "q": "Menurut Pasal 30 ayat (2) UUD 1945, kedudukan warga dalam sistem pertahanan dan keamanan rakyat semesta seperti dalam latihan tersebut adalah sebagai…",
          "options": ["kekuatan pendukung", "kekuatan utama", "pengganti tugas TNI dan Polri", "penonton yang tidak terlibat", "pemegang komando pertahanan"], "key": 0,
-         "explanation": "Pasal 30 ayat (2) menyebut usaha pertahanan dan keamanan negara dilaksanakan melalui sistem pertahanan dan keamanan rakyat semesta oleh TNI dan Polri sebagai kekuatan utama, dan rakyat sebagai kekuatan pendukung."},
+         "explanation": "Pasal 30 ayat (2) menyebut usaha pertahanan dan keamanan negara dilaksanakan melalui sistem pertahanan dan keamanan rakyat semesta oleh TNI dan Polri sebagai kekuatan utama, dan rakyat sebagai kekuatan pendukung.",
+         "sumber": "UUD 1945 Pasal 30 ayat (2) (Perubahan Kedua, 2000)."},
         # ---------------- Level 2 ----------------
         {"level": 2, "pattern": P_BN_NOMOR,
          "statements": [
@@ -174,7 +175,8 @@ TOPIC = {
              "Keanggotaan dalam partai politik",
          ],
          "options": ["(2) dan (3)", "(1), (2), dan (3)", "(1) dan (4)", "(3) dan (4)", "(1), (2), (3), dan (4)"], "key": 1, "keep_order": True,
-         "explanation": "Pasal 6 ayat (2) UU 23/2019 menyebut empat cara: pendidikan kewarganegaraan, pelatihan dasar kemiliteran secara wajib, pengabdian sebagai prajurit TNI secara sukarela atau secara wajib, dan pengabdian sesuai dengan profesi. Keanggotaan partai politik tidak termasuk, jadi setiap opsi yang memuat (4) salah."},
+         "explanation": "Pasal 6 ayat (2) UU 23/2019 menyebut empat cara: pendidikan kewarganegaraan, pelatihan dasar kemiliteran secara wajib, pengabdian sebagai prajurit TNI secara sukarela atau secara wajib, dan pengabdian sesuai dengan profesi. Keanggotaan partai politik tidak termasuk, jadi setiap opsi yang memuat (4) salah.",
+         "sumber": "UU 23/2019 tentang Pengelolaan Sumber Daya Nasional untuk Pertahanan Negara, Pasal 6 ayat (2)."},
         {"level": 2, "pattern": "Kelompok tipikor: cocokkan perbuatan dengan tujuh kelompok (kerugian keuangan negara, suap, penggelapan dalam jabatan, pemerasan, perbuatan curang, benturan kepentingan dalam pengadaan, gratifikasi).",
          "passage": "Seorang pejabat pembuat komitmen diam-diam memiliki saham di perusahaan rekanan yang mengerjakan proyek gedung yang ia urus dan awasi sendiri. Ia tidak menerima uang atau hadiah apa pun dari perusahaan itu.",
          "q": "Perbuatan pejabat tersebut paling tepat digolongkan sebagai kelompok tindak pidana korupsi…",
@@ -283,7 +285,8 @@ TOPIC = {
              "Raka tidak memenuhi syarat karena batas usia calon Komponen Cadangan paling tinggi 25 tahun",
              "Komponen Cadangan hanya untuk pegawai negeri, sehingga pegawai swasta tidak boleh mendaftar",
          ], "key": 0,
-         "explanation": "UU 23/2019 menyebut keanggotaan Komponen Cadangan sebagai pengabdian yang bersifat sukarela (Pasal 28 ayat (2)), setiap warga negara berhak mendaftar dengan batas usia 18–35 tahun (Pasal 33), calon wajib mengikuti pelatihan dasar kemiliteran selama 3 bulan (Pasal 35), dan di luar masa aktif anggota tetap menjalankan pekerjaannya (Pasal 44 ayat (2))."},
+         "explanation": "UU 23/2019 menyebut keanggotaan Komponen Cadangan sebagai pengabdian yang bersifat sukarela (Pasal 28 ayat (2)), setiap warga negara berhak mendaftar dengan batas usia 18–35 tahun (Pasal 33), calon wajib mengikuti pelatihan dasar kemiliteran selama 3 bulan (Pasal 35), dan di luar masa aktif anggota tetap menjalankan pekerjaannya (Pasal 44 ayat (2)).",
+         "sumber": "UU 23/2019, Pasal 28 ayat (2), Pasal 33 ayat (1)–(2), Pasal 35 ayat (1), Pasal 44 ayat (2)."},
     ],
     "replaces": {
         "c5000000-0001-0004-0000-000000000002": {
