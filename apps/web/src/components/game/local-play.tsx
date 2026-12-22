@@ -213,7 +213,13 @@ export function LocalPlay({
         )}
       </div>
 
-      <div className={cn("shrink-0 px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]", !dealt && !reduceMotion && "invisible")}>
+      <div
+        // Area kosong di sekitar tombol juga termasuk "di luar kartu".
+        onClick={(event) => {
+          if (canAdvance && event.target === event.currentTarget) advance();
+        }}
+        className={cn("shrink-0 px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]", !dealt && !reduceMotion && "invisible")}
+      >
         {quiz && revealed ? (
           answered || answerRevealed ? (
             <>
