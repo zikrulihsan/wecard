@@ -45,7 +45,7 @@ export default function LandingPage() {
           </p>
           <div className="flex flex-col justify-center gap-3 pt-2 sm:flex-row">
             <Link
-              to="/coba"
+              to="/home"
               className={buttonVariants({
                 size: "lg",
                 variant: "secondary",

@@ -53,7 +53,7 @@ export function Hero() {
           </p>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:justify-center md:justify-start">
-            <PrimaryCta href="/coba">{hero.tryFree}</PrimaryCta>
+            <PrimaryCta href="/home">{hero.tryFree}</PrimaryCta>
             <Link
               to="/login"
               className={buttonVariants({

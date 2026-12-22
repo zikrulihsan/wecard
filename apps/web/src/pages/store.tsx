@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { LoadError } from "@/components/ui/load-error";
 import { formatIdr } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/client";
+import { useSignedIn } from "@/lib/supabase/use-signed-in";
 import { useI18n, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -92,6 +93,8 @@ function Catalog({ refresh }: { refresh: number }) {
 function PackageCard({ series }: { series: PremiumSeries }) {
   const t = useT();
   const s = t.store;
+  const navigate = useNavigate();
+  const signedIn = useSignedIn();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -114,6 +117,11 @@ function PackageCard({ series }: { series: PremiumSeries }) {
   ].filter((value): value is string => Boolean(value));
 
   async function buySeries() {
+    // Tamu: masuk atau daftar dulu, lalu kembali ke Toko.
+    if (!signedIn) {
+      navigate(`/login?redirect=${encodeURIComponent("/store")}`);
+      return;
+    }
     setBusy(true);
     setError(null);
     const result = await startCheckout({ product: "series", seriesId: series.id });

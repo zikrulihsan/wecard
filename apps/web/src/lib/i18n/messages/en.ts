@@ -32,6 +32,7 @@ export const en: Messages = {
     create: "Create",
     store: "Store",
     profile: "Profile",
+    signIn: "Sign in",
     limited: (label: string) => `${label} (limited)`,
   },
 
@@ -370,6 +371,8 @@ export const en: Messages = {
   game: {
     shuffling: "Shuffling the cards",
     skipShuffle: "Skip",
+    deckCards: (count: number) => `${count} cards`,
+    tapSwipeHint: "Tap outside the card or swipe left to continue, right to go back",
     quizSwipeHint: "Or swipe the card left / tap outside it to continue",
     quizNext: "Continue",
     seeResult: "See results",
@@ -438,6 +441,10 @@ export const en: Messages = {
   home: {
     title: "What are we playing today?",
     subtitle: "Pick up where you left off, find a deck, or make your own.",
+    guestSubtitle: "Play free decks right now, no sign-up needed.",
+    guestBody: "You're playing as a guest. Sign in to make your own decks with AI and buy deck packs.",
+    guestLogin: "Sign in",
+    guestRegister: "Sign up free",
     deckLanguage: { id: "Deck in Indonesian", en: "Deck in English" },
     recent: "Recently played",
     browse: "Browse decks",

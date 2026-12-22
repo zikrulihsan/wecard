@@ -1,9 +1,10 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   AnimatePresence,
   m,
   useMotionValue,
+  useReducedMotion,
   useTransform,
   type PanInfo,
   type Variants,
@@ -13,6 +14,7 @@ import { useGameStore } from "@/stores/game-store";
 import { CardDisplay } from "@/components/cards/card-display";
 import { CardTimer } from "@/components/game/card-timer";
 import { GameProgressBar } from "@/components/game/progress-bar";
+import { DeckShuffle } from "@/components/game/deck-shuffle";
 import { QuizScore, scoreQuiz } from "@/components/game/quiz-score";
 import { SessionSkeleton } from "@/components/game/session-skeleton";
 import { Button } from "@/components/ui/button";
@@ -96,6 +98,22 @@ export default function SessionPage() {
     endSession,
   } = useGameStore();
 
+  // Pembuka kocok kartu, sama seperti jalur level: hanya saat sesi baru
+  // dimulai (kartu pertama, belum dibuka, belum ada hasil). Sesi yang
+  // dilanjutkan langsung ke kartunya. "pending" = belum diputuskan karena
+  // store baru terisi dari localStorage setelah mount.
+  const reduceMotion = useReducedMotion();
+  const [intro, setIntro] = useState<"pending" | "show" | "done">("pending");
+  // Diputuskan sekali, saat render pertama setelah store terisi (setState
+  // ketika render, dijaga kondisi, supaya tidak ada render kosong tambahan).
+  if (intro === "pending" && mounted && isActive) {
+    const fresh = currentIndex === 0 && !coverOpened && Object.keys(results).length === 0;
+    setIntro(fresh && !reduceMotion ? "show" : "done");
+  }
+  // Ketukan yang menyusul geseran (atau ketukan ganda) jangan sampai
+  // melompati dua kartu sekaligus.
+  const lastAdvanceRef = useRef(0);
+
   // Redirect if no active session or wrong deck
   useEffect(() => {
     if (!mounted) return;
@@ -134,11 +152,22 @@ export default function SessionPage() {
     isCardRevealed && hasBackSide(currentCard.cardType) && !isAnswerRevealed;
 
   const goNext = () => {
+    const now = Date.now();
+    if (now - lastAdvanceRef.current < 400) return;
+    lastAdvanceRef.current = now;
     setDirection(1);
     nextCard();
   };
+  const dealing = intro !== "done";
+  // Kartu sudah selesai dibaca: ketuk di luar kartu untuk lanjut.
+  const canTapAdvance = !dealing && isCardRevealed && !awaitingAnswer;
+  const tapOutside = (event: { target: EventTarget; currentTarget: EventTarget }) => {
+    if (canTapAdvance && event.target === event.currentTarget) goNext();
+  };
 
   const goPrevious = () => {
+    // Klik yang menyusul geseran ke kanan jangan langsung maju lagi.
+    lastAdvanceRef.current = Date.now();
     setDirection(-1);
     previousCard();
   };
@@ -186,7 +215,7 @@ export default function SessionPage() {
           <CardTimer
             key={currentCard.id}
             seconds={timer.seconds}
-            running={isCardRevealed}
+            running={!dealing && isCardRevealed}
             onExpire={timer.autoAdvance ? goNext : noop}
           />
         ) : (
@@ -197,7 +226,10 @@ export default function SessionPage() {
       {/* Card area — kedua kartu absolut sejak awal, jadi kartu masuk dan
           keluar tidak pernah saling mendorong lewat layout. */}
       <div className="relative flex-1 min-h-0 overflow-hidden">
-        <AnimatePresence initial={false} custom={direction}>
+        {intro === "show" ? (
+          <DeckShuffle label={t.game.deckCards(cards.length)} cardClass={theme.card} onDone={() => setIntro("done")} />
+        ) : intro === "done" && (
+        <AnimatePresence initial custom={direction}>
           <SwipeableCard
             key={currentCard.id}
             card={currentCard}
@@ -211,13 +243,15 @@ export default function SessionPage() {
             onResult={(correct) => recordResult(currentCard.id, correct)}
             onNext={goNext}
             onPrevious={goPrevious}
+            onTapOutside={tapOutside}
             language={deckLanguage}
           />
         </AnimatePresence>
+        )}
       </div>
 
-      {/* Action buttons */}
-      <div className="shrink-0 px-6 pt-3 pb-4 space-y-2">
+      {/* Action buttons — area kosongnya juga termasuk "di luar kartu". */}
+      <div onClick={tapOutside} className={cn("shrink-0 px-6 pt-3 pb-4 space-y-2", dealing && "invisible")}>
         {!isCardRevealed ? (
           <Button
             onClick={revealCard}
@@ -274,7 +308,7 @@ export default function SessionPage() {
             isCardRevealed ? "opacity-100" : "opacity-0"
           }`}
         >
-          {t.game.swipeHint}
+          {t.game.tapSwipeHint}
         </p>
       </div>
     </div>
@@ -293,6 +327,7 @@ function SwipeableCard({
   onResult,
   onNext,
   onPrevious,
+  onTapOutside,
   language,
 }: {
   card: GameCard;
@@ -306,6 +341,7 @@ function SwipeableCard({
   onResult: (correct: boolean) => void;
   onNext: () => void;
   onPrevious: () => void;
+  onTapOutside: (event: { target: EventTarget; currentTarget: EventTarget }) => void;
   language: DeckLanguage;
 }) {
   // Drag menulis langsung ke motion value — tidak ada setState per frame,
@@ -330,6 +366,7 @@ function SwipeableCard({
       dragElastic={0.5}
       dragMomentum={false}
       onDragEnd={handleDragEnd}
+      onClick={onTapOutside}
       style={{ x, rotate, willChange: "transform, opacity" }}
       custom={direction}
       variants={cardVariants}

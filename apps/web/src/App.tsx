@@ -10,6 +10,7 @@ import { LanguageOverride, useDocumentLanguage, useT } from "@/lib/i18n";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { claimShareReferral } from "@/lib/share/api";
 import { takeReferral } from "@/lib/share/local";
+import { useSignedIn } from "@/lib/supabase/use-signed-in";
 import LandingPage from "@/pages/landing";
 
 const loadHome = () => import("@/pages/home");
@@ -32,7 +33,6 @@ const StorePage = lazy(loadStore);
 const CreditsPage = lazy(loadCredits);
 const NotFound = lazy(() => import("@/pages/not-found"));
 const CallbackPage = lazy(() => import("@/pages/callback"));
-const TrySessionPage = lazy(() => import("@/pages/try-session"));
 const SharedPlayPage = lazy(() => import("@/pages/shared-play"));
 const SeriesPage = lazy(() => import("@/pages/series"));
 const PathPage = lazy(() => import("@/pages/path"));
@@ -113,15 +113,18 @@ function RequireAuth() {
  * Begitu masuk, catat sekali (metrik pemain → pembuat). Tidak memblokir apa
  * pun: gagal dicatat ya sudah.
  */
-function useClaimReferral() {
+function useClaimReferral(signedIn: boolean | null) {
   useEffect(() => {
+    // Tamu belum punya akun: token disimpan sampai ia masuk.
+    if (!signedIn) return;
     const token = takeReferral();
     if (token) claimShareReferral(token).catch((error) => console.error("[share] gagal mencatat referral", error));
-  }, []);
+  }, [signedIn]);
 }
 
 function AppLayout() {
-  useClaimReferral();
+  const signedIn = useSignedIn();
+  useClaimReferral(signedIn);
   usePrefetchAppPages();
   return (
     <div className="flex min-h-screen flex-col">
@@ -167,8 +170,9 @@ export default function App() {
           <Route path="/register" element={<RegisterPage />} />
         </Route>
         <Route path="/callback" element={<CallbackPage />} />
-        <Route path="/coba" element={<TrySessionPage />} />
-        <Route path="/coba/:deckSlug" element={<TrySessionPage />} />
+        {/* Coba gratis = langsung masuk aplikasi sebagai tamu. */}
+        <Route path="/coba" element={<Navigate to="/home" replace />} />
+        <Route path="/coba/:deckSlug" element={<Navigate to="/home" replace />} />
         <Route path="/main/:token" element={<SharedPlayPage />} />
         <Route path="/seri/:slug" element={<IndonesianSeries><SeriesPage /></IndonesianSeries>} />
         <Route element={<IndonesianOnly />}>
@@ -182,17 +186,20 @@ export default function App() {
         <Route path="/refund" element={<LegalPage doc="refund" />} />
         {/* Landing tema. Tambah tema baru di sini dan di lib/themes/meta.ts. */}
         <Route path="/cpns" element={<LanguageOverride language="id"><ThemeLandingPage slug="cpns" /></LanguageOverride>} />
-        <Route element={<RequireAuth />}>
-          <Route element={<AppLayout />}>
-            <Route path="/home" element={<HomePage />} />
+        <Route element={<AppLayout />}>
+          {/* Mode tamu: beranda, deck gratis, dan toko bisa dibuka tanpa
+              login. Login baru diminta saat membeli, bikin deck AI, atau
+              membuka halaman akun. */}
+          <Route path="/home" element={<HomePage />} />
+          <Route path="/store" element={<StorePage />} />
+          <Route path="/play/:deckId" element={<PlayPage />} />
+          <Route path="/play/:deckId/session" element={<SessionPage />} />
+          <Route element={<RequireAuth />}>
             <Route path="/create" element={<CreatePage />} />
             <Route path="/create/:deckId" element={<DeckReviewPage />} />
-            <Route path="/store" element={<StorePage />} />
             <Route path="/kredit" element={<CreditsPage />} />
             <Route path="/hadiah/:code" element={<RedeemPage />} />
             <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/play/:deckId" element={<PlayPage />} />
-            <Route path="/play/:deckId/session" element={<SessionPage />} />
           </Route>
         </Route>
         <Route path="*" element={<NotFound />} />

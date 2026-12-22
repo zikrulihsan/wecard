@@ -97,7 +97,7 @@ function LinkOff() {
         <h1 className="text-2xl font-bold">{t.share.offTitle}</h1>
         <p className="leading-relaxed text-muted-foreground">{t.share.offBody}</p>
       </div>
-      <Link to="/coba" className={buttonVariants({ size: "lg", className: "w-full rounded-full" })}>
+      <Link to="/home" className={buttonVariants({ size: "lg", className: "w-full rounded-full" })}>
         {t.trial.tryAnother}
       </Link>
     </div>

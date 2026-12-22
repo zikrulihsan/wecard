@@ -57,6 +57,7 @@ export const id = {
     create: "Bikin",
     store: "Toko",
     profile: "Profil",
+    signIn: "Masuk",
     limited: (label: string) => `${label} (terbatas)`,
   },
 
@@ -400,6 +401,8 @@ export const id = {
   game: {
     shuffling: "Mengocok kartu",
     skipShuffle: "Lewati",
+    deckCards: (count: number) => `${count} kartu`,
+    tapSwipeHint: "Ketuk di luar kartu atau geser ke kiri untuk lanjut, ke kanan untuk kembali",
     quizSwipeHint: "Atau geser kartu ke kiri / ketuk di luar kartu untuk lanjut",
     quizNext: "Lanjut",
     seeResult: "Lihat hasil",
@@ -467,6 +470,10 @@ export const id = {
   home: {
     title: "Mau main apa hari ini?",
     subtitle: "Lanjutkan yang tadi, cari deck, atau bikin sendiri.",
+    guestSubtitle: "Main deck gratis sekarang juga, tanpa daftar.",
+    guestBody: "Kamu main sebagai tamu. Masuk untuk bikin deck sendiri pakai AI dan membeli paket deck.",
+    guestLogin: "Masuk",
+    guestRegister: "Daftar gratis",
     deckLanguage: { id: "Deck berbahasa Indonesia", en: "Deck berbahasa Inggris" },
     recent: "Terakhir dimainkan",
     browse: "Jelajahi deck",
