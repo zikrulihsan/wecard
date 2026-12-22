@@ -98,8 +98,10 @@ export function LocalPlay({
     if (confirm(t.game.confirmExit)) onExit();
   };
   const answered = results[card.id] !== undefined;
-  // Mode latihan: begitu pembahasan tampil, kartu cukup diketuk atau digeser
-  // ke kiri untuk lanjut, tanpa harus mencari tombol di bawah.
+  // Mode latihan: begitu pembahasan tampil, ketuk di luar kartu atau geser
+  // kartunya ke kiri untuk lanjut, tanpa harus mencari tombol di bawah.
+  // Ketukan di dalam kartu sengaja tidak memindahkan apa-apa, supaya pemain
+  // bisa membaca dan menggulir pembahasan dengan tenang.
   const canAdvance = quiz && dealt && revealed && answerRevealed;
   const advance = () => {
     const now = Date.now();
@@ -190,12 +192,15 @@ export function LocalPlay({
             onDragEnd={(_, info) => {
               if (info.offset.x < -70 || info.velocity.x < -450) advance();
             }}
+            onClick={(event) => {
+              if (canAdvance && event.target === event.currentTarget) advance();
+            }}
             className="absolute inset-0 flex items-center justify-center px-6 py-2"
           >
             <CardDisplay
               card={card}
               isRevealed={revealed}
-              onFlip={() => (canAdvance ? advance() : setRevealed(true))}
+              onFlip={() => setRevealed(true)}
               isAnswerRevealed={answerRevealed}
               onRevealAnswer={() => setAnswerRevealed(true)}
               language={language}
