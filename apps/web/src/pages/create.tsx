@@ -75,7 +75,7 @@ function NoCreditsNotice() {
         <h2 className="font-semibold">{t.noCreditsTitle}</h2>
         <p className="text-sm text-muted-foreground leading-relaxed max-w-sm mx-auto">{t.noCreditsBody}</p>
         <div className="mx-auto flex max-w-xs flex-col gap-2 pt-2">
-          <Link to="/store" className={buttonVariants({ size: "lg", className: "rounded-full" })}>{t.buyCredits}</Link>
+          <Link to="/kredit" className={buttonVariants({ size: "lg", className: "rounded-full" })}>{t.buyCredits}</Link>
           <Link to="/home" className="text-sm font-medium text-primary underline underline-offset-4">{t.playExisting}</Link>
         </div>
       </CardContent>

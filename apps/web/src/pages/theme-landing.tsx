@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { CheckCircle2, RotateCcw } from "lucide-react";
 import { CardDisplay } from "@/components/cards/card-display";
 import { PrimaryCta } from "@/components/landing/cta";
+import { HeroCardStack } from "@/components/landing/hero-card-stack";
 import { LegalLinks, SupportContact } from "@/components/legal/site-footer";
 import { deckThemeVars } from "@/lib/deck-theme";
 import { useSignedIn } from "@/lib/supabase/use-signed-in";
@@ -77,9 +78,14 @@ export default function ThemeLandingPage({ slug }: { slug: ThemeSlug }) {
               </div>
               <p className="text-sm text-neutral-500">{theme.hero.footnote}</p>
             </div>
-            <div className="hidden md:block">
-              <TopicStack theme={theme} />
-            </div>
+            <HeroCardStack
+              targetId="coba"
+              cards={{
+                left: { ...theme.hero.cards[0], level: 2, answer: true },
+                center: { ...theme.hero.cards[1], level: 2, answer: true },
+                right: { ...theme.hero.cards[2], level: 2, answer: true },
+              }}
+            />
           </div>
         </div>
       </section>
@@ -204,31 +210,6 @@ function SectionHeading({ eyebrow, title, body }: { eyebrow: string; title: stri
       <p className="text-sm font-semibold uppercase tracking-widest text-pink-600">{eyebrow}</p>
       <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h2>
       {body && <p className="max-w-2xl leading-relaxed text-neutral-600">{body}</p>}
-    </div>
-  );
-}
-
-/** Hiasan hero di layar lebar: tiga kartu materi bertumpuk. */
-function TopicStack({ theme }: { theme: ThemeLanding }) {
-  const tilt = ["-rotate-6", "rotate-3", "-rotate-2"];
-  return (
-    <div className="relative mx-auto h-80 w-64">
-      {theme.topics.items.map((topic, index) => (
-        <div
-          key={topic.code}
-          className={cn(
-            "absolute inset-x-0 flex h-44 flex-col justify-between rounded-3xl bg-white p-5 shadow-xl",
-            tilt[index % tilt.length]
-          )}
-          style={{ top: index * 64 }}
-        >
-          <span className="text-3xl" aria-hidden>{topic.emoji}</span>
-          <div>
-            <p className="text-2xl font-bold text-pink-600">{topic.code}</p>
-            <p className="text-sm text-neutral-600">{topic.name}</p>
-          </div>
-        </div>
-      ))}
     </div>
   );
 }

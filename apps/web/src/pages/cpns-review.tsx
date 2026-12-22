@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ChevronLeft, Play, Timer } from "lucide-react";
+import { useParams } from "react-router-dom";
+import { Play, Timer } from "lucide-react";
 import type { GameCard } from "@flipcard/types";
 import { LocalPlay } from "@/components/game/local-play";
+import { BackLink } from "@/components/nav/back-link";
 import { scoreQuiz } from "@/components/game/quiz-score";
 import { Button } from "@/components/ui/button";
 import { CardLoader } from "@/components/ui/card-loader";
@@ -126,9 +127,7 @@ export default function CpnsReviewPage() {
   return (
     <div className="min-h-dvh bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-4 py-8">
       <div className="mx-auto max-w-screen-sm space-y-5">
-        <Link to={`/seri/${slug}/jalur`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
-          <ChevronLeft className="size-4" />{t.cpnsReview.toPath}
-        </Link>
+        <BackLink href={`/seri/${slug}/jalur`}>{t.cpnsReview.toPath}</BackLink>
         <header className="space-y-2">
           <h1 className="text-2xl font-bold">{t.cpnsReview.title(total || 420)}</h1>
           <p className="text-sm leading-relaxed text-muted-foreground">{t.cpnsReview.intro}</p>

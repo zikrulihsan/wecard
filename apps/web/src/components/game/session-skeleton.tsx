@@ -16,11 +16,11 @@ export function SessionSkeleton({ theme }: { theme?: DeckTheme }) {
   return (
     <div
       className={cn(
-        "flex flex-col h-[calc(100dvh-var(--bottom-nav-h))] min-h-[26rem] overflow-hidden bg-gradient-to-br",
+        "flex flex-col h-dvh min-h-[26rem] overflow-hidden bg-gradient-to-br",
         deckThemeStyle(theme).play
       )}
     >
-      <header className="shrink-0 flex items-center gap-1 px-4 pt-3 pb-2">
+      <header className="shrink-0 flex items-center gap-1 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
         <Skeleton className="size-8 rounded-full shrink-0" />
         <div className="flex-1 px-2 space-y-1.5">
           <div className="flex items-center justify-between">

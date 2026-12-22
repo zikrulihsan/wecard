@@ -3,7 +3,8 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import { PencilLine } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { readCache, writeCache } from "@/lib/cache";
-import { deckThemeVars, resolveDeckTheme } from "@/lib/deck-theme";
+import { deckThemeStyle, deckThemeVars, resolveDeckTheme } from "@/lib/deck-theme";
+import { cn } from "@/lib/utils";
 import { BackLink } from "@/components/nav/back-link";
 import { CardLoader } from "@/components/ui/card-loader";
 import { LoadError } from "@/components/ui/load-error";
@@ -112,12 +113,16 @@ export default function PlayPage() {
   if (status === "ready" && current.deck?.isDraft) return <Navigate to={`/create/${current.deck.id}`} replace />;
   return (
     <div className="max-w-screen-sm mx-auto px-4 py-6">
-      <BackLink href="/home" />
+      <BackLink href={current.deck?.premium ? `/seri/${current.deck.premium.seriesSlug}` : "/home"}>
+        {current.deck?.premium ? t.play.backToSeries : t.nav.home}
+      </BackLink>
       {status === "loading" ? <CardLoader label={t.play.loading} /> :
         status === "error" ? <LoadError title={t.play.errorTitle} description={t.play.errorDescription} onRetry={() => { setState({ status: "loading", forId: deckId }); setRetry((value) => value + 1); }} /> :
         current.deck && <div style={deckThemeVars(current.deck.theme)}>
-          <header className="mb-6"><h1 className="text-3xl font-bold">{current.deck.name}</h1>{current.deck.description && <p className="text-muted-foreground mt-2">{current.deck.description}</p>}
-            {current.deck.isOwn && <Link to={`/create/${current.deck.id}`} className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"><PencilLine className="size-4" />{t.play.editDeck}</Link>}
+          <header className={cn("mb-6 space-y-2 rounded-3xl bg-gradient-to-br p-5 text-white shadow-xl", deckThemeStyle(current.deck.theme).card)}>
+            <h1 className="text-2xl font-bold leading-tight">{current.deck.name}</h1>
+            {current.deck.description && <p className="text-sm leading-relaxed text-white/90">{current.deck.description}</p>}
+            {current.deck.isOwn && <Link to={`/create/${current.deck.id}`} className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-sm font-medium text-white hover:bg-white/30"><PencilLine className="size-4" />{t.play.editDeck}</Link>}
           </header>
           {current.deck.premium && !current.deck.premium.owned && (
             <PremiumLockedBanner previewCount={current.deck.premium.previewCount} cardTotal={current.deck.premium.cardTotal} seriesSlug={current.deck.premium.seriesSlug} />

@@ -1,5 +1,5 @@
 import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { MotionProvider } from "@/components/motion-provider";
 import { BottomNav } from "@/components/nav/bottom-nav";
 import { CardLoader } from "@/components/ui/card-loader";
@@ -10,6 +10,9 @@ import { LanguageOverride, useDocumentLanguage, useT } from "@/lib/i18n";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { claimShareReferral } from "@/lib/share/api";
 import { takeReferral } from "@/lib/share/local";
+import { useSignedIn } from "@/lib/supabase/use-signed-in";
+import { claimGuestOrders } from "@/lib/guest-checkout";
+import { clearCaches } from "@/lib/cache";
 import LandingPage from "@/pages/landing";
 
 const loadHome = () => import("@/pages/home");
@@ -18,6 +21,7 @@ const loadPlay = () => import("@/pages/play");
 const loadSession = () => import("@/pages/session");
 const loadProfile = () => import("@/pages/profile");
 const loadStore = () => import("@/pages/store");
+const loadCredits = () => import("@/pages/credits");
 
 const LoginPage = lazy(() => import("@/pages/login"));
 const RegisterPage = lazy(() => import("@/pages/register"));
@@ -26,11 +30,12 @@ const CreatePage = lazy(loadCreate);
 const DeckReviewPage = lazy(() => import("@/pages/deck-review"));
 const PlayPage = lazy(loadPlay);
 const SessionPage = lazy(loadSession);
+const TryDeckPage = lazy(() => import("./pages/try-deck"));
 const ProfilePage = lazy(loadProfile);
 const StorePage = lazy(loadStore);
+const CreditsPage = lazy(loadCredits);
 const NotFound = lazy(() => import("@/pages/not-found"));
 const CallbackPage = lazy(() => import("@/pages/callback"));
-const TrySessionPage = lazy(() => import("@/pages/try-session"));
 const SharedPlayPage = lazy(() => import("@/pages/shared-play"));
 const SeriesPage = lazy(() => import("@/pages/series"));
 const PathPage = lazy(() => import("@/pages/path"));
@@ -111,15 +116,41 @@ function RequireAuth() {
  * Begitu masuk, catat sekali (metrik pemain → pembuat). Tidak memblokir apa
  * pun: gagal dicatat ya sudah.
  */
-function useClaimReferral() {
+function useClaimReferral(signedIn: boolean | null) {
   useEffect(() => {
+    // Tamu belum punya akun: token disimpan sampai ia masuk.
+    if (!signedIn) return;
     const token = takeReferral();
     if (token) claimShareReferral(token).catch((error) => console.error("[share] gagal mencatat referral", error));
-  }, []);
+  }, [signedIn]);
+}
+
+/**
+ * Pesanan yang dibayar sebagai tamu (00017) dipindahkan ke akun begitu
+ * pemilik emailnya masuk, di halaman mana pun. Kalau ada yang diambil,
+ * halaman dimuat ulang supaya deck yang baru terbuka langsung tampil.
+ */
+function GuestOrderClaimer() {
+  const signedIn = useSignedIn();
+  const { pathname } = useLocation();
+  const claimed = useRef(false);
+  useEffect(() => {
+    // Jangan di /callback: memuat ulang di sana memakai ulang kode masuk.
+    if (!signedIn || claimed.current || pathname === "/callback") return;
+    claimed.current = true;
+    claimGuestOrders().then((count) => {
+      if (count > 0) {
+        clearCaches();
+        window.location.reload();
+      }
+    });
+  }, [signedIn, pathname]);
+  return null;
 }
 
 function AppLayout() {
-  useClaimReferral();
+  const signedIn = useSignedIn();
+  useClaimReferral(signedIn);
   usePrefetchAppPages();
   return (
     <div className="flex min-h-screen flex-col">
@@ -156,6 +187,7 @@ export default function App() {
   useDocumentLanguage();
   return (
     <MotionProvider>
+      <GuestOrderClaimer />
       <ErrorBoundary resetKey={pathname} title={t.app.crashTitle} description={t.app.crashDescription}>
       <Suspense fallback={<div className="mx-auto max-w-screen-sm px-4 py-8"><CardLoader label={t.app.openingPage} /></div>}>
       <Routes>
@@ -165,8 +197,9 @@ export default function App() {
           <Route path="/register" element={<RegisterPage />} />
         </Route>
         <Route path="/callback" element={<CallbackPage />} />
-        <Route path="/coba" element={<TrySessionPage />} />
-        <Route path="/coba/:deckSlug" element={<TrySessionPage />} />
+        {/* Coba gratis = langsung masuk aplikasi sebagai tamu. */}
+        <Route path="/coba" element={<Navigate to="/home" replace />} />
+        <Route path="/coba/:deckSlug" element={<TryDeckPage />} />
         <Route path="/main/:token" element={<SharedPlayPage />} />
         <Route path="/seri/:slug" element={<IndonesianSeries><SeriesPage /></IndonesianSeries>} />
         <Route element={<IndonesianOnly />}>
@@ -180,16 +213,21 @@ export default function App() {
         <Route path="/refund" element={<LegalPage doc="refund" />} />
         {/* Landing tema. Tambah tema baru di sini dan di lib/themes/meta.ts. */}
         <Route path="/cpns" element={<LanguageOverride language="id"><ThemeLandingPage slug="cpns" /></LanguageOverride>} />
-        <Route element={<RequireAuth />}>
-          <Route element={<AppLayout />}>
-            <Route path="/home" element={<HomePage />} />
+        {/* Layar main memenuhi layar, tanpa bottom nav (seperti jalur level). */}
+        <Route path="/play/:deckId/session" element={<SessionPage />} />
+        <Route element={<AppLayout />}>
+          {/* Mode tamu: beranda, deck gratis, dan toko bisa dibuka tanpa
+              login. Login baru diminta saat membeli, bikin deck AI, atau
+              membuka halaman akun. */}
+          <Route path="/home" element={<HomePage />} />
+          <Route path="/store" element={<StorePage />} />
+          <Route path="/play/:deckId" element={<PlayPage />} />
+          <Route element={<RequireAuth />}>
             <Route path="/create" element={<CreatePage />} />
             <Route path="/create/:deckId" element={<DeckReviewPage />} />
-            <Route path="/store" element={<StorePage />} />
+            <Route path="/kredit" element={<CreditsPage />} />
             <Route path="/hadiah/:code" element={<RedeemPage />} />
             <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/play/:deckId" element={<PlayPage />} />
-            <Route path="/play/:deckId/session" element={<SessionPage />} />
           </Route>
         </Route>
         <Route path="*" element={<NotFound />} />

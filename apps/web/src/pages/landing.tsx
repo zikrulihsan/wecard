@@ -5,6 +5,7 @@ import { SiteFooter } from "@/components/legal/site-footer";
 import { Hero } from "@/components/landing/hero";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { Pricing } from "@/components/landing/pricing";
+import { DeckPacks } from "@/components/landing/deck-packs";
 import { SampleCards } from "@/components/landing/sample-cards";
 import { AI_GENERATION_LIMIT } from "@/lib/ai/quota";
 import { useT } from "@/lib/i18n";
@@ -13,8 +14,8 @@ import { useT } from "@/lib/i18n";
  * Halaman marketing.
  *
  * Urutannya mengikuti pertanyaan yang muncul di kepala pengunjung: ini apa
- * (Hero) → kartunya seperti apa? (SampleCards) → kalau deck bawaannya nggak
- * pas? (HowItWorks) → berapa harganya (Pricing) → tapi bagaimana kalau… (Faq)
+ * (Hero) → kartunya seperti apa? (SampleCards) → ada paket untuk tujuan
+ * tertentu? (DeckPacks) → kalau deck bawaannya nggak pas? (HowItWorks) → berapa harganya (Pricing) → tapi bagaimana kalau… (Faq)
  * → ya sudah, coba (CTA).
  *
  * Latar tiap bagian sengaja berganti (terang, gelap, hangat, putih, pink) dan
@@ -29,6 +30,7 @@ export default function LandingPage() {
     <main className="flex-1">
       <Hero />
       <SampleCards />
+      <DeckPacks />
       <HowItWorks />
       <Pricing />
       <Faq />
@@ -45,7 +47,7 @@ export default function LandingPage() {
           </p>
           <div className="flex flex-col justify-center gap-3 pt-2 sm:flex-row">
             <Link
-              to="/coba"
+              to="/home"
               className={buttonVariants({
                 size: "lg",
                 variant: "secondary",

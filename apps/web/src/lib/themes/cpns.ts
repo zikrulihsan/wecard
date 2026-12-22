@@ -27,7 +27,12 @@ export const CPNS_LANDING: ThemeLanding = {
     body: "TWK, TIU, dan TKP dalam bentuk kartu. Pilih jawabanmu, kartu langsung berbalik menunjukkan kunci dan pembahasannya. Cukup lima menit sambil antre, istirahat kerja, atau sebelum tidur.",
     primaryCta: "Coba soal gratis",
     secondaryCta: "Coba satu soal di sini",
-    footnote: "Tanpa daftar untuk mencoba. 4 soal di tiap materi terbuka gratis.",
+    footnote: "Tanpa daftar untuk mencoba. Level 1 di tiap topik terbuka gratis.",
+    cards: [
+      { kind: "TWK", deck: "Pancasila", theme: "sky", content: "Kapan PPKI mengesahkan Pancasila sebagai dasar negara?" },
+      { kind: "TIU", deck: "Deret angka", theme: "pink", content: "2, 5, 11, 23, 47, … angka berikutnya?" },
+      { kind: "TKP", deck: "Pelayanan publik", theme: "indigo", content: "Kerabat minta didahulukan dari antrean. Sikap Anda?" },
+    ],
   },
   demo: {
     eyebrow: "Coba sekarang",

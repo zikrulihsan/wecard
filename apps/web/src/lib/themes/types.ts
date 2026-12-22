@@ -21,6 +21,13 @@ export type ThemeLanding = {
     primaryCta: string;
     secondaryCta: string;
     footnote: string;
+    /** Tiga kartu bertumpuk di hero, bergerak seperti hero landing utama. */
+    cards: {
+      kind: string;
+      deck: string;
+      content: string;
+      theme: DeckTheme;
+    }[];
   };
   demo: {
     eyebrow: string;

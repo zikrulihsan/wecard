@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, m, useReducedMotion, type Variants } from "framer-motion";
 import { ChevronLeft, X } from "lucide-react";
 import { CardDisplay } from "@/components/cards/card-display";
 import { CardTimer } from "@/components/game/card-timer";
 import { GameProgressBar } from "@/components/game/progress-bar";
+import { DeckShuffle } from "@/components/game/deck-shuffle";
+import { ExitConfirm } from "@/components/game/exit-confirm";
 import { Button } from "@/components/ui/button";
 import { hasBackSide, skipsCover } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
@@ -60,16 +62,17 @@ export function LocalPlay({
 }) {
   const t = useT();
   const reduceMotion = useReducedMotion();
-  // Mode latihan: urutan soal dikocok tiap kali main, dibuka dengan animasi
-  // tumpukan kartu yang dikocok lalu dibagikan.
+  // Mode latihan: urutan soal dikocok tiap kali main. Semua mode dibuka
+  // dengan animasi tumpukan kartu yang dikocok lalu dibagikan.
   const [cards] = useState(() => (quiz ? shuffleCards(givenCards) : givenCards));
-  const [dealt, setDealt] = useState(!quiz);
+  const [dealt, setDealt] = useState(false);
   const [index, setIndex] = useState(0);
   useLockPageBounce();
   const [coverOpened, setRevealed] = useState(false);
   const [answerRevealed, setAnswerRevealed] = useState(false);
   const [results, setResults] = useState<Record<string, boolean>>({});
   const [direction, setDirection] = useState(1);
+  const [confirmingExit, setConfirmingExit] = useState(false);
   // Ketukan yang menyusul geseran (atau ketukan ganda) jangan sampai
   // melompati dua kartu sekaligus.
   const lastAdvanceRef = useRef(0);
@@ -94,15 +97,21 @@ export function LocalPlay({
     setAnswerRevealed(false);
     setIndex((value) => value - 1);
   };
+  // Belum ada yang dimainkan: langsung keluar tanpa bertanya.
   const exit = () => {
-    if (confirm(t.game.confirmExit)) onExit();
+    if (index === 0 && !coverOpened && Object.keys(results).length === 0) onExit();
+    else setConfirmingExit(true);
   };
   const answered = results[card.id] !== undefined;
-  // Mode latihan: begitu pembahasan tampil, ketuk di luar kartu atau geser
+  // Begitu kartu selesai dibaca (mode latihan: pembahasan tampil; mode lain:
+  // kartu terbuka dan tidak menunggu jawaban), ketuk di luar kartu atau geser
   // kartunya ke kiri untuk lanjut, tanpa harus mencari tombol di bawah.
   // Ketukan di dalam kartu sengaja tidak memindahkan apa-apa, supaya pemain
-  // bisa membaca dan menggulir pembahasan dengan tenang.
-  const canAdvance = quiz && dealt && revealed && answerRevealed;
+  // bisa membaca dan menggulir isinya dengan tenang. Di luar mode latihan,
+  // geser ke kanan kembali ke kartu sebelumnya.
+  const shuffled = dealt || Boolean(reduceMotion);
+  const canAdvance = shuffled && revealed && (quiz ? answerRevealed : !awaitingAnswer);
+  const canGoBack = !quiz && shuffled && revealed && index > 0;
   const advance = () => {
     const now = Date.now();
     if (now - lastAdvanceRef.current < 400) return;
@@ -121,7 +130,7 @@ export function LocalPlay({
       style={deckThemeVars(theme)}
       className={cn("flex h-dvh min-h-[26rem] flex-col overflow-hidden bg-gradient-to-br", style.play)}
     >
-      <header className="flex shrink-0 items-center gap-1 px-4 pt-3 pb-2">
+      <header className="relative z-20 flex shrink-0 items-center gap-1 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
         <Button variant="ghost" size="icon" onClick={exit} className="shrink-0 rounded-full" aria-label={t.common.exit}>
           <X className="size-5" />
         </Button>
@@ -150,7 +159,7 @@ export function LocalPlay({
             seconds={timer.seconds}
             // Mode latihan: waktu berhenti begitu soal dijawab atau dibuka
             // pembahasannya, dan tidak berjalan selama kartu dikocok.
-            running={quiz ? dealt && revealed && !answered && !answerRevealed : revealed}
+            running={quiz ? shuffled && revealed && !answered && !answerRevealed : shuffled && revealed}
             controls={!quiz}
             onExpire={
               timer.autoAdvance ? goNext
@@ -172,9 +181,9 @@ export function LocalPlay({
 
       <div className="relative min-h-0 flex-1 overflow-hidden">
         {!dealt && !reduceMotion ? (
-          <DeckShuffle count={cards.length} cardClass={style.card} onDone={() => setDealt(true)} />
+          <DeckShuffle label={quiz ? t.path.levelCards(cards.length) : t.game.deckCards(cards.length)} cardClass={style.card} onDone={() => setDealt(true)} />
         ) : (
-        <AnimatePresence initial={!quiz ? false : true} custom={direction}>
+        <AnimatePresence initial custom={direction}>
           <m.div
             key={card.id}
             custom={direction}
@@ -182,15 +191,20 @@ export function LocalPlay({
             initial="enter"
             animate="center"
             exit="exit"
-            drag={canAdvance ? "x" : false}
+            drag={canAdvance || canGoBack ? "x" : false}
             dragSnapToOrigin
-            dragElastic={{ left: 0.7, right: 0.15 }}
+            dragElastic={{ left: canAdvance ? 0.7 : 0.15, right: canGoBack ? 0.7 : 0.15 }}
             dragConstraints={{ left: 0, right: 0 }}
             dragDirectionLock
             // Kartu sedikit miring saat ditarik, seperti kartu sungguhan.
             whileDrag={{ scale: 0.98, rotate: -2 }}
             onDragEnd={(_, info) => {
-              if (info.offset.x < -70 || info.velocity.x < -450) advance();
+              if (canAdvance && (info.offset.x < -70 || info.velocity.x < -450)) advance();
+              else if (canGoBack && (info.offset.x > 70 || info.velocity.x > 450)) {
+                // Klik yang menyusul geseran ke kanan jangan langsung maju lagi.
+                lastAdvanceRef.current = Date.now();
+                goPrevious();
+              }
             }}
             onClick={(event) => {
               if (canAdvance && event.target === event.currentTarget) advance();
@@ -218,7 +232,7 @@ export function LocalPlay({
         onClick={(event) => {
           if (canAdvance && event.target === event.currentTarget) advance();
         }}
-        className={cn("shrink-0 px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]", !dealt && !reduceMotion && "invisible")}
+        className={cn("shrink-0 px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]", !shuffled && "invisible")}
       >
         {quiz && revealed ? (
           answered || answerRevealed ? (
@@ -256,13 +270,17 @@ export function LocalPlay({
                 {card.cardType === "opinion" ? t.game.showStance : t.game.showAnswer}
               </Button>
             ) : (
-              <Button onClick={goNext} size="lg" className="flex-1 rounded-full">
+              <Button onClick={advance} size="lg" className="flex-1 rounded-full">
                 {t.game.nextCard}
               </Button>
             )}
           </div>
         )}
+        {!quiz && canAdvance && index < 2 && (
+          <p className="mt-2 text-center text-xs text-muted-foreground">{t.game.tapSwipeHint}</p>
+        )}
       </div>
+      <ExitConfirm open={confirmingExit} onCancel={() => setConfirmingExit(false)} onConfirm={onExit} />
     </div>
   );
 }
@@ -274,123 +292,6 @@ function shuffleCards<T>(items: T[]): T[] {
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
-}
-
-const DECK_CARDS = 8;
-/** Tiap potongan: berapa kartu dari bawah yang ditarik, dan ke sisi mana. */
-const CUTS: { from: number; take: number; side: 1 | -1 }[] = [
-  { from: 0, take: 3, side: 1 },
-  { from: 1, take: 3, side: -1 },
-  { from: 0, take: 4, side: 1 },
-];
-const PULL_MS = 240;
-const LIFT_MS = 170;
-const BACK_MS = 190;
-
-/**
- * Pembuka mode latihan: kocokan potong seperti bandar kartu. Tumpukan
- * terlihat dari depan; segepok kartu dari bawah ditarik ke samping, naik ke
- * atas tumpukan, lalu dirapikan lagi, tiga kali bergantian kiri-kanan.
- * Setelah itu kartu teratas diangkat dan dibalik jadi soal pertama. Bisa
- * dilewati dengan mengetuk; dilewati otomatis kalau pemain memilih gerak
- * minimal.
- */
-function DeckShuffle({ count, cardClass, onDone }: { count: number; cardClass: string; onDone: () => void }) {
-  const t = useT();
-  const [order, setOrder] = useState(() => Array.from({ length: DECK_CARDS }, (_, i) => i));
-  const orderRef = useRef(order);
-  const [pulled, setPulled] = useState<{ ids: number[]; side: 1 | -1 } | null>(null);
-  const [dealing, setDealing] = useState(false);
-  const done = useRef(onDone);
-  useEffect(() => {
-    done.current = onDone;
-  }, [onDone]);
-
-  useEffect(() => {
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    let at = 250;
-    for (const cut of CUTS) {
-      timers.push(setTimeout(() => {
-        setPulled({ ids: orderRef.current.slice(cut.from, cut.from + cut.take), side: cut.side });
-      }, at));
-      at += PULL_MS;
-      // Gepok yang ditarik pindah ke atas tumpukan selagi masih di samping.
-      timers.push(setTimeout(() => {
-        const current = orderRef.current;
-        const ids = current.slice(cut.from, cut.from + cut.take);
-        orderRef.current = [...current.filter((id) => !ids.includes(id)), ...ids];
-        setOrder(orderRef.current);
-      }, at));
-      at += LIFT_MS;
-      timers.push(setTimeout(() => setPulled(null), at));
-      at += BACK_MS;
-    }
-    timers.push(setTimeout(() => setDealing(true), at + 120));
-    timers.push(setTimeout(() => done.current(), at + 120 + 420));
-    return () => timers.forEach(clearTimeout);
-  }, []);
-
-  return (
-    <button
-      type="button"
-      onClick={onDone}
-      aria-label={t.game.skipShuffle}
-      className="absolute inset-0 flex flex-col items-center justify-center gap-8 px-6"
-      style={{ perspective: 900 }}
-    >
-      <div className="relative aspect-[3/4] w-[min(52vw,12.5rem)]" aria-hidden>
-        {order.map((id, position) => {
-          const out = pulled?.ids.includes(id) ?? false;
-          const side = pulled?.side ?? 1;
-          const top = position === order.length - 1;
-          return (
-            <m.div
-              key={id}
-              className={cn(
-                "absolute inset-0 overflow-hidden rounded-2xl border-[3px] border-white bg-gradient-to-br shadow-md",
-                cardClass
-              )}
-              style={{ zIndex: position }}
-              initial={false}
-              animate={
-                dealing
-                  ? top
-                    ? { x: 0, y: -24, scale: 1.12, rotateY: 90, opacity: 0, rotate: 0 }
-                    : { x: 0, y: 30, opacity: 0, rotate: 0 }
-                  : {
-                      x: out ? `${side * 64}%` : "0%",
-                      y: -position * 2.5 - (out ? 12 : 0),
-                      rotate: out ? side * 7 : ((id % 3) - 1) * 1.2,
-                      scale: 1,
-                      rotateY: 0,
-                      opacity: 1,
-                    }
-              }
-              transition={
-                dealing
-                  ? { duration: 0.4, ease: "easeIn" }
-                  : { type: "spring", stiffness: 520, damping: 34, mass: 0.8 }
-              }
-            >
-              {/* Punggung kartu: bingkai dalam dan pola titik halus. */}
-              <span className="absolute inset-2 rounded-xl border border-white/50" />
-              <span
-                className="absolute inset-2 rounded-xl opacity-25"
-                style={{ backgroundImage: "radial-gradient(circle, white 1px, transparent 1.5px)", backgroundSize: "12px 12px" }}
-              />
-              <span className="absolute inset-0 flex items-center justify-center text-sm font-extrabold tracking-wide text-white/90">
-                FlipCard
-              </span>
-            </m.div>
-          );
-        })}
-      </div>
-      <m.span className="flex flex-col items-center gap-0.5" animate={{ opacity: dealing ? 0 : 1 }}>
-        <span className="text-lg font-bold text-neutral-800">{t.path.levelCards(count)}</span>
-        <span className="text-sm font-medium text-muted-foreground">{t.game.shuffling}…</span>
-      </m.span>
-    </button>
-  );
 }
 
 /** Progres mode latihan: satu titik per soal, hijau benar, merah salah. */

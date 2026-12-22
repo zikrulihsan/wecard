@@ -77,11 +77,9 @@ body {
 }
 
 /*
- * Tinggi bottom nav termasuk safe area, dipakai bersama oleh dua pihak:
- * padding bawah <main> di AppLayout, dan tinggi layar sesi permainan
- * (h-[calc(100dvh-var(--bottom-nav-h))]). Keduanya harus memakai angka yang
- * sama supaya layar sesi persis mengisi ruang di atas nav — tidak ter-scroll,
- * tidak pula tertutup nav di ponsel bernotch.
+ * Tinggi bottom nav termasuk safe area: padding bawah <main> di AppLayout dan
+ * posisi lembar yang menempel di atas nav. Layar main (sesi) tidak memakai
+ * nav sama sekali dan memenuhi layar (h-dvh).
  */
 :root {
   --bottom-nav-h: calc(5rem + env(safe-area-inset-bottom, 0px));

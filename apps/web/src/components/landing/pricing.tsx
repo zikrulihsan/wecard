@@ -104,7 +104,7 @@ export function Pricing() {
 
             <div className="mt-8 pt-2">
               {CREDITS_ON_SALE ? (
-                <PrimaryCta href="/store" className="h-11 w-full">
+                <PrimaryCta href="/kredit" className="h-11 w-full">
                   {p.buy}
                 </PrimaryCta>
               ) : (

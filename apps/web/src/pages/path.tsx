@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { m, useReducedMotion } from "framer-motion";
-import { ChevronLeft, Crown, Layers, Lock, Medal, Play, RotateCcw, Star, Timer, Trophy, X } from "lucide-react";
+import { Crown, Layers, Lock, Medal, Play, RotateCcw, Star, Timer, Trophy, X } from "lucide-react";
 import type { CardTimerSettings, GameCard } from "@flipcard/types";
 import { LocalPlay } from "@/components/game/local-play";
 import { scoreQuiz } from "@/components/game/quiz-score";
@@ -9,6 +9,7 @@ import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CardLoader } from "@/components/ui/card-loader";
 import { LoadError } from "@/components/ui/load-error";
+import { BackLink } from "@/components/nav/back-link";
 import { OPTION_LETTERS } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
 import { useT } from "@/lib/i18n";
@@ -394,11 +395,8 @@ export default function PathPage() {
       style={map ? deckThemeVars(map.theme) : undefined}
       className="relative min-h-dvh bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-4 py-8 pb-28"
     >
-      <LanguageSwitcher className="absolute top-4 right-4" />
       <div className="mx-auto max-w-screen-sm space-y-5">
-        <Link to={`/seri/${slug}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
-          <ChevronLeft className="size-4" />{map?.name ?? "FlipCard"}
-        </Link>
+        <BackLink href={`/seri/${slug}`} right={<LanguageSwitcher />}>{map?.name ?? "FlipCard"}</BackLink>
         {state.status === "loading" ? <CardLoader label={t.path.loading} /> :
           state.status === "error" || !map || !theme || !volume || !stars || !nextStep ? (
             <LoadError title={t.path.notFound} onRetry={() => { setState({ status: "loading" }); refresh(); }} />

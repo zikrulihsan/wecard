@@ -21,7 +21,7 @@ export function AiDeckCta() {
     </Link>
   );
   if (access && !access.canGenerate) return (
-    <Link to="/store" className="mb-6 flex min-h-[74px] items-center gap-3 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 transition-shadow hover:shadow-md">
+    <Link to="/kredit" className="mb-6 flex min-h-[74px] items-center gap-3 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 transition-shadow hover:shadow-md">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-neutral-500"><Sparkles className="size-4" /></span>
       <div className="min-w-0 flex-1"><p className="font-medium text-sm">{t.home.aiSpentTitle}</p><p className="text-sm text-muted-foreground">{t.home.aiSpentBody}</p></div>
       <ChevronRight className="size-4 shrink-0 text-neutral-400" />
