@@ -232,7 +232,7 @@ const CUTS: { from: number; take: number; side: 1 | -1 }[] = [
   { from: 1, take: 3, side: -1 },
   { from: 0, take: 4, side: 1 },
 ];
-const PULL_MS = 230;
+const PULL_MS = 240;
 const LIFT_MS = 170;
 const BACK_MS = 190;
 
