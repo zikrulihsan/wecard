@@ -408,6 +408,7 @@ export const id = {
       `Kartu ${current} dari ${total}`,
     timeUp: "Waktu habis",
     timeUpShort: "Habis!",
+    timerLeft: (seconds: number) => `Sisa waktu ${seconds} detik`,
     timerPaused: (seconds: number) =>
       `Timer dijeda, sisa ${seconds} detik. Ketuk untuk lanjut`,
     timerRunning: (seconds: number) =>

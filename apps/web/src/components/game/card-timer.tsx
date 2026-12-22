@@ -91,9 +91,11 @@ export function CardTimer({
         aria-label={
           expired
             ? t.game.timeUp
-            : paused
-              ? t.game.timerPaused(remainingSeconds)
-              : t.game.timerRunning(remainingSeconds)
+            : !controls
+              ? t.game.timerLeft(remainingSeconds)
+              : paused
+                ? t.game.timerPaused(remainingSeconds)
+                : t.game.timerRunning(remainingSeconds)
         }
         className={cn(
           "shrink-0 h-8 min-w-[4.5rem] px-2.5 rounded-full flex items-center justify-center gap-1 text-xs font-semibold tabular-nums transition-colors",

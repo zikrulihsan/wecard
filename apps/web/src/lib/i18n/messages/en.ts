@@ -378,6 +378,7 @@ export const en: Messages = {
       `Card ${current} of ${total}`,
     timeUp: "Time's up",
     timeUpShort: "Time!",
+    timerLeft: (seconds: number) => `${seconds} seconds left`,
     timerPaused: (seconds: number) =>
       `Timer paused, ${seconds} seconds left. Tap to resume`,
     timerRunning: (seconds: number) =>
