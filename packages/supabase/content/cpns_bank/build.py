@@ -23,6 +23,10 @@ Topik juga boleh punya:
     replaces  {id kartu lama: soal dict + "sort"} untuk menulis ulang kartu
               dari seed lain (mis. seed_cpns_kisi_2026.sql) di slot yang sama Contoh di format_baru.py juga
 ditulis ke apps/web/src/content/cpns-contoh-format.json untuk halaman contoh.
+
+Seri Bank Soal (satu dek per jenis soal, tanpa jalur level) dibangun terpisah
+oleh bank_build.py, yang memakai ulang soal di sini. Jalankan keduanya setelah
+mengubah soal TIU supaya seed_bank_soal_skd.sql ikut diperbarui.
 """
 
 from __future__ import annotations
@@ -261,6 +265,8 @@ def sql(text: str) -> str:
 
 
 def main() -> int:
+    import bank_decks  # jenis soal tiap kartu, untuk mode "Per jenis soal"
+
     lines: list[str] = []
     checks: list[str] = []
     errors: list[str] = []
@@ -290,6 +296,7 @@ def main() -> int:
                     errors.append(f"{where}: soal ganda")
                 seen.add(question)
                 details = card_details(item, where, errors)
+                details["deck"] = bank_decks.deck_for(name, slug, index - 1, item)
                 positions[details["correctIndex"]] += 1
                 if item.get("cek"):
                     checks.append(f"- **{name.upper()} · {slug} #{index}** — {question[:90]}…  \n  {item['cek']}")
@@ -301,7 +308,7 @@ def main() -> int:
                 )
                 review.append(review_row(name, slug, topic, card_id, item, details, 100 + index))
                 total += 1
-            for card_id, raw in topic.get("replaces", {}).items():
+            for offset, (card_id, raw) in enumerate(topic.get("replaces", {}).items()):
                 item = normalize(raw)
                 level, question = item["level"], item["q"]
                 where = f"{name}/{slug} {card_id}"
@@ -309,6 +316,7 @@ def main() -> int:
                     errors.append(f"{where}: soal ganda")
                 seen.add(question)
                 details = card_details(item, where, errors)
+                details["deck"] = bank_decks.deck_for(name, slug, len(items) + offset, item)
                 positions[details["correctIndex"]] += 1
                 if item.get("cek"):
                     checks.append(f"- **{name.upper()} · {slug} {card_id}** — {question[:90]}…  \n  {item['cek']}")
