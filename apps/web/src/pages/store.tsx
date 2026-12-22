@@ -4,6 +4,7 @@ import { Check, ChevronRight, Gift, Loader2, Play } from "lucide-react";
 import { ShareActions } from "@/components/share/share-actions";
 import { SupportContact } from "@/components/legal/site-footer";
 import { OrderNotice, useOrderStatus } from "@/components/store/order-notice";
+import { GuestCheckout } from "@/components/store/guest-checkout";
 import { Input } from "@/components/ui/input";
 import { startCheckout } from "@/lib/checkout";
 import { deckThemeStyle } from "@/lib/deck-theme";
@@ -93,8 +94,8 @@ function Catalog({ refresh }: { refresh: number }) {
 function PackageCard({ series }: { series: PremiumSeries }) {
   const t = useT();
   const s = t.store;
-  const navigate = useNavigate();
   const signedIn = useSignedIn();
+  const [guestForm, setGuestForm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -117,9 +118,9 @@ function PackageCard({ series }: { series: PremiumSeries }) {
   ].filter((value): value is string => Boolean(value));
 
   async function buySeries() {
-    // Tamu: masuk atau daftar dulu, lalu kembali ke Toko.
+    // Tamu: beli cukup dengan email (formnya muncul di bawah tombol).
     if (!signedIn) {
-      navigate(`/login?redirect=${encodeURIComponent("/store")}`);
+      setGuestForm(true);
       return;
     }
     setBusy(true);
@@ -181,6 +182,9 @@ function PackageCard({ series }: { series: PremiumSeries }) {
               </Button>
             </div>
             {error && <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
+            {guestForm && signedIn === false && (
+              <GuestCheckout product={{ product: "series", seriesId: series.id }} priceIdr={series.priceIdr} />
+            )}
           </>
         )}
 

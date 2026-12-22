@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { m } from "framer-motion";
 import { Check, Gift, Lock, Play } from "lucide-react";
 import { PathLink } from "@/components/premium/path-link";
+import { GuestCheckout } from "@/components/store/guest-checkout";
 import { LocalPlay } from "@/components/game/local-play";
 import { assignStances } from "@/lib/cards/stance";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
@@ -38,6 +39,8 @@ export default function SeriesPage() {
   const [preview, setPreview] = useState<{ volume: PremiumVolume; cards: GameCard[] } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Tamu yang menekan Beli: form email untuk produk itu (00017).
+  const [guestBuy, setGuestBuy] = useState<{ product: CheckoutProduct; priceIdr: number } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -75,9 +78,14 @@ export default function SeriesPage() {
     setPreview({ volume, cards: assignStances(toGameCards(rows)) });
   }
 
-  async function buy(product: CheckoutProduct) {
+  async function buy(product: CheckoutProduct, priceIdr: number) {
     if (!signedIn) {
-      navigate(`/login?redirect=${encodeURIComponent(`/seri/${slug}`)}`);
+      // Hadiah tetap butuh akun; beli untuk diri sendiri cukup dengan email.
+      if ("gift" in product && product.gift) {
+        navigate(`/login?redirect=${encodeURIComponent(`/seri/${slug}`)}`);
+        return;
+      }
+      setGuestBuy({ product, priceIdr });
       return;
     }
     const key = "categoryId" in product ? product.categoryId : "seriesId" in product ? product.seriesId : "";
@@ -145,11 +153,11 @@ export default function SeriesPage() {
                 <div className="space-y-3 rounded-2xl bg-white p-5 shadow-sm">
                   <p className="text-sm text-muted-foreground">{t.premium.seriesIncludes}</p>
                   <div className="flex gap-2">
-                    <Button size="lg" className="flex-1 rounded-full" disabled={busy !== null} onClick={() => buy({ product: "series", seriesId: series.id })}>
-                      {signedIn ? t.premium.buySeries(formatIdr(series.priceIdr)) : t.premium.signInToBuy}
+                    <Button size="lg" className="flex-1 rounded-full" disabled={busy !== null} onClick={() => buy({ product: "series", seriesId: series.id }, series.priceIdr)}>
+                      {t.premium.buySeries(formatIdr(series.priceIdr))}
                     </Button>
                     {signedIn && (
-                      <Button size="lg" variant="outline" className="rounded-full" disabled={busy !== null} aria-label={t.premium.gift} onClick={() => buy({ product: "series", seriesId: series.id, gift: true })}>
+                      <Button size="lg" variant="outline" className="rounded-full" disabled={busy !== null} aria-label={t.premium.gift} onClick={() => buy({ product: "series", seriesId: series.id, gift: true }, series.priceIdr)}>
                         <Gift className="size-4" />
                       </Button>
                     )}
@@ -158,6 +166,12 @@ export default function SeriesPage() {
               )}
 
               {error && <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
+
+              {guestBuy && signedIn === false && (
+                <div ref={(node) => node?.scrollIntoView({ behavior: "smooth", block: "center" })}>
+                  <GuestCheckout key={JSON.stringify(guestBuy.product)} product={guestBuy.product} priceIdr={guestBuy.priceIdr} />
+                </div>
+              )}
 
               <section className="space-y-3">
                 <h2 className="font-semibold">{t.premium.volumes}</h2>
@@ -196,11 +210,11 @@ export default function SeriesPage() {
                             {t.premium.tryFree(volume.previewCount)}
                           </Button>
                         )}
-                        <Button className="flex-1 rounded-full" disabled={busy !== null} onClick={() => buy({ product: "volume", categoryId: volume.id })}>
-                          {signedIn ? t.premium.buyVolume(formatIdr(volume.priceIdr)) : t.premium.signInToBuy}
+                        <Button className="flex-1 rounded-full" disabled={busy !== null} onClick={() => buy({ product: "volume", categoryId: volume.id }, volume.priceIdr)}>
+                          {t.premium.buyVolume(formatIdr(volume.priceIdr))}
                         </Button>
                         {signedIn && (
-                          <Button variant="ghost" size="icon" className="rounded-full" disabled={busy !== null} aria-label={t.premium.gift} onClick={() => buy({ product: "volume", categoryId: volume.id, gift: true })}>
+                          <Button variant="ghost" size="icon" className="rounded-full" disabled={busy !== null} aria-label={t.premium.gift} onClick={() => buy({ product: "volume", categoryId: volume.id, gift: true }, volume.priceIdr)}>
                             <Gift className="size-4" />
                           </Button>
                         )}

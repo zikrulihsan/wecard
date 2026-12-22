@@ -1,13 +1,30 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CheckCircle2, Clock, Loader2, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, Loader2, Mail, XCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { invalidateAiAccess } from "@/lib/ai/access-client";
+import { linkSentFor, markLinkSent, readGuestEmail, sendSignInLink } from "@/lib/guest-checkout";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 type OrderState = "checking" | "pending" | "paid" | "failed";
-export type OrderInfo = { state: OrderState; credits?: number; productType?: string; gift?: boolean };
+export type OrderInfo = { state: OrderState; orderId?: string; credits?: number; productType?: string; gift?: boolean; guest?: boolean };
+
+type OrderRow = { status?: string; credits?: number; product_type?: string; is_gift?: boolean; guest?: boolean };
+
+/**
+ * Baca status pesanan. `order_status` (00017) juga bisa dipakai tamu; kalau
+ * migration itu belum jalan, baca tabelnya langsung (hanya untuk pemiliknya).
+ */
+async function readOrder(orderId: string): Promise<OrderRow | null> {
+  const supabase = createClient();
+  const viaRpc = await supabase.rpc("order_status", { p_order: orderId });
+  if (!viaRpc.error) return (viaRpc.data as OrderRow | null) ?? null;
+  // `*`: kolom produk (00011) boleh belum ada.
+  const { data } = await supabase.from("credit_orders").select("*").eq("id", orderId).maybeSingle();
+  return data ?? null;
+}
 
 /**
  * Status pesanan setelah kembali dari Midtrans (`?order=<id>`): tanyakan
@@ -25,12 +42,10 @@ export function useOrderStatus(orderId: string | null) {
     let attempts = 0;
     let timer: ReturnType<typeof setTimeout>;
     const check = async () => {
-      // `*`: kolom produk (00011) boleh belum ada.
-      const { data } = await createClient().from("credit_orders")
-        .select("*").eq("id", orderId).maybeSingle();
+      const data = await readOrder(orderId);
       if (!active) return;
       if (data?.status === "paid") {
-        setOrder({ state: "paid", credits: data.credits, productType: data.product_type ?? "credits", gift: data.is_gift === true });
+        setOrder({ state: "paid", orderId, credits: data.credits, productType: data.product_type ?? "credits", gift: data.is_gift === true, guest: data.guest === true });
         invalidateAiAccess();
         setRefresh((value) => value + 1);
         return;
@@ -51,9 +66,10 @@ export function useOrderStatus(orderId: string | null) {
 }
 
 /** Pita status pesanan. `creditsLink`: tautan ke halaman Kredit untuk pesanan kredit. */
-export function OrderNotice({ state, credits, productType, gift, creditsLink }: OrderInfo & { creditsLink?: boolean }) {
+export function OrderNotice({ state, orderId, credits, productType, gift, guest, creditsLink }: OrderInfo & { creditsLink?: boolean }) {
   const { t } = useI18n();
   const s = t.store;
+  if (state === "paid" && guest && orderId) return <GuestPaidNotice orderId={orderId} />;
   const isCredits = !productType || productType === "credits";
   const paidText = !isCredits
     ? gift ? t.premium.orderPaidGift : t.premium.orderPaidPremium
@@ -72,6 +88,53 @@ export function OrderNotice({ state, credits, productType, gift, creditsLink }: 
       {creditsLink && state === "paid" && isCredits && (
         <Link to="/kredit" className="underline">{s.seeCredits}</Link>
       )}
+    </div>
+  );
+}
+
+/**
+ * Pesanan tamu lunas: link masuk dikirim otomatis sekali ke email pembeli
+ * (yang diisi di perangkat ini), dan bisa dikirim ulang. Begitu masuk,
+ * `claim_guest_orders` membuka paketnya.
+ */
+function GuestPaidNotice({ orderId }: { orderId: string }) {
+  const s = useI18n().t.store;
+  const [email] = useState(readGuestEmail);
+  const [sending, setSending] = useState<"idle" | "sending" | "sent" | "failed">("idle");
+
+  async function send() {
+    if (!email) return;
+    setSending("sending");
+    const ok = await sendSignInLink(email);
+    if (ok) markLinkSent(orderId);
+    setSending(ok ? "sent" : "failed");
+  }
+
+  useEffect(() => {
+    if (!email || linkSentFor(orderId)) return;
+    let active = true;
+    markLinkSent(orderId);
+    sendSignInLink(email).then((ok) => { if (active && !ok) setSending("failed"); });
+    return () => { active = false; };
+  }, [email, orderId]);
+
+  return (
+    <div role="status" className="space-y-3 rounded-xl bg-emerald-50 px-4 py-4 text-sm text-emerald-900">
+      <p className="flex items-center gap-2 font-semibold"><CheckCircle2 className="size-4 shrink-0" />{s.guestPaidTitle}</p>
+      <p className="flex gap-2 leading-relaxed">
+        <Mail className="mt-0.5 size-4 shrink-0" />
+        <span>{email ? s.guestPaidBody(email) : s.guestPaidNoEmail}</span>
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        {email && (
+          <Button type="button" variant="outline" size="sm" className="rounded-full bg-white" disabled={sending === "sending"} onClick={send}>
+            {sending === "sending" ? <Loader2 className="size-4 animate-spin" /> : null}{s.guestResend}
+          </Button>
+        )}
+        <Link to="/login?redirect=%2Fstore" className="font-medium underline">{s.guestSignIn}</Link>
+      </div>
+      {sending === "sent" && <p className="text-xs">{s.guestResent}</p>}
+      {sending === "failed" && <p className="text-xs text-destructive">{s.guestResendFailed}</p>}
     </div>
   );
 }

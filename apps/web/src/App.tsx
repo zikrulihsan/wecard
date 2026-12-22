@@ -1,5 +1,5 @@
 import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { MotionProvider } from "@/components/motion-provider";
 import { BottomNav } from "@/components/nav/bottom-nav";
 import { CardLoader } from "@/components/ui/card-loader";
@@ -11,6 +11,8 @@ import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { claimShareReferral } from "@/lib/share/api";
 import { takeReferral } from "@/lib/share/local";
 import { useSignedIn } from "@/lib/supabase/use-signed-in";
+import { claimGuestOrders } from "@/lib/guest-checkout";
+import { clearCaches } from "@/lib/cache";
 import LandingPage from "@/pages/landing";
 
 const loadHome = () => import("@/pages/home");
@@ -122,6 +124,29 @@ function useClaimReferral(signedIn: boolean | null) {
   }, [signedIn]);
 }
 
+/**
+ * Pesanan yang dibayar sebagai tamu (00017) dipindahkan ke akun begitu
+ * pemilik emailnya masuk, di halaman mana pun. Kalau ada yang diambil,
+ * halaman dimuat ulang supaya deck yang baru terbuka langsung tampil.
+ */
+function GuestOrderClaimer() {
+  const signedIn = useSignedIn();
+  const { pathname } = useLocation();
+  const claimed = useRef(false);
+  useEffect(() => {
+    // Jangan di /callback: memuat ulang di sana memakai ulang kode masuk.
+    if (!signedIn || claimed.current || pathname === "/callback") return;
+    claimed.current = true;
+    claimGuestOrders().then((count) => {
+      if (count > 0) {
+        clearCaches();
+        window.location.reload();
+      }
+    });
+  }, [signedIn, pathname]);
+  return null;
+}
+
 function AppLayout() {
   const signedIn = useSignedIn();
   useClaimReferral(signedIn);
@@ -161,6 +186,7 @@ export default function App() {
   useDocumentLanguage();
   return (
     <MotionProvider>
+      <GuestOrderClaimer />
       <ErrorBoundary resetKey={pathname} title={t.app.crashTitle} description={t.app.crashDescription}>
       <Suspense fallback={<div className="mx-auto max-w-screen-sm px-4 py-8"><CardLoader label={t.app.openingPage} /></div>}>
       <Routes>

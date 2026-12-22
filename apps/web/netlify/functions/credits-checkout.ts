@@ -21,15 +21,24 @@ export default async function handler(request: Request): Promise<Response> {
     return Response.json({ error: "Metode tidak diizinkan", code: "method_not_allowed" }, { status: 405 });
   }
   const auth = await authenticatedClient(request);
-  if (!auth) return Response.json({ error: "Belum login", code: "unauthenticated" }, { status: 401 });
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+
+  // Tamu (00017): volume atau seri untuk diri sendiri, cukup dengan email.
+  // Aksesnya diberikan saat pemilik email itu masuk (`claim_guest_orders`).
+  const guestEmail = auth ? null : normalizeEmail(body?.email);
+  if (!auth) {
+    if (!guestEmail) return Response.json({ error: "Belum login", code: "unauthenticated" }, { status: 401 });
+    if (body?.product === "credits" || body?.packId || body?.gift === true) {
+      return Response.json({ error: "Masuk dulu untuk membeli ini.", code: "unauthenticated" }, { status: 401 });
+    }
+  }
 
   const admin = serviceClient();
   if (!process.env.MIDTRANS_SERVER_KEY || !admin) {
     return Response.json({ error: "Pembelian kredit belum dibuka.", code: "payments_unavailable" }, { status: 503 });
   }
 
-  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-  const product = await resolveProduct(admin, auth.user.id, body);
+  const product = await resolveProduct(admin, auth?.user.id ?? null, body);
   if ("error" in product) {
     return Response.json({ error: product.message, code: product.error }, { status: product.status });
   }
@@ -38,11 +47,13 @@ export default async function handler(request: Request): Promise<Response> {
     .from("credit_orders")
     // Kolom produk baru ada sejak 00011; pesanan kredit tidak membutuhkannya
     // (bawaannya 'credits'), jadi pembelian kredit tetap jalan sebelum itu.
-    .insert({ user_id: auth.user.id, ...withoutCreditDefaults(product.order) })
+    .insert(auth
+      ? { user_id: auth.user.id, ...withoutCreditDefaults(product.order) }
+      : { user_id: null, buyer_email: guestEmail, ...product.order })
     .select("id")
     .single();
   if (orderError || !order) {
-    reportError("checkout.pesanan-gagal", { userId: auth.user.id, ...(orderError ? supabaseError(orderError) : {}) });
+    reportError("checkout.pesanan-gagal", { userId: auth?.user.id ?? "tamu", ...(orderError ? supabaseError(orderError) : {}) });
     return Response.json({ error: "Pesanan belum bisa dibuat. Coba lagi.", code: "save_failed" }, { status: 500 });
   }
 
@@ -53,7 +64,7 @@ export default async function handler(request: Request): Promise<Response> {
       amountIdr: product.order.amount_idr,
       itemId: product.order.pack_id,
       itemName: product.itemName,
-      email: auth.user.email,
+      email: auth ? auth.user.email : guestEmail ?? undefined,
       // Kredit AI kembali ke halaman Kredit; paket deck kembali ke Toko.
       finishUrl: `${origin}/${body?.product === "credits" ? "kredit" : "store"}?order=${order.id}`,
     });
@@ -61,7 +72,7 @@ export default async function handler(request: Request): Promise<Response> {
   } catch (error) {
     await admin.from("credit_orders").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", order.id);
     reportError("checkout.midtrans-gagal", {
-      userId: auth.user.id,
+      userId: auth?.user.id ?? "tamu",
       orderId: order.id,
       cause: error instanceof Error ? error.message : String(error),
     });
@@ -85,7 +96,7 @@ type Resolved =
 
 async function resolveProduct(
   admin: SupabaseClient,
-  userId: string,
+  userId: string | null,
   body: Record<string, unknown> | null,
 ): Promise<Resolved> {
   const invalid = { error: "invalid_input", message: "Produk tidak dikenal.", status: 400 };
@@ -109,7 +120,7 @@ async function resolveProduct(
       .eq("id", body.categoryId)
       .maybeSingle();
     if (!deck || deck.is_free || !deck.is_active || deck.created_by || !deck.price_idr) return invalid;
-    if (!gift && (await ownsVolume(admin, userId, deck.id))) {
+    if (!gift && userId && (await ownsVolume(admin, userId, deck.id))) {
       return { error: "already_owned", message: "Kamu sudah punya deck ini.", status: 409 };
     }
     return {
@@ -125,7 +136,7 @@ async function resolveProduct(
       .eq("id", body.seriesId)
       .maybeSingle();
     if (!series || !series.is_active) return invalid;
-    if (!gift) {
+    if (!gift && userId) {
       const { data: owned } = await admin.from("series_purchases").select("series_id")
         .eq("user_id", userId).eq("series_id", series.id).maybeSingle();
       if (owned) return { error: "already_owned", message: "Kamu sudah punya seri ini.", status: 409 };
@@ -155,4 +166,12 @@ function withoutCreditDefaults(order: ProductOrder) {
   const rest: Partial<ProductOrder> = { ...order };
   delete rest.product_type;
   return rest;
+}
+
+/** Email tamu: dipangkas, huruf kecil, dan bentuknya masuk akal. */
+function normalizeEmail(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const email = value.trim().toLowerCase();
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return null;
+  return email;
 }
