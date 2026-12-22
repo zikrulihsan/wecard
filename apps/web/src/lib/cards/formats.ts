@@ -3,6 +3,11 @@ import {
   CARD_TYPES,
   type AnswerCardType,
   type CardDetails,
+  type CardFigure,
+  type FigureFill,
+  type FigurePanel,
+  type FigureShape,
+  type FigureShapeKind,
   type CardDifficulty,
   type CardLevel,
   type CardTable,
@@ -104,15 +109,73 @@ function tableOf(value: unknown): CardTable | undefined {
 }
 
 /** Bacaan, tabel, dan pernyataan bernomor di atas soal pilihan ganda, plus baris pola. */
-function stimulus(source: Record<string, unknown>): Pick<CardDetails, "passage" | "table" | "statements" | "pattern"> {
+const FIGURE_SHAPES: readonly FigureShapeKind[] = [
+  "circle", "square", "triangle", "diamond", "star", "arrow", "polygon", "half", "line", "cross", "frame",
+];
+const FIGURE_FILLS: readonly FigureFill[] = ["solid", "empty", "striped"];
+
+function num(value: unknown, min: number, max: number): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : undefined;
+}
+
+/** Satu bentuk gambar figural; bentuk yang tidak dikenal dibuang. */
+function shapeOf(value: unknown): FigureShape | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  if (!FIGURE_SHAPES.includes(raw.shape as FigureShapeKind)) return null;
+  const shape: FigureShape = { shape: raw.shape as FigureShapeKind };
+  const x = num(raw.x, 0, 100);
+  const y = num(raw.y, 0, 100);
+  const size = num(raw.size, 4, 96);
+  const rotate = num(raw.rotate, -720, 720);
+  const sides = num(raw.sides, 3, 8);
+  if (x !== undefined) shape.x = x;
+  if (y !== undefined) shape.y = y;
+  if (size !== undefined) shape.size = size;
+  if (rotate !== undefined) shape.rotate = rotate;
+  if (sides !== undefined) shape.sides = Math.round(sides);
+  if (FIGURE_FILLS.includes(raw.fill as FigureFill)) shape.fill = raw.fill as FigureFill;
+  return shape;
+}
+
+function panelOf(value: unknown): FigureShape[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const shapes = value.slice(0, 12).map(shapeOf).filter((shape): shape is FigureShape => !!shape);
+  return shapes.length > 0 ? shapes : undefined;
+}
+
+function figureOf(value: unknown): CardFigure | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const raw = value as Record<string, unknown>;
+  const kind = raw.kind;
+  if (kind !== "series" && kind !== "analogy" && kind !== "matrix") return undefined;
+  if (!Array.isArray(raw.panels)) return undefined;
+  const panels: FigurePanel[] = raw.panels.slice(0, 9).map((panel) => (panel === null ? null : panelOf(panel) ?? null));
+  const expected = kind === "matrix" ? 9 : kind === "analogy" ? 4 : undefined;
+  if (expected !== undefined && panels.length !== expected) return undefined;
+  if (panels.length < 3) return undefined;
+  return { kind, panels };
+}
+
+function stimulus(
+  source: Record<string, unknown>,
+  optionCount: number
+): Pick<CardDetails, "passage" | "table" | "statements" | "pattern" | "figure" | "optionFigures"> {
   const passage = text(source.passage);
   const pattern = text(source.pattern);
   const table = tableOf(source.table);
-  const statements = textList(source.statements)?.slice(0, 4);
+  const statements = textList(source.statements)?.slice(0, 5);
+  const figure = figureOf(source.figure);
+  const optionFigures = Array.isArray(source.optionFigures)
+    ? source.optionFigures.map(panelOf)
+    : undefined;
+  const figuresOk = !!optionFigures && optionFigures.length === optionCount && optionFigures.every(Boolean);
   return {
     ...(passage ? { passage } : {}),
     ...(table ? { table } : {}),
     ...(statements ? { statements } : {}),
+    ...(figure ? { figure } : {}),
+    ...(figuresOk ? { optionFigures: optionFigures as FigureShape[][] } : {}),
     ...(pattern ? { pattern } : {}),
   };
 }
@@ -179,7 +242,7 @@ export function parseCardDetails(
       const scores = scoreList(source.scores, options.length);
       // Soal berpoin (TKP): jawaban "benar" adalah pilihan berpoin tertinggi.
       return withExplanation({
-        ...stimulus(source),
+        ...stimulus(source, options.length),
         ...(scores
           ? { options, correctIndex: scores.indexOf(Math.max(...scores)), scores }
           : { options, correctIndex }),

@@ -68,6 +68,46 @@ export interface CardTable {
   rows: string[][];
 }
 
+/**
+ * Gambar soal figural (TIU), digambar sebagai SVG di aplikasi dari deskripsi
+ * bentuk, bukan file gambar. Satu panel = kotak 100 × 100; koordinat 0–100.
+ */
+export type FigureShapeKind =
+  | "circle"
+  | "square"
+  | "triangle"
+  | "diamond"
+  | "star"
+  | "arrow"
+  | "polygon"
+  | "half"
+  | "line"
+  | "cross"
+  | "frame";
+export type FigureFill = "solid" | "empty" | "striped";
+
+export interface FigureShape {
+  shape: FigureShapeKind;
+  /** Titik tengah, 0–100. Bawaan 50. */
+  x?: number;
+  y?: number;
+  /** Lebar bentuk, 4–96. Bawaan 56. */
+  size?: number;
+  fill?: FigureFill;
+  /** Putaran searah jarum jam dalam derajat. Bawaan 0 (menghadap atas). */
+  rotate?: number;
+  /** Jumlah sisi untuk "polygon" (3–8). */
+  sides?: number;
+}
+/** Satu kotak gambar; null = kotak bertanda tanya yang dicari. */
+export type FigurePanel = FigureShape[] | null;
+
+export interface CardFigure {
+  /** serial = deret gambar, analogy = A : B = C : ?, matrix = 3 × 3. */
+  kind: "series" | "analogy" | "matrix";
+  panels: FigurePanel[];
+}
+
 export interface CardDetails {
   /**
    * Stimulus soal pilihan ganda gaya SKD, tampil di atas pertanyaan:
@@ -76,6 +116,9 @@ export interface CardDetails {
   passage?: string;
   table?: CardTable;
   statements?: string[];
+  /** Gambar soal figural dan gambar tiap pilihan (sejajar dengan options). */
+  figure?: CardFigure;
+  optionFigures?: FigureShape[][];
   /** Satu baris "pola" di balik kartu, menamai jenis soal dan cara cepatnya. */
   pattern?: string;
   answer?: string;

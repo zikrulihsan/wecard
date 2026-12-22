@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { m } from "framer-motion";
 import { Eye, EyeOff, Volume2, Square } from "lucide-react";
-import type { CardDetails, GameCard } from "@flipcard/types";
+import type { CardDetails, FigureShape, GameCard } from "@flipcard/types";
+import { FigureStimulus, FigureSvg, FigureThumb } from "@/components/cards/figure-view";
 import {
   CARD_FORMAT_EMOJI,
   OPTION_LETTERS,
@@ -389,14 +390,15 @@ function QuestionBody({
       const best = scores ? Math.max(...scores) : null;
       const isBest = (index: number) =>
         scores && best !== null ? scores[index] === best : index === details.correctIndex;
-      const hasStimulus = !!(details.passage || details.table || details.statements);
+      const hasStimulus = !!(details.passage || details.table || details.statements || details.figure);
+      const optionFigures = details.optionFigures;
       return (
         <div className={cn("space-y-4", !hasStimulus && "my-auto")}>
           <Stimulus details={details} />
           {hasStimulus ? (
             <p className="text-base font-semibold leading-relaxed text-neutral-900">{card.content}</p>
           ) : prompt}
-          <div className="space-y-2">
+          <div className={optionFigures ? "grid grid-cols-5 gap-1.5" : "space-y-2"}>
             {(details.options ?? []).map((option, index) => {
               const state =
                 feedback === null ? "idle"
@@ -418,15 +420,31 @@ function QuestionBody({
                       : { x: 0, scale: 1 }
                   }
                   transition={{ duration: 0.4 }}
+                  aria-label={optionFigures ? `${OPTION_LETTERS[index]}. ${option}` : undefined}
                   className={cn(
-                    "w-full flex items-start gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors",
+                    optionFigures
+                      ? "flex flex-col items-center gap-1 rounded-xl border p-1 text-xs transition-colors"
+                      : "w-full flex items-start gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors",
                     state === "idle" && "border-neutral-200 text-neutral-800 hover:border-primary/50 hover:bg-primary/5",
                     state === "right" && "border-emerald-500 bg-emerald-50 text-emerald-900",
                     state === "wrong" && "border-rose-500 bg-rose-50 text-rose-900",
                     state === "close" && "border-amber-400 bg-amber-50 text-amber-900",
-                    state === "muted" && "border-neutral-100 text-neutral-400"
+                    state === "muted" && "border-neutral-100 text-neutral-400 opacity-50"
                   )}
                 >
+                  {optionFigures ? (
+                    <>
+                      <span className="font-semibold">
+                        {OPTION_LETTERS[index]}
+                        {state === "right" && " ✓"}
+                        {state === "wrong" && " ✕"}
+                      </span>
+                      <span className="block aspect-square w-full overflow-hidden rounded-md bg-white">
+                        <FigureSvg shapes={optionFigures[index]} />
+                      </span>
+                    </>
+                  ) : (
+                  <>
                   <span className={cn("font-semibold", state === "idle" ? "text-neutral-500" : "")}>
                     {OPTION_LETTERS[index]}.
                   </span>
@@ -434,6 +452,8 @@ function QuestionBody({
                   {state === "right" && <span aria-hidden>✓</span>}
                   {state === "wrong" && <span aria-hidden>✕</span>}
                   {state === "close" && scores && <span aria-hidden className="text-xs font-semibold">{scores[index]}</span>}
+                  </>
+                  )}
                 </m.button>
               );
             })}
@@ -496,10 +516,11 @@ function QuestionBody({
  * (kecukupan data). Tabel bisa digeser ke samping kalau kolomnya banyak.
  */
 function Stimulus({ details }: { details: CardDetails }) {
-  const { passage, table, statements } = details;
-  if (!passage && !table && !statements) return null;
+  const { passage, table, statements, figure } = details;
+  if (!passage && !table && !statements && !figure) return null;
   return (
     <div className="space-y-3">
+      {figure && <FigureStimulus figure={figure} />}
       {passage && (
         <p className="whitespace-pre-line rounded-xl bg-amber-50 px-3 py-2.5 text-sm leading-relaxed text-neutral-800">
           {passage}
@@ -777,6 +798,7 @@ function AnswerBody({
             picked={picked}
             explanation={explanation}
             pattern={details.pattern}
+            optionFigures={details.optionFigures}
           />
         );
       }
@@ -794,6 +816,9 @@ function AnswerBody({
       return (
         <div className="min-h-full flex flex-col justify-center gap-4">
           <p className="text-center text-sm text-neutral-500">{card.content}</p>
+          {details.optionFigures?.[correct] && (
+            <FigureThumb shapes={details.optionFigures[correct]} className="mx-auto w-24" />
+          )}
           {big(`${OPTION_LETTERS[correct]}. ${options[correct] ?? ""}`)}
           {picked !== null && (
             <Verdict
@@ -981,6 +1006,7 @@ function QuizAnswer({
   picked,
   explanation,
   pattern,
+  optionFigures,
 }: {
   card: GameCard;
   options: string[];
@@ -989,6 +1015,7 @@ function QuizAnswer({
   picked: number | null;
   explanation: ReactNode;
   pattern?: string;
+  optionFigures?: FigureShape[][];
 }) {
   const t = useT();
   const best = scores ? Math.max(...scores) : null;
@@ -1028,9 +1055,12 @@ function QuizAnswer({
         <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
           {scores ? t.card.quizBestAnswer : t.card.quizRightAnswer}
         </p>
-        <p className="text-base font-semibold text-neutral-900">
-          {OPTION_LETTERS[bestIndex]}. {options[bestIndex] ?? ""}
-        </p>
+        <div className="flex items-center gap-3">
+          {optionFigures?.[bestIndex] && <FigureThumb shapes={optionFigures[bestIndex]} className="w-14" />}
+          <p className="text-base font-semibold text-neutral-900">
+            {OPTION_LETTERS[bestIndex]}. {options[bestIndex] ?? ""}
+          </p>
+        </div>
       </div>
       {scores && (
         <ul className="grid grid-cols-5 gap-1 text-center text-[11px]">
