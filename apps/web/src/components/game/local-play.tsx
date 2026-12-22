@@ -184,6 +184,9 @@ export function LocalPlay({
             dragSnapToOrigin
             dragElastic={{ left: 0.7, right: 0.15 }}
             dragConstraints={{ left: 0, right: 0 }}
+            dragDirectionLock
+            // Kartu sedikit miring saat ditarik, seperti kartu sungguhan.
+            whileDrag={{ scale: 0.98, rotate: -2 }}
             onDragEnd={(_, info) => {
               if (info.offset.x < -70 || info.velocity.x < -450) advance();
             }}
