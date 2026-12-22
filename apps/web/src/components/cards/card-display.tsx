@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { m } from "framer-motion";
 import { Eye, EyeOff, Volume2, Square } from "lucide-react";
-import type { CardDetails, FigureShape, GameCard } from "@flipcard/types";
+import type { CardDetails, CardFigure, FigureShape, GameCard } from "@flipcard/types";
 import { FigureStimulus, FigureSvg, FigureThumb } from "@/components/cards/figure-view";
 import {
   CARD_FORMAT_EMOJI,
@@ -799,6 +799,7 @@ function AnswerBody({
             explanation={explanation}
             pattern={details.pattern}
             optionFigures={details.optionFigures}
+            figure={details.figure}
           />
         );
       }
@@ -1007,6 +1008,7 @@ function QuizAnswer({
   explanation,
   pattern,
   optionFigures,
+  figure,
 }: {
   card: GameCard;
   options: string[];
@@ -1016,6 +1018,7 @@ function QuizAnswer({
   explanation: ReactNode;
   pattern?: string;
   optionFigures?: FigureShape[][];
+  figure?: CardFigure;
 }) {
   const t = useT();
   const best = scores ? Math.max(...scores) : null;
@@ -1050,6 +1053,12 @@ function QuizAnswer({
           <p className="text-sm font-medium opacity-90">{t.card.quizYouPicked(`${OPTION_LETTERS[picked]}. ${options[picked] ?? ""}`)}</p>
         )}
       </m.div>
+      {/* Soal bergambar: gambar soalnya ikut tampil supaya pembahasan mudah diikuti. */}
+      {figure && (
+        <div className="mx-auto w-full max-w-[16rem]">
+          <FigureStimulus figure={figure} />
+        </div>
+      )}
       <p className="text-center text-xs text-neutral-500 line-clamp-3">{card.content}</p>
       <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
