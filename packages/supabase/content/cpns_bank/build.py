@@ -12,6 +12,17 @@ Soal TKP (berpoin):  (level, soal, [5 pilihan], [5 poin 1–5], pembahasan[, "ce
 
 level = level jalur (1 mudah, 2 sedang, 3 sulit). Elemen ke-6 opsional,
 catatan fakta yang perlu dicek; dikumpulkan ke PERLU_DICEK.md.
+
+Soal format baru (stimulus gaya SKD) boleh ditulis sebagai dict, lihat
+format_baru.py: level, q, options, key, explanation, dan opsional pattern,
+passage, table, statements, keep_order, cek, dan sumber (rujukan fakta yang
+sudah dicek; tidak masuk PERLU_DICEK.md).
+
+Topik juga boleh punya:
+    rename    {"name", "description"} untuk memperbarui section-nya
+    replaces  {id kartu lama: soal dict + "sort"} untuk menulis ulang kartu
+              dari seed lain (mis. seed_cpns_kisi_2026.sql) di slot yang sama Contoh di format_baru.py juga
+ditulis ke apps/web/src/content/cpns-contoh-format.json untuk halaman contoh.
 """
 
 from __future__ import annotations
@@ -25,7 +36,13 @@ import sys
 from collections import Counter
 
 HERE = pathlib.Path(__file__).resolve().parent
+# Data materi boleh memakai konstanta dari format_baru.py (pilihan baku, tabel).
+sys.path.insert(0, str(HERE))
 OUT = HERE.parent.parent / "seed_cpns_bank_soal.sql"
+SAMPLES_OUT = HERE.parents[3] / "apps" / "web" / "src" / "content" / "cpns-contoh-format.json"
+# Semua soal bank, untuk halaman pratinjau yang tidak membaca database.
+REVIEW_OUT = HERE.parents[3] / "apps" / "web" / "src" / "content" / "cpns-pratinjau.json"
+STIMULUS = ("pattern", "passage", "table", "statements")
 CHECK = HERE / "PERLU_DICEK.md"
 MATERI = ["twk", "tiu", "tkp"]
 DIFFICULTY = {1: "easy", 2: "medium", 3: "hard"}
@@ -46,6 +63,8 @@ def keep_order(options: list[str]) -> bool:
         all(option[:1].isdigit() for option in options)
         or len(firsts) == 1
         or any("tidak dapat ditentukan" in option.lower() for option in options)
+        # Pilihan baku kecukupan data selalu berurutan A–E seperti di SKD.
+        or any(option.startswith("Pernyataan (1) saja") for option in options)
     )
 
 
@@ -61,6 +80,102 @@ def shuffled(question: str, options: list[str], key):
     return new_options, order.index(key)
 
 
+def normalize(item) -> dict:
+    """Tuple lama atau dict baru → dict seragam."""
+    if isinstance(item, dict):
+        return item
+    data = {"level": item[0], "q": item[1], "options": item[2], "key": item[3], "explanation": item[4]}
+    if len(item) > 5:
+        data["cek"] = item[5]
+    return data
+
+
+def card_details(item: dict, where: str, errors: list[str]) -> dict:
+    """Validasi satu soal dan bentuk kolom details-nya."""
+    level, question, options = item["level"], item["q"], list(item["options"])
+    if level not in DIFFICULTY:
+        errors.append(f"{where}: level {level}")
+    if len(options) != 5 or len(set(options)) != 5:
+        errors.append(f"{where}: pilihan harus 5 dan berbeda")
+    if item.get("keep_order"):
+        key = item["key"]
+    else:
+        options, key = shuffled(question, options, item["key"])
+    details: dict = {}
+    for field in ("passage", "table", "statements"):
+        if item.get(field):
+            details[field] = item[field]
+    table = item.get("table")
+    if table and any(len(row) != len(table["headers"]) for row in table["rows"]):
+        errors.append(f"{where}: baris tabel tidak selebar header")
+    details["options"] = options
+    if isinstance(key, list):
+        if len(key) != 5 or sorted(key) != [1, 2, 3, 4, 5]:
+            errors.append(f"{where}: poin TKP harus 1–5 masing-masing sekali")
+        details["correctIndex"] = key.index(max(key))
+        details["scores"] = key
+    else:
+        if not 0 <= key < 5:
+            errors.append(f"{where}: indeks benar {key}")
+        details["correctIndex"] = key
+    details["explanation"] = item["explanation"]
+    if item.get("pattern"):
+        details["pattern"] = item["pattern"]
+    return details
+
+
+def build_samples(errors: list[str]) -> int:
+    """Contoh format baru → JSON untuk halaman contoh (belum ke database)."""
+    path = HERE / "format_baru.py"
+    if not path.exists():
+        return 0
+    rows = []
+    seen: set[str] = set()
+    for index, item in enumerate(load("format_baru").SAMPLES, start=1):
+        where = f"format_baru #{index}"
+        if item["q"] in seen and not (item.get("passage") or item.get("table") or item.get("statements")):
+            errors.append(f"{where}: soal ganda")
+        seen.add(item["q"])
+        rows.append({
+            "id": f"contoh-{index:03d}",
+            "content_text": item["q"],
+            "card_type": "multiple_choice",
+            "difficulty": DIFFICULTY.get(item["level"], "easy"),
+            "special_kind": None,
+            "level": CARD_LEVEL.get(item["level"], 3),
+            "details": card_details(item, where, errors),
+            "section_name": item["format"],
+            "section_slug": item["format"].lower().replace(" · ", "-").replace(" ", "-"),
+        })
+    if not errors:
+        SAMPLES_OUT.parent.mkdir(parents=True, exist_ok=True)
+        SAMPLES_OUT.write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return len(rows)
+
+
+_ORDER: dict[str, int] = {}
+
+
+def review_row(materi: str, slug: str, topic: dict, card_id: str, item: dict, details: dict, sort: int) -> dict:
+    """Satu soal untuk pratinjau: bentuknya sama dengan baris kartu dari database."""
+    order = _ORDER.setdefault(f"{materi}/{slug}", len(_ORDER))
+    return {
+        "id": card_id,
+        "content_text": item["q"],
+        "card_type": "multiple_choice",
+        "difficulty": DIFFICULTY.get(item["level"], "easy"),
+        "special_kind": None,
+        "level": CARD_LEVEL.get(item["level"], 3),
+        "details": details,
+        "section_name": (topic.get("rename") or {}).get("name", slug),
+        "section_slug": slug,
+        "materi": materi.upper(),
+        "path_level": item["level"],
+        "sort": sort,
+        "order": order,
+    }
+
+
 def sql(text: str) -> str:
     return "'" + text.replace("'", "''") + "'"
 
@@ -71,6 +186,7 @@ def main() -> int:
     errors: list[str] = []
     summary: list[str] = []
     positions: Counter[int] = Counter()
+    review: list[dict] = []
     total = 0
     for name in MATERI:
         path = HERE / f"{name}.py"
@@ -80,43 +196,55 @@ def main() -> int:
         lines.append(f"\n-- {name.upper()}")
         for slug, topic in module.TOPICS.items():
             items = topic["items"]
-            per_level = Counter(item[0] for item in items)
-            summary.append(f"-- {name.upper()} {slug}: +{len(items)} soal (level {dict(sorted(per_level.items()))})")
+            per_level = Counter(normalize(item)["level"] for item in [*items, *topic.get("replaces", {}).values()])
+            replaced = len(topic.get("replaces", {}))
+            note = f", {replaced} menulis ulang kartu kisi" if replaced else ""
+            summary.append(f"-- {name.upper()} {slug}: +{len(items)} soal{note} (level {dict(sorted(per_level.items()))})")
             seen: set[str] = set()
             rows = []
-            for index, item in enumerate(items, start=1):
-                level, question, options = item[0], item[1], item[2]
+            for index, raw in enumerate(items, start=1):
+                item = normalize(raw)
+                level, question = item["level"], item["q"]
                 where = f"{name}/{slug} #{index}"
-                if level not in DIFFICULTY:
-                    errors.append(f"{where}: level {level}")
-                if len(options) != 5 or len(set(options)) != 5:
-                    errors.append(f"{where}: pilihan harus 5 dan berbeda")
-                if question in seen:
+                if question in seen and not any(item.get(field) for field in STIMULUS[1:]):
                     errors.append(f"{where}: soal ganda")
                 seen.add(question)
-                options, key = shuffled(question, list(options), item[3])
-                details: dict = {"options": options}
-                if isinstance(key, list):
-                    scores = key
-                    if len(scores) != 5 or sorted(scores) != [1, 2, 3, 4, 5]:
-                        errors.append(f"{where}: poin TKP harus 1–5 masing-masing sekali")
-                    details["correctIndex"] = scores.index(max(scores))
-                    details["scores"] = scores
-                else:
-                    if not 0 <= key < 5:
-                        errors.append(f"{where}: indeks benar {key}")
-                    details["correctIndex"] = key
-                details["explanation"] = item[4]
+                details = card_details(item, where, errors)
                 positions[details["correctIndex"]] += 1
-                if len(item) > 5:
-                    checks.append(f"- **{name.upper()} · {slug} #{index}** — {question[:90]}…  \n  {item[5]}")
+                if item.get("cek"):
+                    checks.append(f"- **{name.upper()} · {slug} #{index}** — {question[:90]}…  \n  {item['cek']}")
                 card_id = f"c5000000-{topic['vol']:04d}-{topic['sec']:04d}-0001-{index:012d}"
                 rows.append(
                     f"  ({sql(card_id)}, {sql(topic['section'])}, 'multiple_choice', {sql(DIFFICULTY.get(level, 'easy'))}, "
                     f"{CARD_LEVEL.get(level, 3)}, {level}, {sql(question)}, "
                     f"{sql(json.dumps(details, ensure_ascii=False))}::jsonb, {100 + index}, {str(level == 1).lower()})"
                 )
+                review.append(review_row(name, slug, topic, card_id, item, details, 100 + index))
                 total += 1
+            for card_id, raw in topic.get("replaces", {}).items():
+                item = normalize(raw)
+                level, question = item["level"], item["q"]
+                where = f"{name}/{slug} {card_id}"
+                if question in seen and not any(item.get(field) for field in STIMULUS[1:]):
+                    errors.append(f"{where}: soal ganda")
+                seen.add(question)
+                details = card_details(item, where, errors)
+                positions[details["correctIndex"]] += 1
+                if item.get("cek"):
+                    checks.append(f"- **{name.upper()} · {slug} {card_id}** — {question[:90]}…  \n  {item['cek']}")
+                rows.append(
+                    f"  ({sql(card_id)}, {sql(topic['section'])}, 'multiple_choice', {sql(DIFFICULTY.get(level, 'easy'))}, "
+                    f"{CARD_LEVEL.get(level, 3)}, {level}, {sql(question)}, "
+                    f"{sql(json.dumps(details, ensure_ascii=False))}::jsonb, {item.get('sort', 0)}, {str(level == 1).lower()})"
+                )
+                review.append(review_row(name, slug, topic, card_id, item, details, item.get("sort", 0)))
+                total += 1
+            if topic.get("rename"):
+                rename = topic["rename"]
+                lines.append(
+                    f"UPDATE sections SET name = {sql(rename['name'])}, description = {sql(rename['description'])} "
+                    f"WHERE id = {sql(topic['section'])};"
+                )
             lines.append(
                 f"-- {slug}\nINSERT INTO cards (id, section_id, card_type, difficulty, level, path_level, content_text, details, sort_order, is_free_preview) VALUES\n"
                 + ",\n".join(rows)
@@ -125,6 +253,7 @@ def main() -> int:
                 " sort_order = EXCLUDED.sort_order, is_free_preview = EXCLUDED.is_free_preview;"
             )
 
+    samples = build_samples(errors)
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
@@ -146,12 +275,15 @@ def main() -> int:
 {chr(10).join(summary)}
 """
     OUT.write_text(header + "\n".join(lines) + "\n", encoding="utf-8")
+    review.sort(key=lambda row: (row["order"], row["path_level"], row["sort"]))
+    REVIEW_OUT.write_text(json.dumps(review, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     CHECK.write_text(
         "# Fakta yang perlu dicek ulang\n\nDibuat otomatis oleh build.py.\n\n"
         + ("\n".join(checks) if checks else "Tidak ada.") + "\n",
         encoding="utf-8",
     )
     print(f"{total} soal → {OUT.name}")
+    print(f"{samples} contoh format baru → {SAMPLES_OUT.relative_to(HERE.parents[3])}")
     print("Sebaran kunci jawaban (A–E):", [positions[i] for i in range(5)])
     for line in summary:
         print(line[3:])

@@ -1,0 +1,180 @@
+# Topik TIU "Deret & Soal Cerita" (vol 2, sec 2), format SKD baru.
+# Menggantikan soal lama "numerik" di tiu.py. Semua soal orisinal.
+# Format lain (kecukupan data, tabel, perkiraan terdekat) ada di topik
+# "perbandingan-hitung-cepat", jadi tidak dipakai di sini.
+
+P_ARIT = "Suku ke-n deret aritmetika: Un = a + (n − 1) × beda; hati-hati, langkahnya n − 1, bukan n."
+P_SELANG = "Deret bergantian: kalau selisih naik-turun, pisahkan suku ganjil dan suku genap menjadi dua deret."
+P_HURUF = "Deret huruf: ubah huruf ke nomor urut (A = 1 … Z = 26), cari pola angkanya, lalu ubah kembali."
+P_KALI = "Deret kali: kalau selisih membesar cepat, cek rasio antarsuku (×2, ×3) atau pola kali lalu tambah/kurang."
+P_TINGKAT = "Deret bertingkat: kalau selisih pertama tidak tetap, cari selisih dari selisihnya (tingkat dua)."
+P_GRID = "Pola grid angka: rumuskan aturan dari baris pertama, uji ke baris kedua, baru hitung baris yang ditanya."
+P_SENILAI = "Perbandingan senilai: makin banyak waktu, makin banyak hasil; cari dulu hasil per satuan."
+P_BERBALIK = "Perbandingan berbalik nilai: hasil kali dua besaran tetap (orang × hari, kecepatan × waktu)."
+P_ORANG_HARI = "Soal cerita pekerjaan: ubah ke satuan orang-hari, kurangi yang sudah dikerjakan, bagi sisanya."
+P_KECEPATAN = "Kecepatan: waktu = jarak ÷ kecepatan; ubah pecahan jam ke menit (0,25 jam = 15 menit)."
+P_PAPASAN = "Papasan: hitung jarak yang sudah ditempuh yang berangkat duluan, lalu sisa jarak ÷ jumlah kecepatan."
+P_KENDARAAN = "Kendaraan minimum: bagi jumlah orang dengan kapasitas, lalu bulatkan ke atas, bukan ke bawah."
+P_RATA = "Rata-rata gabungan: kalikan rata-rata dengan banyak anggota tiap kelompok, jumlahkan, bagi total anggota."
+
+TOPIC = {
+    "section": "c5000000-0000-0000-0002-000000000002", "vol": 2, "sec": 2,
+    "rename": {
+        "name": "Deret & Soal Cerita",
+        "description": "Deret angka dan huruf (suku ke-n, bergantian, bertingkat) serta soal cerita perbandingan, orang-hari, kecepatan, kendaraan minimum, dan rata-rata gabungan.",
+    },
+    "_expect_replaces": {
+        "c5000000-0002-0002-0000-000000000001": (1, 1),
+        "c5000000-0002-0002-0000-000000000003": (1, 3),
+        "c5000000-0002-0002-0000-000000000002": (2, 2),
+        "c5000000-0002-0002-0000-000000000004": (2, 4),
+        "c5000000-0002-0002-0000-000000000005": (3, 5),
+        "c5000000-0002-0002-0000-000000000006": (3, 6),
+    },
+    "items": [
+        # ---------------- Level 1 ----------------
+        {"level": 1, "pattern": P_SELANG,
+         "q": "8, 5, 10, 7, 12, 9, … Bilangan berikutnya adalah…",
+         "options": ["11", "12", "13", "14", "16"], "key": 3,
+         "explanation": "Selisihnya bergantian −3 lalu +5. Setelah 9 giliran +5, jadi 14. Cara lain: suku ganjil 8, 10, 12 naik 2, sehingga suku berikutnya 14."},
+        {"level": 1, "pattern": P_HURUF,
+         "q": "C, F, I, L, O, … Huruf berikutnya adalah…",
+         "options": ["R", "Q", "S", "P", "T"], "key": 0,
+         "explanation": "Nomor urutnya 3, 6, 9, 12, 15, selalu naik 3. Berikutnya 18, yaitu huruf R."},
+        {"level": 1, "pattern": P_KALI,
+         "q": "2, 6, 18, 54, … Bilangan berikutnya adalah…",
+         "options": ["162", "189", "216", "243", "270"], "key": 0,
+         "explanation": "Setiap suku dikali 3: 2 × 3 = 6, 6 × 3 = 18, 18 × 3 = 54. Berikutnya 54 × 3 = 162."},
+        {"level": 1, "pattern": P_SELANG,
+         "q": "1, 20, 3, 17, 5, 14, 7, … Dua bilangan berikutnya adalah…",
+         "options": ["9 dan 11", "10 dan 9", "11 dan 8", "11 dan 9", "12 dan 9"], "key": 3,
+         "explanation": "Suku ganjil 1, 3, 5, 7 naik 2, sedangkan suku genap 20, 17, 14 turun 3. Suku ke-8 adalah 14 − 3 = 11 dan suku ke-9 adalah 7 + 2 = 9."},
+        {"level": 1, "pattern": P_BERBALIK,
+         "passage": "Persediaan beras di sebuah posko pengungsian dihitung cukup untuk 40 orang selama 15 hari. Ternyata pengungsi yang datang ke posko itu berjumlah 50 orang.",
+         "q": "Persediaan beras tersebut cukup untuk…",
+         "options": ["10 hari", "12 hari", "14 hari", "18 hari", "20 hari"], "key": 1,
+         "explanation": "Persediaan tetap 40 × 15 = 600 jatah orang-hari. Untuk 50 orang: 600 ÷ 50 = 12 hari. Makin banyak orang, makin sedikit hari, jadi ini berbalik nilai."},
+        {"level": 1, "pattern": P_KECEPATAN,
+         "q": "Pak Darto berangkat ke kantor pukul 07.10 dengan sepeda motor. Jarak rumah ke kantor 36 km dan kecepatan rata-ratanya 48 km/jam. Pak Darto tiba di kantor pukul…",
+         "options": ["07.45", "07.50", "07.55", "08.00", "08.10"], "key": 2,
+         "explanation": "Waktu tempuh 36 ÷ 48 = 0,75 jam = 45 menit. Pukul 07.10 + 45 menit = 07.55."},
+        {"level": 1, "pattern": P_KENDARAAN,
+         "q": "Sebanyak 75 peserta pelatihan akan diantar ke lokasi kegiatan dengan minibus berkapasitas 12 orang. Banyak minibus paling sedikit yang dibutuhkan adalah…",
+         "options": ["6", "7", "8", "9", "10"], "key": 1,
+         "explanation": "75 ÷ 12 = 6,25. Enam minibus hanya memuat 72 orang, jadi 3 orang tertinggal. Dibutuhkan 7 minibus."},
+        {"level": 1, "pattern": P_RATA,
+         "q": "Rata-rata usia 6 pegawai Bidang Umum 30 tahun, sedangkan rata-rata usia 4 pegawai Bidang Keuangan 35 tahun. Rata-rata usia kesepuluh pegawai itu adalah…",
+         "options": ["31", "31,5", "32", "32,5", "33"], "key": 2,
+         "explanation": "Jumlah usia 6 × 30 + 4 × 35 = 180 + 140 = 320. Rata-ratanya 320 ÷ 10 = 32 tahun. Jawaban 32,5 adalah jebakan karena merata-ratakan 30 dan 35 tanpa memperhatikan banyak pegawai."},
+
+        # ---------------- Level 2 ----------------
+        {"level": 2, "pattern": P_HURUF,
+         "q": "A, Z, C, X, E, V, … Dua huruf berikutnya adalah…",
+         "options": ["G, T", "G, U", "F, T", "H, T", "G, S"], "key": 0,
+         "explanation": "Suku ganjil A, C, E (1, 3, 5) naik 2, jadi berikutnya G (7). Suku genap Z, X, V (26, 24, 22) turun 2, jadi berikutnya T (20)."},
+        {"level": 2, "pattern": P_SELANG + " Suku ke-n: tentukan dulu n masuk deret ganjil atau genap.",
+         "q": "Barisan 2, 9, 4, 12, 6, 15, … Suku ke-12 barisan tersebut adalah…",
+         "options": ["12", "24", "27", "30", "36"], "key": 1,
+         "explanation": "Suku ke-12 berada di posisi genap. Suku genap 9, 12, 15, … adalah deret aritmetika dengan beda 3, dan suku ke-12 adalah suku genap ke-6: 9 + (6 − 1) × 3 = 24. Jawaban 12 adalah suku ganjil ke-6, bukan suku ke-12."},
+        {"level": 2, "pattern": P_KALI,
+         "q": "1, 2, 5, 14, 41, … Bilangan berikutnya adalah…",
+         "options": ["82", "120", "122", "123", "124"], "key": 2,
+         "explanation": "Polanya ×3 lalu −1: 1 × 3 − 1 = 2, 2 × 3 − 1 = 5, 5 × 3 − 1 = 14, 14 × 3 − 1 = 41. Berikutnya 41 × 3 − 1 = 122."},
+        {"level": 2, "pattern": P_GRID,
+         "table": {
+             "caption": "Setiap baris mengikuti aturan yang sama",
+             "headers": ["Kolom 1", "Kolom 2", "Kolom 3"],
+             "rows": [["3", "5", "12"], ["4", "7", "24"], ["6", "9", "?"]],
+         },
+         "q": "Bilangan yang tepat untuk menggantikan tanda tanya adalah…",
+         "options": ["36", "42", "45", "48", "54"], "key": 3,
+         "explanation": "Aturannya kolom 3 = kolom 1 × kolom 2 − kolom 1: 3 × 5 − 3 = 12 dan 4 × 7 − 4 = 24. Baris ketiga 6 × 9 − 6 = 48."},
+        {"level": 2, "pattern": P_PAPASAN,
+         "passage": "Kota P dan kota Q berjarak 270 km. Sebuah bus berangkat dari P menuju Q pukul 07.00 dengan kecepatan rata-rata 60 km/jam. Sebuah mobil berangkat dari Q menuju P pukul 07.30 dengan kecepatan rata-rata 90 km/jam melalui jalan yang sama.",
+         "q": "Bus dan mobil itu berpapasan pukul…",
+         "options": ["08.42", "08.48", "08.54", "09.00", "09.06"], "key": 4,
+         "explanation": "Sampai pukul 07.30 bus sudah menempuh 30 km, sisa jarak 240 km. Keduanya saling mendekat 60 + 90 = 150 km/jam, jadi butuh 240 ÷ 150 = 1,6 jam = 1 jam 36 menit. Berpapasan pukul 07.30 + 1 jam 36 menit = 09.06; jawaban 08.48 keliru karena menganggap keduanya berangkat bersamaan."},
+        {"level": 2, "pattern": P_KENDARAAN,
+         "passage": "Panitia akan mengangkut 130 peserta. Bus berkapasitas 40 orang hanya tersedia 2 unit, sedangkan minibus berkapasitas 15 orang tersedia sebanyak yang dibutuhkan.",
+         "q": "Jumlah kendaraan paling sedikit agar semua peserta terangkut adalah…",
+         "options": ["4", "5", "6", "7", "9"], "key": 2,
+         "explanation": "Pakai bus sebanyak mungkin karena kapasitasnya terbesar: 2 bus memuat 80 orang, sisa 50 orang. 50 ÷ 15 = 3,3, dibulatkan ke atas menjadi 4 minibus. Total 2 + 4 = 6 kendaraan."},
+        {"level": 2, "pattern": P_BERBALIK,
+         "q": "Dengan kecepatan rata-rata 60 km/jam, perjalanan dinas ke ibu kota kabupaten memakan waktu 3 jam 20 menit. Agar perjalanan itu selesai dalam 2 jam 30 menit, kecepatan rata-rata harus…",
+         "options": ["80 km/jam", "84 km/jam", "88 km/jam", "90 km/jam", "96 km/jam"], "key": 0,
+         "explanation": "Jaraknya 60 × 3⅓ = 200 km. Kecepatan baru 200 ÷ 2,5 = 80 km/jam. Cara cepat: kecepatan × waktu tetap, 60 × 200 menit = v × 150 menit, jadi v = 80."},
+        {"level": 2, "pattern": P_RATA,
+         "q": "Rata-rata nilai 30 peserta seleksi adalah 72. Rata-rata nilai peserta laki-laki 70, sedangkan rata-rata nilai peserta perempuan 75. Banyak peserta perempuan adalah…",
+         "options": ["10 orang", "12 orang", "15 orang", "18 orang", "20 orang"], "key": 1,
+         "explanation": "Misalkan perempuan p orang: 70(30 − p) + 75p = 30 × 72 = 2.160. Maka 2.100 + 5p = 2.160, sehingga p = 12 orang."},
+
+        # ---------------- Level 3 ----------------
+        {"level": 3, "pattern": P_TINGKAT,
+         "q": "1, 2, 6, 15, 31, … Bilangan berikutnya adalah…",
+         "options": ["52", "56", "60", "62", "64"], "key": 1,
+         "explanation": "Selisihnya 1, 4, 9, 16, yaitu bilangan kuadrat 1², 2², 3², 4². Selisih berikutnya 5² = 25, jadi 31 + 25 = 56."},
+        {"level": 3, "pattern": "Deret jumlah: kalau suku membesar tidak teratur, cek apakah tiap suku = jumlah dua atau tiga suku sebelumnya.",
+         "q": "2, 3, 4, 9, 16, 29, … Bilangan berikutnya adalah…",
+         "options": ["45", "48", "49", "52", "54"], "key": 4,
+         "explanation": "Setiap suku adalah jumlah tiga suku sebelumnya: 2 + 3 + 4 = 9, 3 + 4 + 9 = 16, 4 + 9 + 16 = 29. Berikutnya 9 + 16 + 29 = 54; jawaban 45 keliru karena hanya menjumlah dua suku terakhir."},
+        {"level": 3, "pattern": P_HURUF + " Kalau selisihnya bertambah, deretnya bertingkat.",
+         "q": "B, D, G, K, P, … Huruf berikutnya adalah…",
+         "options": ["V", "U", "T", "W", "X"], "key": 0,
+         "explanation": "Nomor urutnya 2, 4, 7, 11, 16 dengan selisih 2, 3, 4, 5. Selisih berikutnya 6, jadi 16 + 6 = 22, yaitu huruf V."},
+        {"level": 3, "pattern": "Jumlah deret aritmetika: Sn = n/2 × (suku pertama + suku terakhir), dengan suku terakhir a + (n − 1) × beda.",
+         "passage": "Sebuah aula pertemuan menata kursi dalam 20 baris. Baris paling depan berisi 15 kursi, dan setiap baris di belakangnya berisi 3 kursi lebih banyak daripada baris di depannya.",
+         "q": "Banyak kursi seluruhnya di aula tersebut adalah…",
+         "options": ["780", "840", "870", "900", "945"], "key": 2,
+         "explanation": "Baris ke-20 berisi 15 + 19 × 3 = 72 kursi. Jumlahnya 20/2 × (15 + 72) = 10 × 87 = 870 kursi. Jawaban 900 muncul kalau baris terakhir dihitung 15 + 20 × 3 = 75."},
+        {"level": 3, "pattern": "Biaya sewa minimum: bandingkan biaya per kursi, lalu coba kombinasi yang paling sedikit menyisakan kursi kosong.",
+         "passage": "Sebuah dinas akan mengangkut 170 peserta kegiatan. Bus besar berkapasitas 45 orang disewa Rp2.700.000 per unit, sedangkan bus sedang berkapasitas 25 orang disewa Rp1.400.000 per unit.",
+         "q": "Biaya sewa paling murah agar semua peserta terangkut adalah…",
+         "options": ["Rp9.700.000", "Rp9.800.000", "Rp10.800.000", "Rp10.900.000", "Rp11.000.000"], "key": 0,
+         "explanation": "Bus sedang lebih murah per kursi (Rp56.000) daripada bus besar (Rp60.000), tetapi 7 bus sedang menyisakan 5 kursi kosong dan berbiaya Rp9.800.000. Kombinasi 1 bus besar + 5 bus sedang memuat tepat 45 + 125 = 170 orang dengan biaya 2.700.000 + 7.000.000 = Rp9.700.000, paling murah. Semua bus besar (4 unit) berbiaya Rp10.800.000."},
+        {"level": 3, "pattern": "Kecepatan rata-rata pulang-pergi: total jarak ÷ total waktu, bukan rata-rata dua kecepatan.",
+         "q": "Seorang petugas penyuluh berangkat ke desa binaan dengan kecepatan rata-rata 60 km/jam dan pulang melalui jalan yang sama dengan kecepatan rata-rata 40 km/jam. Kecepatan rata-rata untuk seluruh perjalanan pulang-pergi adalah…",
+         "options": ["48 km/jam", "50 km/jam", "52 km/jam", "54 km/jam", "55 km/jam"], "key": 0,
+         "explanation": "Misalkan jarak 120 km. Waktu pergi 2 jam, waktu pulang 3 jam, jadi 240 km ditempuh dalam 5 jam: 48 km/jam. Jawaban 50 km/jam adalah jebakan, karena waktu pulang lebih lama sehingga kecepatan lambat berbobot lebih besar."},
+        {"level": 3, "pattern": "Rata-rata setelah anggota dikeluarkan: jumlah total dikurangi jumlah kelompok yang keluar, lalu bagi sisa anggota.",
+         "q": "Rata-rata nilai 40 peserta ujian adalah 76. Empat peserta yang rata-rata nilainya 58 didiskualifikasi sehingga nilainya tidak dihitung. Rata-rata nilai peserta yang tersisa adalah…",
+         "options": ["75", "76", "77", "77,5", "78"], "key": 4,
+         "explanation": "Jumlah nilai awal 40 × 76 = 3.040. Nilai yang dikeluarkan 4 × 58 = 232, sisa 2.808 untuk 36 peserta. Rata-ratanya 2.808 ÷ 36 = 78."},
+        {"level": 3, "pattern": "Pekerjaan bersama: jumlahkan laju per jam (pengisi positif, pembuang negatif), lalu waktu = 1 ÷ laju gabungan.",
+         "q": "Keran A dapat memenuhi bak kosong dalam 4 jam dan keran B dalam 6 jam, sedangkan saluran C dapat mengosongkan bak penuh dalam 12 jam. Jika ketiganya dibuka bersamaan saat bak kosong, bak akan penuh dalam waktu…",
+         "options": ["2 jam", "2,4 jam", "2,5 jam", "3 jam", "4 jam"], "key": 3,
+         "explanation": "Laju per jam: 1/4 + 1/6 − 1/12 = 3/12 + 2/12 − 1/12 = 4/12 = 1/3 bak. Jadi bak penuh dalam 3 jam. Jawaban 2,4 jam keliru karena lupa mengurangi laju saluran C."},
+    ],
+    "replaces": {
+        "c5000000-0002-0002-0000-000000000001": {
+            "level": 1, "sort": 1, "pattern": P_ARIT,
+            "q": "Petugas loket memanggil nomor antrean dengan urutan 4, 11, 18, 25, … Nomor yang dipanggil pada panggilan ke-15 adalah…",
+            "options": ["95", "98", "102", "105", "109"], "key": 2,
+            "explanation": "Suku pertama 4 dan bedanya 7. U15 = 4 + (15 − 1) × 7 = 4 + 98 = 102. Jawaban 109 keliru karena memakai 15 × 7."},
+        "c5000000-0002-0002-0000-000000000003": {
+            "level": 1, "sort": 3, "pattern": P_SENILAI,
+            "q": "Mesin fotokopi di kantor kelurahan mencetak 180 lembar dalam 6 menit. Dengan kecepatan yang sama, banyak lembar yang dicetak dalam 25 menit adalah…",
+            "options": ["600", "650", "700", "720", "750"], "key": 4,
+            "explanation": "Kecepatan mesin 180 ÷ 6 = 30 lembar per menit. Dalam 25 menit: 30 × 25 = 750 lembar."},
+        "c5000000-0002-0002-0000-000000000002": {
+            "level": 2, "sort": 2, "pattern": P_TINGKAT,
+            "q": "3, 5, 10, 18, 29, … Bilangan berikutnya adalah…",
+            "options": ["38", "40", "41", "43", "46"], "key": 3,
+            "explanation": "Selisihnya 2, 5, 8, 11, dan selisih dari selisih itu selalu 3. Selisih berikutnya 14, jadi 29 + 14 = 43."},
+        "c5000000-0002-0002-0000-000000000004": {
+            "level": 2, "sort": 4, "pattern": P_ORANG_HARI,
+            "q": "Pemasangan paving di halaman kantor camat direncanakan selesai dalam 18 hari oleh 12 pekerja. Agar pekerjaan selesai dalam 12 hari, banyak pekerja tambahan yang dibutuhkan adalah…",
+            "options": ["4 orang", "6 orang", "8 orang", "12 orang", "18 orang"], "key": 1,
+            "explanation": "Total pekerjaan 12 × 18 = 216 orang-hari. Agar selesai 12 hari dibutuhkan 216 ÷ 12 = 18 pekerja. Tambahannya 18 − 12 = 6 orang; jawaban 18 adalah jumlah pekerja seluruhnya, bukan tambahannya."},
+        "c5000000-0002-0002-0000-000000000005": {
+            "level": 3, "sort": 5, "pattern": P_ARIT + " Untuk deret kuadrat, cek pola n² + c.",
+            "q": "Barisan 2, 5, 10, 17, 26, … Suku ke-15 barisan tersebut adalah…",
+            "options": ["197", "210", "225", "226", "257"], "key": 3,
+            "explanation": "Setiap suku sama dengan n² + 1: 1² + 1 = 2, 2² + 1 = 5, 3² + 1 = 10, dan seterusnya. Suku ke-15 adalah 15² + 1 = 226."},
+        "c5000000-0002-0002-0000-000000000006": {
+            "level": 3, "sort": 6, "pattern": P_ORANG_HARI,
+            "passage": "Renovasi balai desa direncanakan selesai dalam 20 hari oleh 15 tukang. Setelah 6 hari bekerja, 5 tukang dipindahkan ke proyek lain, dan sisa pekerjaan dilanjutkan oleh tukang yang masih ada.",
+            "q": "Total waktu penyelesaian renovasi balai desa tersebut adalah…",
+            "options": ["21 hari", "24 hari", "26 hari", "27 hari", "30 hari"], "key": 3,
+            "explanation": "Total pekerjaan 15 × 20 = 300 orang-hari. Enam hari pertama selesai 15 × 6 = 90, sisa 210 dikerjakan 10 tukang selama 21 hari. Total 6 + 21 = 27 hari; jawaban 21 hari hanya sisa waktunya."},
+    },
+}

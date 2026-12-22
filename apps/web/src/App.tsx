@@ -1,12 +1,12 @@
-import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { MotionProvider } from "@/components/motion-provider";
 import { BottomNav } from "@/components/nav/bottom-nav";
 import { CardLoader } from "@/components/ui/card-loader";
 import { LoadError } from "@/components/ui/load-error";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { createClient, hasStoredSession } from "@/lib/supabase/client";
-import { useDocumentLanguage, useT } from "@/lib/i18n";
+import { LanguageOverride, useDocumentLanguage, useT } from "@/lib/i18n";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { claimShareReferral } from "@/lib/share/api";
 import { takeReferral } from "@/lib/share/local";
@@ -34,6 +34,8 @@ const TrySessionPage = lazy(() => import("@/pages/try-session"));
 const SharedPlayPage = lazy(() => import("@/pages/shared-play"));
 const SeriesPage = lazy(() => import("@/pages/series"));
 const PathPage = lazy(() => import("@/pages/path"));
+const CpnsSamplesPage = lazy(() => import("@/pages/cpns-samples"));
+const CpnsReviewPage = lazy(() => import("@/pages/cpns-review"));
 const RedeemPage = lazy(() => import("@/pages/redeem"));
 const LegalPage = lazy(() => import("@/pages/legal"));
 const ThemeLandingPage = lazy(() => import("@/pages/theme-landing"));
@@ -127,6 +129,18 @@ function AppLayout() {
   );
 }
 
+/** Seri yang pemain dan soalnya Indonesia saja; teks aplikasinya dikunci ke bahasa Indonesia. */
+const INDONESIAN_SERIES = new Set(["latihan-skd-cpns"]);
+
+function IndonesianOnly() {
+  return <LanguageOverride language="id"><Outlet /></LanguageOverride>;
+}
+
+function IndonesianSeries({ children }: { children: ReactNode }) {
+  const { slug = "" } = useParams();
+  return INDONESIAN_SERIES.has(slug) ? <LanguageOverride language="id">{children}</LanguageOverride> : <>{children}</>;
+}
+
 function AuthLayout() {
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-pink-50 via-rose-50 to-orange-50 px-6 py-12">
@@ -154,13 +168,18 @@ export default function App() {
         <Route path="/coba" element={<TrySessionPage />} />
         <Route path="/coba/:deckSlug" element={<TrySessionPage />} />
         <Route path="/main/:token" element={<SharedPlayPage />} />
-        <Route path="/seri/:slug" element={<SeriesPage />} />
-        <Route path="/seri/:slug/jalur" element={<PathPage />} />
+        <Route path="/seri/:slug" element={<IndonesianSeries><SeriesPage /></IndonesianSeries>} />
+        <Route element={<IndonesianOnly />}>
+          {/* Jalur level dan halaman soal hanya ada untuk CPNS: selalu bahasa Indonesia. */}
+          <Route path="/seri/:slug/jalur" element={<PathPage />} />
+          <Route path="/seri/:slug/contoh-soal" element={<CpnsSamplesPage />} />
+          <Route path="/seri/:slug/pratinjau-soal" element={<CpnsReviewPage />} />
+        </Route>
         <Route path="/syarat" element={<LegalPage doc="syarat" />} />
         <Route path="/privasi" element={<LegalPage doc="privasi" />} />
         <Route path="/refund" element={<LegalPage doc="refund" />} />
         {/* Landing tema. Tambah tema baru di sini dan di lib/themes/meta.ts. */}
-        <Route path="/cpns" element={<ThemeLandingPage slug="cpns" />} />
+        <Route path="/cpns" element={<LanguageOverride language="id"><ThemeLandingPage slug="cpns" /></LanguageOverride>} />
         <Route element={<RequireAuth />}>
           <Route element={<AppLayout />}>
             <Route path="/home" element={<HomePage />} />

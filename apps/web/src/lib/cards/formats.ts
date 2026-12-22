@@ -5,6 +5,7 @@ import {
   type CardDetails,
   type CardDifficulty,
   type CardLevel,
+  type CardTable,
   type CardType,
   type ListeningQuestion,
 } from "@flipcard/types";
@@ -84,6 +85,38 @@ function textList(value: unknown): string[] | undefined {
   return list.length > 0 ? list : undefined;
 }
 
+/** Tabel stimulus: header dan baris teks, baris dipotong selebar header. */
+function tableOf(value: unknown): CardTable | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const raw = value as Record<string, unknown>;
+  const headers = textList(raw.headers)?.slice(0, 6);
+  if (!headers || headers.length < 2 || !Array.isArray(raw.rows)) return undefined;
+  const rows = raw.rows
+    .filter(Array.isArray)
+    .slice(0, 12)
+    .map((row) => headers.map((_, index) => {
+      const cell = (row as unknown[])[index];
+      return typeof cell === "number" ? String(cell) : typeof cell === "string" ? cell.trim() : "";
+    }));
+  if (rows.length === 0) return undefined;
+  const caption = text(raw.caption);
+  return caption ? { caption, headers, rows } : { headers, rows };
+}
+
+/** Bacaan, tabel, dan pernyataan bernomor di atas soal pilihan ganda, plus baris pola. */
+function stimulus(source: Record<string, unknown>): Pick<CardDetails, "passage" | "table" | "statements" | "pattern"> {
+  const passage = text(source.passage);
+  const pattern = text(source.pattern);
+  const table = tableOf(source.table);
+  const statements = textList(source.statements)?.slice(0, 4);
+  return {
+    ...(passage ? { passage } : {}),
+    ...(table ? { table } : {}),
+    ...(statements ? { statements } : {}),
+    ...(pattern ? { pattern } : {}),
+  };
+}
+
 function questionList(value: unknown): ListeningQuestion[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const list = value
@@ -145,11 +178,12 @@ export function parseCardDetails(
       }
       const scores = scoreList(source.scores, options.length);
       // Soal berpoin (TKP): jawaban "benar" adalah pilihan berpoin tertinggi.
-      return withExplanation(
-        scores
+      return withExplanation({
+        ...stimulus(source),
+        ...(scores
           ? { options, correctIndex: scores.indexOf(Math.max(...scores)), scores }
-          : { options, correctIndex }
-      );
+          : { options, correctIndex }),
+      });
     }
     case "true_false":
       return typeof source.isTrue === "boolean"

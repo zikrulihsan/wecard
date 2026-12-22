@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { m } from "framer-motion";
 import { Eye, EyeOff, Volume2, Square } from "lucide-react";
 import type { CardDetails, GameCard } from "@flipcard/types";
@@ -34,7 +34,17 @@ interface CardDisplayProps {
    * yang tersimpan sebelum bahasa deck dicatat), ditebak dari teksnya.
    */
   language?: Language;
+  /**
+   * Mode latihan (jalur level): pilihan langsung berwarna benar/salah,
+   * kartu baru dibalik ke pembahasan sesaat kemudian, label format dan
+   * bintang kesulitan diganti nama topik supaya tidak bentrok dengan
+   * bintang level.
+   */
+  quizMode?: boolean;
 }
+
+/** Jeda antara warna benar/salah muncul dan kartu dibalik ke pembahasan. */
+const QUIZ_FLIP_DELAY_MS = 750;
 
 const difficultyStyles: Record<
   GameCard["difficulty"],
@@ -69,6 +79,7 @@ export function CardDisplay({
   result,
   onResult,
   language,
+  quizMode = false,
 }: CardDisplayProps) {
   const t = useT();
   const [localAnswer, setLocalAnswer] = useState(false);
@@ -114,6 +125,13 @@ export function CardDisplay({
   // skipsCover), jadi kartunya dianggap sudah terbuka sejak awal.
   const opened = isRevealed || skipsCover(card.cardType);
   const rotation = !opened ? 0 : withAnswer && answerShown ? 360 : 180;
+  // Sisi yang sedang membelakangi layar memang tak terlihat (backface hidden),
+  // tapi Safari iOS tetap menghitungnya saat menentukan elemen mana yang
+  // disentuh. Karena sisi belakang ada di atas dalam DOM, geseran jari di sisi
+  // jawaban justru menggulir kotak soal yang tersembunyi, sehingga pembahasan
+  // terpotong dan tak bisa digulir. Sisi yang membelakangi dibuat tak bisa
+  // disentuh sama sekali.
+  const frontFacing = rotation !== 180;
 
   // Mengetuk kartu soal = membaliknya ke jawaban. Pilihan ganda & mitos-fakta
   // dikecualikan: di sana jawaban dibuka dengan memilih, supaya ketukan yang
@@ -132,13 +150,31 @@ export function CardDisplay({
   };
 
   const pick = (index: number, correct: boolean) => {
-    if (answerShown) return;
+    if (answerShown || (quizMode && picked !== null)) return;
     setPicked(index);
     record(correct);
-    showAnswer();
+    if (!quizMode) {
+      showAnswer();
+      return;
+    }
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      navigator.vibrate(correct ? 15 : [30, 40, 30]);
+    }
   };
 
-  const badge = card.level ? (
+  // Mode latihan: warna benar/salah tampil dulu di pilihan, baru kartu
+  // dibalik. Ref supaya timer tidak ikut diulang tiap render.
+  const showAnswerRef = useRef(showAnswer);
+  useEffect(() => {
+    showAnswerRef.current = showAnswer;
+  });
+  useEffect(() => {
+    if (!quizMode || picked === null || answerShown) return;
+    const timer = window.setTimeout(() => showAnswerRef.current(), QUIZ_FLIP_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [quizMode, picked, answerShown]);
+
+  const badge = quizMode ? null : card.level ? (
     <span
       className="text-sm tracking-tight text-amber-500"
       aria-label={t.common.levelOf(card.level)}
@@ -161,7 +197,15 @@ export function CardDisplay({
     // max-h-full menjaga kartu tetap muat di layar pendek (HP kecil /
     // lanskap) tanpa memaksa halaman ikut ter-scroll.
     <div
-      className="w-full max-w-sm max-h-full aspect-[3/4] cursor-pointer no-select"
+      className={cn(
+        "w-full cursor-pointer no-select",
+        // Mode latihan: kartu memakai seluruh tinggi layar supaya soal
+        // panjang, tabel, dan lima pilihan muat tanpa banyak menggulir.
+        quizMode ? "h-full max-w-md" : "max-w-sm max-h-full aspect-[3/4]",
+        // touch-manipulation mematikan zoom ketuk-dua-kali di iOS, yang mudah
+        // terpicu saat kartu diketuk cepat untuk dibalik.
+        "touch-manipulation"
+      )}
       style={{ perspective: "1200px" }}
       onClick={flip}
     >
@@ -176,9 +220,9 @@ export function CardDisplay({
       >
         {/* Sisi depan: sampul sebelum dibuka, jawaban setelah dibalik lagi */}
         {withAnswer && answerShown ? (
-          <Face>
+          <Face facing={frontFacing}>
             <FaceHeader
-              label={opinion ? t.card.stanceHeader : t.card.answerHeader}
+              label={opinion ? t.card.stanceHeader : quizMode ? card.sectionName : t.card.answerHeader}
               badge={badge}
             />
             <div className="flex-1 min-h-0 overflow-y-auto -mx-2 px-2">
@@ -189,6 +233,7 @@ export function CardDisplay({
                   card={card}
                   details={details}
                   picked={picked}
+                  quizMode={quizMode}
                 />
               )}
             </div>
@@ -201,9 +246,10 @@ export function CardDisplay({
             className={cn(
               "absolute inset-0 rounded-3xl shadow-2xl flex items-center justify-center p-8",
               "bg-gradient-to-br",
-              style.bg
+              style.bg,
+              !frontFacing && "pointer-events-none"
             )}
-            style={{ backfaceVisibility: "hidden" }}
+            style={HIDDEN_BACKFACE}
           >
             <div className="text-center text-white space-y-4">
               <div className="text-6xl">{type.emoji}</div>
@@ -224,12 +270,14 @@ export function CardDisplay({
         )}
 
         {/* Sisi belakang: pertanyaan / isi kartu */}
-        <Face back>
+        <Face back facing={!frontFacing}>
           <FaceHeader
             label={
-              <>
-                {type.emoji} {type.label}
-              </>
+              quizMode ? card.sectionName : (
+                <>
+                  {type.emoji} {type.label}
+                </>
+              )
             }
             badge={badge}
           />
@@ -237,13 +285,14 @@ export function CardDisplay({
             <QuestionBody
               card={card}
               details={details}
-              active={opened && !answerShown}
+              active={opened && !answerShown && !(quizMode && picked !== null)}
               onPick={pick}
               language={language}
+              feedback={quizMode ? picked : null}
             />
           </div>
           <div className="text-xs text-neutral-400 text-center pt-3 mt-3 border-t border-neutral-100">
-            {withAnswer && !answerShown ? type.hint : card.sectionName}
+            {withAnswer && !answerShown ? type.hint : quizMode ? null : card.sectionName}
           </div>
         </Face>
       </m.div>
@@ -251,12 +300,31 @@ export function CardDisplay({
   );
 }
 
-function Face({ back, children }: { back?: boolean; children: ReactNode }) {
+// Safari lama (iOS < 15.4) hanya mengenal versi berawalan -webkit-.
+const HIDDEN_BACKFACE = {
+  backfaceVisibility: "hidden",
+  WebkitBackfaceVisibility: "hidden",
+} as const;
+
+function Face({
+  back,
+  facing,
+  children,
+}: {
+  back?: boolean;
+  /** Sisi ini sedang menghadap layar. Kalau tidak, ia tak menerima sentuhan. */
+  facing: boolean;
+  children: ReactNode;
+}) {
   return (
     <div
-      className="absolute inset-0 rounded-3xl shadow-2xl bg-white flex flex-col p-6 sm:p-8"
+      aria-hidden={!facing}
+      className={cn(
+        "absolute inset-0 rounded-3xl shadow-2xl bg-white flex flex-col p-6 sm:p-8",
+        !facing && "pointer-events-none"
+      )}
       style={{
-        backfaceVisibility: "hidden",
+        ...HIDDEN_BACKFACE,
         transform: back ? "rotateY(180deg)" : undefined,
       }}
     >
@@ -293,12 +361,15 @@ function QuestionBody({
   active,
   onPick,
   language,
+  feedback = null,
 }: {
   card: GameCard;
   details: CardDetails;
   active: boolean;
   onPick: (index: number, correct: boolean) => void;
   language?: Language;
+  /** Mode latihan: pilihan yang baru dipilih, untuk mewarnai benar/salah. */
+  feedback?: number | null;
 }) {
   const t = useT();
   const prompt = (
@@ -313,31 +384,63 @@ function QuestionBody({
   );
 
   switch (card.cardType) {
-    case "multiple_choice":
+    case "multiple_choice": {
+      const scores = details.scores;
+      const best = scores ? Math.max(...scores) : null;
+      const isBest = (index: number) =>
+        scores && best !== null ? scores[index] === best : index === details.correctIndex;
+      const hasStimulus = !!(details.passage || details.table || details.statements);
       return (
-        <div className="my-auto space-y-4">
-          {prompt}
+        <div className={cn("space-y-4", !hasStimulus && "my-auto")}>
+          <Stimulus details={details} />
+          {hasStimulus ? (
+            <p className="text-base font-semibold leading-relaxed text-neutral-900">{card.content}</p>
+          ) : prompt}
           <div className="space-y-2">
-            {(details.options ?? []).map((option, index) => (
-              <button
-                key={index}
-                type="button"
-                disabled={!active}
-                onClick={(event) => {
-                  stop(event);
-                  onPick(index, index === details.correctIndex);
-                }}
-                className="w-full flex items-start gap-3 rounded-xl border border-neutral-200 px-3 py-2.5 text-left text-sm text-neutral-800 hover:border-primary/50 hover:bg-primary/5 transition-colors"
-              >
-                <span className="font-semibold text-neutral-500">
-                  {OPTION_LETTERS[index]}.
-                </span>
-                <span>{option}</span>
-              </button>
-            ))}
+            {(details.options ?? []).map((option, index) => {
+              const state =
+                feedback === null ? "idle"
+                  : isBest(index) ? "right"
+                  : index === feedback ? (scores && scores[index] >= 3 ? "close" : "wrong")
+                  : "muted";
+              return (
+                <m.button
+                  key={index}
+                  type="button"
+                  disabled={!active}
+                  onClick={(event) => {
+                    stop(event);
+                    onPick(index, isBest(index));
+                  }}
+                  animate={
+                    state === "wrong" || state === "close" ? { x: [0, -7, 7, -5, 5, 0] }
+                      : state === "right" && index === feedback ? { scale: [1, 1.04, 1] }
+                      : { x: 0, scale: 1 }
+                  }
+                  transition={{ duration: 0.4 }}
+                  className={cn(
+                    "w-full flex items-start gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors",
+                    state === "idle" && "border-neutral-200 text-neutral-800 hover:border-primary/50 hover:bg-primary/5",
+                    state === "right" && "border-emerald-500 bg-emerald-50 text-emerald-900",
+                    state === "wrong" && "border-rose-500 bg-rose-50 text-rose-900",
+                    state === "close" && "border-amber-400 bg-amber-50 text-amber-900",
+                    state === "muted" && "border-neutral-100 text-neutral-400"
+                  )}
+                >
+                  <span className={cn("font-semibold", state === "idle" ? "text-neutral-500" : "")}>
+                    {OPTION_LETTERS[index]}.
+                  </span>
+                  <span className="flex-1">{option}</span>
+                  {state === "right" && <span aria-hidden>✓</span>}
+                  {state === "wrong" && <span aria-hidden>✕</span>}
+                  {state === "close" && scores && <span aria-hidden className="text-xs font-semibold">{scores[index]}</span>}
+                </m.button>
+              );
+            })}
           </div>
         </div>
       );
+    }
 
     case "true_false":
       return (
@@ -386,6 +489,73 @@ function QuestionBody({
     default:
       return <div className="my-auto">{prompt}</div>;
   }
+}
+
+/**
+ * Stimulus soal gaya SKD: bacaan/kasus, tabel data, dan pernyataan bernomor
+ * (kecukupan data). Tabel bisa digeser ke samping kalau kolomnya banyak.
+ */
+function Stimulus({ details }: { details: CardDetails }) {
+  const { passage, table, statements } = details;
+  if (!passage && !table && !statements) return null;
+  return (
+    <div className="space-y-3">
+      {passage && (
+        <p className="whitespace-pre-line rounded-xl bg-amber-50 px-3 py-2.5 text-sm leading-relaxed text-neutral-800">
+          {passage}
+        </p>
+      )}
+      {table && (
+        <div className="-mx-1 overflow-x-auto px-1" onClick={stop}>
+          {table.caption && <p className="mb-1 text-xs font-semibold text-neutral-500">{table.caption}</p>}
+          <table className="w-full border-collapse text-xs tabular-nums">
+            <thead>
+              <tr>
+                {table.headers.map((header, index) => (
+                  <th
+                    key={index}
+                    className={cn(
+                      "border border-neutral-200 bg-neutral-100 px-2 py-1.5 font-semibold text-neutral-700",
+                      index === 0 ? "text-left" : "text-right"
+                    )}
+                  >
+                    {header}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {table.rows.map((row, rowIndex) => (
+                <tr key={rowIndex}>
+                  {row.map((cell, index) => (
+                    <td
+                      key={index}
+                      className={cn(
+                        "border border-neutral-200 px-2 py-1.5 text-neutral-800",
+                        index === 0 ? "text-left font-medium" : "text-right"
+                      )}
+                    >
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {statements && (
+        <ol className="space-y-1.5 text-sm leading-relaxed text-neutral-800">
+          {statements.map((statement, index) => (
+            <li key={index} className="flex gap-2 rounded-lg bg-neutral-50 px-3 py-2">
+              <span className="shrink-0 font-semibold text-neutral-500">({index + 1})</span>
+              <span>{statement}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
 }
 
 function ClueQuestion({
@@ -556,10 +726,12 @@ function AnswerBody({
   card,
   details,
   picked,
+  quizMode = false,
 }: {
   card: GameCard;
   details: CardDetails;
   picked: number | null;
+  quizMode?: boolean;
 }) {
   const t = useT();
   const explanation = details.explanation && (
@@ -595,6 +767,19 @@ function AnswerBody({
     case "multiple_choice": {
       const options = details.options ?? [];
       const correct = details.correctIndex ?? 0;
+      if (quizMode) {
+        return (
+          <QuizAnswer
+            card={card}
+            options={options}
+            correct={correct}
+            scores={details.scores}
+            picked={picked}
+            explanation={explanation}
+            pattern={details.pattern}
+          />
+        );
+      }
       if (details.scores) {
         return (
           <ScoredAnswer
@@ -779,6 +964,97 @@ function ScoredAnswer({
         ))}
       </ul>
       {explanation}
+    </div>
+  );
+}
+
+/**
+ * Sisi pembahasan mode latihan: vonis besar di atas (benar / belum tepat /
+ * dilewati), jawaban terbaik, lalu pembahasannya. Soal berpoin (TKP)
+ * menampilkan poin pilihan pemain dan pilihan terbaik.
+ */
+function QuizAnswer({
+  card,
+  options,
+  correct,
+  scores,
+  picked,
+  explanation,
+  pattern,
+}: {
+  card: GameCard;
+  options: string[];
+  correct: number;
+  scores?: number[];
+  picked: number | null;
+  explanation: ReactNode;
+  pattern?: string;
+}) {
+  const t = useT();
+  const best = scores ? Math.max(...scores) : null;
+  const bestIndex = scores && best !== null ? scores.indexOf(best) : correct;
+  const pickedScore = scores && picked !== null ? scores[picked] : null;
+  const right = picked !== null && (scores ? pickedScore === best : picked === correct);
+  const tone = picked === null ? "skip" : right ? "right" : scores && pickedScore !== null && pickedScore >= 3 ? "close" : "wrong";
+  const title =
+    tone === "skip" ? t.card.quizSkipped
+      : tone === "right" ? t.card.quizRight
+      : tone === "close" ? t.card.quizClose
+      : t.card.quizWrong;
+  return (
+    <div className="min-h-full flex flex-col justify-center gap-3 pb-2">
+      <m.div
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 320, damping: 18, delay: 0.25 }}
+        className={cn(
+          "rounded-2xl px-4 py-3 text-center",
+          tone === "right" && "bg-emerald-500 text-white",
+          tone === "close" && "bg-amber-400 text-amber-950",
+          tone === "wrong" && "bg-rose-500 text-white",
+          tone === "skip" && "bg-neutral-200 text-neutral-700"
+        )}
+      >
+        <p className="text-xl font-extrabold">{title}</p>
+        {scores && pickedScore !== null && best !== null && (
+          <p className="text-sm font-medium opacity-90">{t.card.quizPoints(pickedScore, best)}</p>
+        )}
+        {!scores && picked !== null && !right && (
+          <p className="text-sm font-medium opacity-90">{t.card.quizYouPicked(`${OPTION_LETTERS[picked]}. ${options[picked] ?? ""}`)}</p>
+        )}
+      </m.div>
+      <p className="text-center text-xs text-neutral-500 line-clamp-3">{card.content}</p>
+      <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
+          {scores ? t.card.quizBestAnswer : t.card.quizRightAnswer}
+        </p>
+        <p className="text-base font-semibold text-neutral-900">
+          {OPTION_LETTERS[bestIndex]}. {options[bestIndex] ?? ""}
+        </p>
+      </div>
+      {scores && (
+        <ul className="grid grid-cols-5 gap-1 text-center text-[11px]">
+          {options.map((_, index) => (
+            <li
+              key={index}
+              className={cn(
+                "rounded-md py-1 font-semibold tabular-nums",
+                index === bestIndex ? "bg-emerald-100 text-emerald-800"
+                  : index === picked ? "bg-neutral-200 text-neutral-800"
+                  : "bg-neutral-50 text-neutral-500"
+              )}
+            >
+              {OPTION_LETTERS[index]} · {scores[index]}
+            </li>
+          ))}
+        </ul>
+      )}
+      {explanation}
+      {pattern && (
+        <p className="rounded-xl border border-dashed border-primary/40 px-3 py-2 text-xs leading-relaxed text-neutral-700">
+          <span className="font-semibold text-primary">{t.card.quizPattern}</span> {pattern}
+        </p>
+      )}
     </div>
   );
 }
