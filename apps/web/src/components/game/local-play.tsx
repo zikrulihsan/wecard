@@ -225,88 +225,116 @@ function shuffleCards<T>(items: T[]): T[] {
   return copy;
 }
 
-const DECK_CARDS = 14;
-const CARD_EDGE = 6;
-const SHUFFLE_SECONDS = 1.6;
+const DECK_CARDS = 8;
+/** Tiap potongan: berapa kartu dari bawah yang ditarik, dan ke sisi mana. */
+const CUTS: { from: number; take: number; side: 1 | -1 }[] = [
+  { from: 0, take: 3, side: 1 },
+  { from: 1, take: 3, side: -1 },
+  { from: 0, take: 4, side: 1 },
+];
+const PULL_MS = 230;
+const LIFT_MS = 170;
+const BACK_MS = 190;
 
 /**
- * Pembuka mode latihan, kocokan riffle tampak samping: tumpukan kartu
- * (terlihat dari tepinya) dibelah dua, kedua belahan dimiringkan, lalu
- * kartunya jatuh selang-seling ke tengah dan dirapikan. Kartu teratas lalu
- * diangkat jadi soal pertama. Bisa dilewati dengan mengetuk; dilewati
- * otomatis kalau pemain memilih gerak minimal.
+ * Pembuka mode latihan: kocokan potong seperti bandar kartu. Tumpukan
+ * terlihat dari depan; segepok kartu dari bawah ditarik ke samping, naik ke
+ * atas tumpukan, lalu dirapikan lagi, tiga kali bergantian kiri-kanan.
+ * Setelah itu kartu teratas diangkat dan dibalik jadi soal pertama. Bisa
+ * dilewati dengan mengetuk; dilewati otomatis kalau pemain memilih gerak
+ * minimal.
  */
 function DeckShuffle({ count, cardClass, onDone }: { count: number; cardClass: string; onDone: () => void }) {
   const t = useT();
-  const [phase, setPhase] = useState<"shuffle" | "deal">("shuffle");
+  const [order, setOrder] = useState(() => Array.from({ length: DECK_CARDS }, (_, i) => i));
+  const orderRef = useRef(order);
+  const [pulled, setPulled] = useState<{ ids: number[]; side: 1 | -1 } | null>(null);
+  const [dealing, setDealing] = useState(false);
   const done = useRef(onDone);
   useEffect(() => {
     done.current = onDone;
   }, [onDone]);
-  useEffect(() => {
-    const timer = setTimeout(() => setPhase("deal"), SHUFFLE_SECONDS * 1000 + 200);
-    return () => clearTimeout(timer);
-  }, []);
-  useEffect(() => {
-    if (phase !== "deal") return;
-    const timer = setTimeout(() => done.current(), 420);
-    return () => clearTimeout(timer);
-  }, [phase]);
 
-  const half = DECK_CARDS / 2;
+  useEffect(() => {
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    let at = 250;
+    for (const cut of CUTS) {
+      timers.push(setTimeout(() => {
+        setPulled({ ids: orderRef.current.slice(cut.from, cut.from + cut.take), side: cut.side });
+      }, at));
+      at += PULL_MS;
+      // Gepok yang ditarik pindah ke atas tumpukan selagi masih di samping.
+      timers.push(setTimeout(() => {
+        const current = orderRef.current;
+        const ids = current.slice(cut.from, cut.from + cut.take);
+        orderRef.current = [...current.filter((id) => !ids.includes(id)), ...ids];
+        setOrder(orderRef.current);
+      }, at));
+      at += LIFT_MS;
+      timers.push(setTimeout(() => setPulled(null), at));
+      at += BACK_MS;
+    }
+    timers.push(setTimeout(() => setDealing(true), at + 120));
+    timers.push(setTimeout(() => done.current(), at + 120 + 420));
+    return () => timers.forEach(clearTimeout);
+  }, []);
+
   return (
     <button
       type="button"
       onClick={onDone}
       aria-label={t.game.skipShuffle}
       className="absolute inset-0 flex flex-col items-center justify-center gap-8 px-6"
+      style={{ perspective: 900 }}
     >
-      <div className="relative h-40 w-[min(80vw,20rem)]" aria-hidden>
-        {Array.from({ length: DECK_CARDS }, (_, i) => {
-          // i = urutan awal dari bawah. Belahan bawah ke kiri, atas ke kanan.
-          const left = i < half;
-          const side = left ? -1 : 1;
-          const inPacket = left ? i : i - half;
-          // Urutan akhir: kiri dan kanan bergantian jatuh, mulai dari kiri.
-          const finalIndex = inPacket * 2 + (left ? 0 : 1);
-          const start = -i * CARD_EDGE;
-          const lifted = -inPacket * CARD_EDGE - 14;
-          const end = -finalIndex * CARD_EDGE;
-          const drop = 0.38 + (finalIndex / DECK_CARDS) * 0.42;
-          const top = finalIndex === DECK_CARDS - 1;
+      <div className="relative aspect-[3/4] w-[min(52vw,12.5rem)]" aria-hidden>
+        {order.map((id, position) => {
+          const out = pulled?.ids.includes(id) ?? false;
+          const side = pulled?.side ?? 1;
+          const top = position === order.length - 1;
           return (
             <m.div
-              key={i}
+              key={id}
               className={cn(
-                "absolute bottom-6 left-[27%] h-[5px] w-[46%] rounded-[3px] border-b border-white/70 bg-gradient-to-r",
+                "absolute inset-0 overflow-hidden rounded-2xl border-[3px] border-white bg-gradient-to-br shadow-md",
                 cardClass
               )}
-              style={{ zIndex: finalIndex, originX: left ? 1 : 0 }}
-              initial={{ x: 0, y: start, rotate: 0, opacity: 1 }}
+              style={{ zIndex: position }}
+              initial={false}
               animate={
-                phase === "shuffle"
-                  ? {
-                      x: [0, side * 72, side * 72, 0, 0],
-                      y: [start, lifted, lifted, end, end],
-                      rotate: [0, side * -14, side * -14, 0, 0],
+                dealing
+                  ? top
+                    ? { x: 0, y: -24, scale: 1.12, rotateY: 90, opacity: 0, rotate: 0 }
+                    : { x: 0, y: 30, opacity: 0, rotate: 0 }
+                  : {
+                      x: out ? `${side * 64}%` : "0%",
+                      y: -position * 2.5 - (out ? 12 : 0),
+                      rotate: out ? side * 7 : ((id % 3) - 1) * 1.2,
+                      scale: 1,
+                      rotateY: 0,
+                      opacity: 1,
                     }
-                  : top
-                    ? { y: end - 56, scale: 1.15, opacity: 0 }
-                    : { y: end + 16, opacity: 0 }
               }
               transition={
-                phase === "shuffle"
-                  ? { duration: SHUFFLE_SECONDS, ease: "easeInOut", times: [0, 0.26, drop, Math.min(drop + 0.1, 0.97), 1] }
-                  : { duration: 0.38, ease: "easeIn" }
+                dealing
+                  ? { duration: 0.4, ease: "easeIn" }
+                  : { type: "spring", stiffness: 520, damping: 34, mass: 0.8 }
               }
-            />
+            >
+              {/* Punggung kartu: bingkai dalam dan pola titik halus. */}
+              <span className="absolute inset-2 rounded-xl border border-white/50" />
+              <span
+                className="absolute inset-2 rounded-xl opacity-25"
+                style={{ backgroundImage: "radial-gradient(circle, white 1px, transparent 1.5px)", backgroundSize: "12px 12px" }}
+              />
+              <span className="absolute inset-0 flex items-center justify-center text-sm font-extrabold tracking-wide text-white/90">
+                FlipCard
+              </span>
+            </m.div>
           );
         })}
       </div>
-      <m.span
-        className="flex flex-col items-center gap-0.5"
-        animate={{ opacity: phase === "shuffle" ? 1 : 0 }}
-      >
+      <m.span className="flex flex-col items-center gap-0.5" animate={{ opacity: dealing ? 0 : 1 }}>
         <span className="text-lg font-bold text-neutral-800">{t.path.levelCards(count)}</span>
         <span className="text-sm font-medium text-muted-foreground">{t.game.shuffling}…</span>
       </m.span>
