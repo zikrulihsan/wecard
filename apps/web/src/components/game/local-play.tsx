@@ -5,6 +5,7 @@ import { CardDisplay } from "@/components/cards/card-display";
 import { CardTimer } from "@/components/game/card-timer";
 import { GameProgressBar } from "@/components/game/progress-bar";
 import { DeckShuffle } from "@/components/game/deck-shuffle";
+import { ExitConfirm } from "@/components/game/exit-confirm";
 import { Button } from "@/components/ui/button";
 import { hasBackSide, skipsCover } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
@@ -71,6 +72,7 @@ export function LocalPlay({
   const [answerRevealed, setAnswerRevealed] = useState(false);
   const [results, setResults] = useState<Record<string, boolean>>({});
   const [direction, setDirection] = useState(1);
+  const [confirmingExit, setConfirmingExit] = useState(false);
   // Ketukan yang menyusul geseran (atau ketukan ganda) jangan sampai
   // melompati dua kartu sekaligus.
   const lastAdvanceRef = useRef(0);
@@ -95,8 +97,10 @@ export function LocalPlay({
     setAnswerRevealed(false);
     setIndex((value) => value - 1);
   };
+  // Belum ada yang dimainkan: langsung keluar tanpa bertanya.
   const exit = () => {
-    if (confirm(t.game.confirmExit)) onExit();
+    if (index === 0 && !coverOpened && Object.keys(results).length === 0) onExit();
+    else setConfirmingExit(true);
   };
   const answered = results[card.id] !== undefined;
   // Begitu kartu selesai dibaca (mode latihan: pembahasan tampil; mode lain:
@@ -126,7 +130,7 @@ export function LocalPlay({
       style={deckThemeVars(theme)}
       className={cn("flex h-dvh min-h-[26rem] flex-col overflow-hidden bg-gradient-to-br", style.play)}
     >
-      <header className="flex shrink-0 items-center gap-1 px-4 pt-3 pb-2">
+      <header className="relative z-20 flex shrink-0 items-center gap-1 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
         <Button variant="ghost" size="icon" onClick={exit} className="shrink-0 rounded-full" aria-label={t.common.exit}>
           <X className="size-5" />
         </Button>
@@ -276,6 +280,7 @@ export function LocalPlay({
           <p className="mt-2 text-center text-xs text-muted-foreground">{t.game.tapSwipeHint}</p>
         )}
       </div>
+      <ExitConfirm open={confirmingExit} onCancel={() => setConfirmingExit(false)} onConfirm={onExit} />
     </div>
   );
 }

@@ -446,6 +446,7 @@ export const id = {
     scoreLabel: (percent: number) => `jawaban benar (${percent}%)`,
     scoreSkipped: (count: number) => `${count} soal dilewati tanpa dinilai`,
     confirmExit: "Yakin keluar? Progres tidak akan disimpan.",
+    keepPlaying: "Lanjut main",
     openCard: "Buka Kartu",
     previousCard: "Kartu sebelumnya",
     showAnswer: "Lihat Jawaban",
@@ -498,6 +499,9 @@ export const id = {
     guestRegister: "Daftar gratis",
     deckLanguage: { id: "Deck berbahasa Indonesia", en: "Deck berbahasa Inggris" },
     recent: "Terakhir dimainkan",
+    freeDecks: "Deck gratis",
+    freeDecksHint: "Langsung main tanpa daftar. Ketuk dan geser kartunya.",
+    freeDeckCards: (count: number) => `${count} kartu`,
     browse: "Jelajahi deck",
     modeTabs: "Jenis deck",
     all: "Semua",
@@ -541,6 +545,7 @@ export const id = {
   },
 
   play: {
+    backToSeries: "Paket seri ini",
     loading: "Membuka deck",
     errorTitle: "Deck belum bisa dibuka",
     errorDescription: "Sambungan ke server bermasalah. Coba lagi sebentar.",
@@ -864,6 +869,7 @@ export const id = {
     doneGuest: "Masih banyak deck lain yang bisa kamu coba gratis.",
     makeOwn: "Bikin deck sendiri",
     tryAnother: "Coba deck lain",
+    backHome: "Kembali ke beranda",
     freeBadge: (current: number, free: number) => `${current}/${free} gratis`,
     lockTitle: (next: number) => `Seru, kan? Lanjut dari kartu ke-${next}`,
     lockRemaining: (count: number) => `${count} kartu lagi terkunci`,

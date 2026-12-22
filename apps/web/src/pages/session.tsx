@@ -17,6 +17,7 @@ import { GameProgressBar } from "@/components/game/progress-bar";
 import { DeckShuffle } from "@/components/game/deck-shuffle";
 import { QuizScore, scoreQuiz } from "@/components/game/quiz-score";
 import { SessionSkeleton } from "@/components/game/session-skeleton";
+import { ExitConfirm } from "@/components/game/exit-confirm";
 import { Button } from "@/components/ui/button";
 import { hasBackSide, skipsCover } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
@@ -113,6 +114,7 @@ export default function SessionPage() {
   // Ketukan yang menyusul geseran (atau ketukan ganda) jangan sampai
   // melompati dua kartu sekaligus.
   const lastAdvanceRef = useRef(0);
+  const [confirmingExit, setConfirmingExit] = useState(false);
 
   // Redirect if no active session or wrong deck
   useEffect(() => {
@@ -177,28 +179,31 @@ export default function SessionPage() {
     skipCard();
   };
 
+  const leave = () => {
+    endSession();
+    navigate(`/play/${deckId}`);
+  };
+  // Belum ada yang dimainkan: langsung keluar tanpa bertanya. Selain itu
+  // tanya lewat lembar di dalam aplikasi (bukan window.confirm, yang sering
+  // ditelan browser di dalam aplikasi chat sehingga tombol X terasa mati).
   const handleExit = () => {
-    if (confirm(t.game.confirmExit)) {
-      endSession();
-      navigate(`/play/${deckId}`);
-    }
+    if (currentIndex === 0 && !coverOpened && Object.keys(results).length === 0) leave();
+    else setConfirmingExit(true);
   };
 
   return (
-    // Tinggi dikunci ke area yang benar-benar terlihat: viewport dikurangi
-    // tinggi bottom nav (--bottom-nav-h, dipakai bersama AppLayout).
-    // Sebelumnya min-h-screen di dalam <main> yang sudah ber-padding-bawah
-    // membuat halaman lebih tinggi dari layar sehingga ikut ter-scroll — itu
-    // yang bikin jarak atas-bawah kartu terasa timpang.
+    // Layar main memenuhi layar (tanpa bottom nav, seperti jalur level):
+    // tinggi dikunci ke viewport yang benar-benar terlihat supaya tidak
+    // ikut ter-scroll.
     <div
       style={deckThemeVars(deckTheme)}
       className={cn(
-        "flex flex-col h-[calc(100dvh-var(--bottom-nav-h))] min-h-[26rem] overflow-hidden bg-gradient-to-br",
+        "flex flex-col h-dvh min-h-[26rem] overflow-hidden bg-gradient-to-br",
         theme.play
       )}
     >
       {/* Header */}
-      <header className="shrink-0 flex items-center gap-1 px-4 pt-3 pb-2">
+      <header className="relative z-20 shrink-0 flex items-center gap-1 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
         <Button
           variant="ghost"
           size="icon"
@@ -251,7 +256,7 @@ export default function SessionPage() {
       </div>
 
       {/* Action buttons — area kosongnya juga termasuk "di luar kartu". */}
-      <div onClick={tapOutside} className={cn("shrink-0 px-6 pt-3 pb-4 space-y-2", dealing && "invisible")}>
+      <div onClick={tapOutside} className={cn("shrink-0 px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-2", dealing && "invisible")}>
         {!isCardRevealed ? (
           <Button
             onClick={revealCard}
@@ -311,6 +316,7 @@ export default function SessionPage() {
           {t.game.tapSwipeHint}
         </p>
       </div>
+      <ExitConfirm open={confirmingExit} onCancel={() => setConfirmingExit(false)} onConfirm={leave} />
     </div>
   );
 }
@@ -421,7 +427,7 @@ function CompletionScreen({
     <div
       style={deckThemeVars(deckTheme)}
       className={cn(
-        "flex min-h-[calc(100dvh-var(--bottom-nav-h))] items-center justify-center px-6 bg-gradient-to-br",
+        "flex min-h-dvh items-center justify-center px-6 bg-gradient-to-br",
         deckThemeStyle(deckTheme).finish
       )}
     >

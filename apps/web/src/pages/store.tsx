@@ -174,10 +174,10 @@ function PackageCard({ series }: { series: PremiumSeries }) {
               {ownedCount > 0 && <p className="text-sm text-muted-foreground">{s.pkgOwnedSome(ownedCount, volumeCount)}</p>}
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Link to={playHref} className={cn(buttonVariants({ size: "lg", variant: "outline" }), "flex-1 rounded-full border-neutral-300 bg-white")}>
+              <Link to={playHref} className={cn(buttonVariants({ size: "lg", variant: "outline" }), "w-full rounded-full sm:w-auto sm:flex-1 border-neutral-300 bg-white")}>
                 {s.pkgTryFree}
               </Link>
-              <Button size="lg" className="flex-1 rounded-full" disabled={busy} onClick={buySeries}>
+              <Button size="lg" className="w-full rounded-full sm:w-auto sm:flex-1" disabled={busy} onClick={buySeries}>
                 {busy ? <><Loader2 className="size-4 animate-spin" />{s.buying}</> : s.pkgBuy(formatIdr(series.priceIdr))}
               </Button>
             </div>

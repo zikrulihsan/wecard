@@ -30,6 +30,7 @@ const CreatePage = lazy(loadCreate);
 const DeckReviewPage = lazy(() => import("@/pages/deck-review"));
 const PlayPage = lazy(loadPlay);
 const SessionPage = lazy(loadSession);
+const TryDeckPage = lazy(() => import("./pages/try-deck"));
 const ProfilePage = lazy(loadProfile);
 const StorePage = lazy(loadStore);
 const CreditsPage = lazy(loadCredits);
@@ -198,7 +199,7 @@ export default function App() {
         <Route path="/callback" element={<CallbackPage />} />
         {/* Coba gratis = langsung masuk aplikasi sebagai tamu. */}
         <Route path="/coba" element={<Navigate to="/home" replace />} />
-        <Route path="/coba/:deckSlug" element={<Navigate to="/home" replace />} />
+        <Route path="/coba/:deckSlug" element={<TryDeckPage />} />
         <Route path="/main/:token" element={<SharedPlayPage />} />
         <Route path="/seri/:slug" element={<IndonesianSeries><SeriesPage /></IndonesianSeries>} />
         <Route element={<IndonesianOnly />}>
@@ -212,6 +213,8 @@ export default function App() {
         <Route path="/refund" element={<LegalPage doc="refund" />} />
         {/* Landing tema. Tambah tema baru di sini dan di lib/themes/meta.ts. */}
         <Route path="/cpns" element={<LanguageOverride language="id"><ThemeLandingPage slug="cpns" /></LanguageOverride>} />
+        {/* Layar main memenuhi layar, tanpa bottom nav (seperti jalur level). */}
+        <Route path="/play/:deckId/session" element={<SessionPage />} />
         <Route element={<AppLayout />}>
           {/* Mode tamu: beranda, deck gratis, dan toko bisa dibuka tanpa
               login. Login baru diminta saat membeli, bikin deck AI, atau
@@ -219,7 +222,6 @@ export default function App() {
           <Route path="/home" element={<HomePage />} />
           <Route path="/store" element={<StorePage />} />
           <Route path="/play/:deckId" element={<PlayPage />} />
-          <Route path="/play/:deckId/session" element={<SessionPage />} />
           <Route element={<RequireAuth />}>
             <Route path="/create" element={<CreatePage />} />
             <Route path="/create/:deckId" element={<DeckReviewPage />} />

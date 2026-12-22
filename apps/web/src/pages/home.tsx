@@ -17,6 +17,7 @@ import { DECK_MODES, type DeckLanguage, type DeckMode } from "@flipcard/types";
 import { AiDeckCta } from "@/components/app/ai-deck-cta";
 import { HomeHeader } from "@/components/app/home-header";
 import { LOCALES, useI18n, useT } from "@/lib/i18n";
+import { trialDecks } from "@/lib/trial/decks";
 
 type CategoryRow = {
   id: string;
@@ -55,6 +56,8 @@ function initialHomeState() {
     ? { loading: false, error: false, categories: cached.categories, unlockedIds: new Set(cached.unlockedIds) }
     : { loading: true, error: false, categories: [], unlockedIds: new Set<string>() };
 }
+
+const TRIAL_SLUGS = new Set([...trialDecks("id"), ...trialDecks("en")].map((deck) => deck.slug));
 
 type Filter = "all" | "free" | "mine" | "locked";
 
@@ -134,6 +137,8 @@ export default function HomePage() {
   // badge bahasa di ubinnya.
   const decks = useMemo<Deck[]>(
     () => state.categories
+      // Deck bawaan yang juga ada di "Deck gratis" tidak perlu muncul dua kali.
+      .filter((category) => category.created_by || !TRIAL_SLUGS.has(category.slug))
       .map((category) => ({
         ...category,
         mode: resolveDeckMode(category.mode),
@@ -181,6 +186,7 @@ export default function HomePage() {
           </div>
         </section>
       )}
+      {!needle && <FreeDecks />}
       <AiDeckCta />
       {state.loading ? <CardLoader label={t.home.loading} /> :
         state.error ? <LoadError title={t.home.errorTitle} description={t.home.errorDescription} onRetry={() => { setState((previous) => ({ ...previous, loading: true })); setRetry((value) => value + 1); }} /> :
@@ -264,6 +270,40 @@ export default function HomePage() {
           </section>
         )}
     </div>
+  );
+}
+
+/**
+ * Deck gratis bawaan (isi halaman coba yang dulu): dimainkan penuh tanpa akun
+ * lewat /coba/:slug, dengan layar main yang sama seperti deck lain.
+ */
+function FreeDecks() {
+  const { t, language } = useI18n();
+  const decks = trialDecks(language);
+  return (
+    <section className="mb-8" aria-labelledby="free-decks-title">
+      <h2 id="free-decks-title" className="text-lg font-semibold">{t.home.freeDecks}</h2>
+      <p className="mb-3 text-sm text-muted-foreground">{t.home.freeDecksHint}</p>
+      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+        {decks.map((deck) => (
+          <Link
+            key={deck.slug}
+            to={`/coba/${deck.slug}`}
+            aria-label={t.home.play(deck.name)}
+            className={cn(
+              "flex min-h-48 w-44 shrink-0 snap-start flex-col rounded-2xl bg-gradient-to-br p-4 text-white shadow-md transition-shadow hover:shadow-xl",
+              deckThemeStyle(deck.theme).card,
+            )}
+          >
+            <span className="text-3xl" aria-hidden>{deck.emoji}</span>
+            <p className="mt-2 text-[11px] font-medium uppercase tracking-wide text-white/75">{t.modes[deck.mode].label}</p>
+            <p className="text-base font-bold leading-snug">{deck.name}</p>
+            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-white/85">{deck.description}</p>
+            <p className="mt-auto flex items-center gap-1 pt-2 text-xs font-semibold"><Play className="size-3 fill-current" />{t.home.freeDeckCards(deck.cards.length)}</p>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }
 

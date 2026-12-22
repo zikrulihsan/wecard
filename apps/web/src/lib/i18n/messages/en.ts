@@ -417,6 +417,7 @@ export const en: Messages = {
     scoreSkipped: (count: number) =>
       `${count} ${count === 1 ? "question" : "questions"} skipped without grading`,
     confirmExit: "Leave the game? Your progress won't be saved.",
+    keepPlaying: "Keep playing",
     openCard: "Open Card",
     previousCard: "Previous card",
     showAnswer: "See Answer",
@@ -469,6 +470,9 @@ export const en: Messages = {
     guestRegister: "Sign up free",
     deckLanguage: { id: "Deck in Indonesian", en: "Deck in English" },
     recent: "Recently played",
+    freeDecks: "Free decks",
+    freeDecksHint: "Play right away, no sign-up. Tap and swipe the cards.",
+    freeDeckCards: (count: number) => `${count} cards`,
     browse: "Browse decks",
     modeTabs: "Deck type",
     all: "All",
@@ -512,6 +516,7 @@ export const en: Messages = {
   },
 
   play: {
+    backToSeries: "This series pack",
     loading: "Opening deck",
     errorTitle: "Couldn't open this deck",
     errorDescription: "Trouble reaching the server. Try again in a moment.",
@@ -830,6 +835,7 @@ export const en: Messages = {
     doneGuest: "There are plenty more decks you can try for free.",
     makeOwn: "Make your own deck",
     tryAnother: "Try another deck",
+    backHome: "Back to home",
     freeBadge: (current: number, free: number) => `${current}/${free} free`,
     lockTitle: (next: number) => `Fun, right? Continue from card ${next}`,
     lockRemaining: (count: number) =>

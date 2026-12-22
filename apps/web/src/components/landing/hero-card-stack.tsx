@@ -1,7 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import { m, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import type { DeckTheme } from "@flipcard/types";
 import { DeckCard } from "./deck-card";
 import { useT } from "@/lib/i18n";
+
+export type HeroStackCard = {
+  theme: DeckTheme;
+  kind: string;
+  deck: string;
+  content: React.ReactNode;
+  level?: number;
+  answer?: boolean;
+};
+
+export type HeroStackCards = {
+  left: HeroStackCard;
+  center: HeroStackCard;
+  right: HeroStackCard;
+};
 
 type HoveredCard = "left" | "center" | "right" | null;
 
@@ -15,8 +31,21 @@ type HoveredCard = "left" | "center" | "right" | null;
  * Visual yang bergerak berada di dalam tombol dengan hit-area tetap. Karena
  * itu hover kartu tengah tidak putus saat visualnya terangkat dari pointer.
  */
-export function HeroCardStack() {
+export function HeroCardStack({
+  cards,
+  targetId = "coba-kartu",
+}: {
+  /** Isi tiga kartu; bawaannya kartu contoh landing utama. */
+  cards?: HeroStackCards;
+  /** Id bagian simulasi yang dituju saat kartu dibuka. */
+  targetId?: string;
+} = {}) {
   const stack = useT().landing.heroStack;
+  const deck: HeroStackCards = cards ?? {
+    left: { theme: "sky", ...stack.left, level: 1, answer: true },
+    center: { theme: "pink", ...stack.center },
+    right: { theme: "indigo", ...stack.right, level: 2, answer: true },
+  };
   const containerRef = useRef<HTMLDivElement>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [hoveredCard, setHoveredCard] = useState<HoveredCard>(null);
@@ -58,7 +87,7 @@ export function HeroCardStack() {
   function openSimulation() {
     setActiveCard(null);
     setHoveredCard(null);
-    document.getElementById("coba-kartu")?.scrollIntoView({
+    document.getElementById(targetId)?.scrollIntoView({
       behavior: reduceMotion ? "auto" : "smooth",
       block: "center",
     });
@@ -99,7 +128,7 @@ export function HeroCardStack() {
             onMouseEnter={() => desktopMotion && setHoveredCard("left")}
             onMouseLeave={() => desktopMotion && setHoveredCard(null)}
             onClick={() => activateCard("left")}
-            aria-label={cardLabel(`${stack.left.kind} ${stack.left.deck}`)}
+            aria-label={cardLabel(`${deck.left.kind} ${deck.left.deck}`)}
             aria-pressed={isMobile ? activeCard === "left" : undefined}
           >
             <m.div
@@ -122,14 +151,14 @@ export function HeroCardStack() {
               transition={sideTransition}
             >
               <DeckCard
-                theme="sky"
-                kind={stack.left.kind}
-                deck={stack.left.deck}
-                level={1}
-                answer
+                theme={deck.left.theme}
+                kind={deck.left.kind}
+                deck={deck.left.deck}
+                level={deck.left.level}
+                answer={deck.left.answer}
                 className="h-full w-full -translate-x-[4.5rem] -rotate-12 text-base sm:-translate-x-24"
               >
-                {stack.left.content}
+                {deck.left.content}
               </DeckCard>
             </m.div>
           </button>
@@ -147,7 +176,7 @@ export function HeroCardStack() {
             onMouseEnter={() => desktopMotion && setHoveredCard("center")}
             onMouseLeave={() => desktopMotion && setHoveredCard(null)}
             onClick={() => activateCard("center")}
-            aria-label={cardLabel(`${stack.center.kind} ${stack.center.deck}`)}
+            aria-label={cardLabel(`${deck.center.kind} ${deck.center.deck}`)}
             aria-pressed={isMobile ? activeCard === "center" : undefined}
           >
             <m.div
@@ -181,12 +210,14 @@ export function HeroCardStack() {
               transition={sideTransition}
             >
               <DeckCard
-                theme="pink"
-                kind={stack.center.kind}
-                deck={stack.center.deck}
+                theme={deck.center.theme}
+                kind={deck.center.kind}
+                deck={deck.center.deck}
+                level={deck.center.level}
+                answer={deck.center.answer}
                 className="h-full w-full rotate-2"
               >
-                {stack.center.content}
+                {deck.center.content}
               </DeckCard>
             </m.div>
           </button>
@@ -206,7 +237,7 @@ export function HeroCardStack() {
             onMouseEnter={() => desktopMotion && setHoveredCard("right")}
             onMouseLeave={() => desktopMotion && setHoveredCard(null)}
             onClick={() => activateCard("right")}
-            aria-label={cardLabel(`${stack.right.kind} ${stack.right.deck}`)}
+            aria-label={cardLabel(`${deck.right.kind} ${deck.right.deck}`)}
             aria-pressed={isMobile ? activeCard === "right" : undefined}
           >
             <m.div
@@ -229,14 +260,14 @@ export function HeroCardStack() {
               transition={sideTransition}
             >
               <DeckCard
-                theme="indigo"
-                kind={stack.right.kind}
-                deck={stack.right.deck}
-                level={2}
-                answer
+                theme={deck.right.theme}
+                kind={deck.right.kind}
+                deck={deck.right.deck}
+                level={deck.right.level}
+                answer={deck.right.answer}
                 className="h-full w-full translate-x-[4.5rem] rotate-12 sm:translate-x-24"
               >
-                {stack.right.content}
+                {deck.right.content}
               </DeckCard>
             </m.div>
           </button>

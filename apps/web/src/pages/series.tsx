@@ -7,6 +7,7 @@ import { GuestCheckout } from "@/components/store/guest-checkout";
 import { LocalPlay } from "@/components/game/local-play";
 import { assignStances } from "@/lib/cards/stance";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { BackLink } from "@/components/nav/back-link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CardLoader } from "@/components/ui/card-loader";
 import { LoadError } from "@/components/ui/load-error";
@@ -129,9 +130,8 @@ export default function SeriesPage() {
 
   return (
     <div className="relative min-h-dvh bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-4 py-8">
-      <LanguageSwitcher className="absolute top-4 right-4" />
       <div className="mx-auto max-w-screen-sm space-y-6">
-        <Link to={signedIn ? "/home" : "/"} className="text-sm text-muted-foreground hover:underline">FlipCard</Link>
+        <BackLink href="/store" right={<LanguageSwitcher />}>{t.store.title}</BackLink>
         {state.status === "loading" ? <CardLoader label={t.premium.loading} /> :
           state.status === "error" || !series || !theme ? (
             <LoadError title={t.premium.notFoundTitle} onRetry={() => { setState({ status: "loading" }); setRetry((v) => v + 1); }} />
