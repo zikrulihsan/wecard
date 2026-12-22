@@ -173,7 +173,7 @@ function PackageCard({ series }: { series: PremiumSeries }) {
               {ownedCount > 0 && <p className="text-sm text-muted-foreground">{s.pkgOwnedSome(ownedCount, volumeCount)}</p>}
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Link to={playHref} className={buttonVariants({ size: "lg", variant: "outline", className: "flex-1 rounded-full" })}>
+              <Link to={playHref} className={buttonVariants({ size: "lg", variant: "outline", className: "flex-1 rounded-full border-neutral-300 bg-white" })}>
                 {s.pkgTryFree}
               </Link>
               <Button size="lg" className="flex-1 rounded-full" disabled={busy} onClick={buySeries}>
