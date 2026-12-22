@@ -5,7 +5,6 @@
 
 P_ARIT = "Suku ke-n deret aritmetika: Un = a + (n − 1) × beda; hati-hati, langkahnya n − 1, bukan n."
 P_SELANG = "Deret bergantian: kalau selisih naik-turun, pisahkan suku ganjil dan suku genap menjadi dua deret."
-P_HURUF = "Deret huruf: ubah huruf ke nomor urut (A = 1 … Z = 26), cari pola angkanya, lalu ubah kembali."
 P_KALI = "Deret kali: kalau selisih membesar cepat, cek rasio antarsuku (×2, ×3) atau pola kali lalu tambah/kurang."
 P_TINGKAT = "Deret bertingkat: kalau selisih pertama tidak tetap, cari selisih dari selisihnya (tingkat dua)."
 P_GRID = "Pola grid angka: rumuskan aturan dari baris pertama, uji ke baris kedua, baru hitung baris yang ditanya."
@@ -21,7 +20,7 @@ TOPIC = {
     "section": "c5000000-0000-0000-0002-000000000002", "vol": 2, "sec": 2,
     "rename": {
         "name": "Deret & Soal Cerita",
-        "description": "Deret angka dan huruf (suku ke-n, bergantian, bertingkat) serta soal cerita perbandingan, orang-hari, kecepatan, kendaraan minimum, dan rata-rata gabungan.",
+        "description": "Deret angka (suku ke-n, bergantian, bertingkat, kali) serta soal cerita perbandingan, orang-hari, kecepatan, kendaraan minimum, dan rata-rata gabungan.",
     },
     "_expect_replaces": {
         "c5000000-0002-0002-0000-000000000001": (1, 1),
@@ -37,10 +36,10 @@ TOPIC = {
          "q": "8, 5, 10, 7, 12, 9, … Bilangan berikutnya adalah…",
          "options": ["11", "12", "13", "14", "16"], "key": 3,
          "explanation": "Selisihnya bergantian −3 lalu +5. Setelah 9 giliran +5, jadi 14. Cara lain: suku ganjil 8, 10, 12 naik 2, sehingga suku berikutnya 14."},
-        {"level": 1, "pattern": P_HURUF,
-         "q": "C, F, I, L, O, … Huruf berikutnya adalah…",
-         "options": ["R", "Q", "S", "P", "T"], "key": 0,
-         "explanation": "Nomor urutnya 3, 6, 9, 12, 15, selalu naik 3. Berikutnya 18, yaitu huruf R."},
+        {"level": 1, "pattern": P_KALI,
+         "q": "96, 48, 24, 12, … Bilangan berikutnya adalah…",
+         "options": ["6", "4", "8", "3", "10"], "key": 0,
+         "explanation": "Setiap suku adalah setengah suku sebelumnya: 96 ÷ 2 = 48, 48 ÷ 2 = 24, 24 ÷ 2 = 12. Berikutnya 12 ÷ 2 = 6. Jawaban 8 keliru karena menganggap selisihnya tetap."},
         {"level": 1, "pattern": P_KALI,
          "q": "2, 6, 18, 54, … Bilangan berikutnya adalah…",
          "options": ["162", "189", "216", "243", "270"], "key": 0,
@@ -68,10 +67,10 @@ TOPIC = {
          "explanation": "Jumlah usia 6 × 30 + 4 × 35 = 180 + 140 = 320. Rata-ratanya 320 ÷ 10 = 32 tahun. Jawaban 32,5 adalah jebakan karena merata-ratakan 30 dan 35 tanpa memperhatikan banyak pegawai."},
 
         # ---------------- Level 2 ----------------
-        {"level": 2, "pattern": P_HURUF,
-         "q": "A, Z, C, X, E, V, … Dua huruf berikutnya adalah…",
-         "options": ["G, T", "G, U", "F, T", "H, T", "G, S"], "key": 0,
-         "explanation": "Suku ganjil A, C, E (1, 3, 5) naik 2, jadi berikutnya G (7). Suku genap Z, X, V (26, 24, 22) turun 2, jadi berikutnya T (20)."},
+        {"level": 2, "pattern": P_TINGKAT,
+         "q": "4, 7, 12, 19, 28, … Bilangan berikutnya adalah…",
+         "options": ["39", "37", "38", "41", "36"], "key": 0,
+         "explanation": "Selisihnya 3, 5, 7, 9, yaitu bilangan ganjil yang naik 2. Selisih berikutnya 11, jadi 28 + 11 = 39. Jawaban 37 keliru karena memakai selisih 9 lagi."},
         {"level": 2, "pattern": P_SELANG + " Suku ke-n: tentukan dulu n masuk deret ganjil atau genap.",
          "q": "Barisan 2, 9, 4, 12, 6, 15, … Suku ke-12 barisan tersebut adalah…",
          "options": ["12", "24", "27", "30", "36"], "key": 1,
@@ -117,10 +116,10 @@ TOPIC = {
          "q": "2, 3, 4, 9, 16, 29, … Bilangan berikutnya adalah…",
          "options": ["45", "48", "49", "52", "54"], "key": 4,
          "explanation": "Setiap suku adalah jumlah tiga suku sebelumnya: 2 + 3 + 4 = 9, 3 + 4 + 9 = 16, 4 + 9 + 16 = 29. Berikutnya 9 + 16 + 29 = 54; jawaban 45 keliru karena hanya menjumlah dua suku terakhir."},
-        {"level": 3, "pattern": P_HURUF + " Kalau selisihnya bertambah, deretnya bertingkat.",
-         "q": "B, D, G, K, P, … Huruf berikutnya adalah…",
-         "options": ["V", "U", "T", "W", "X"], "key": 0,
-         "explanation": "Nomor urutnya 2, 4, 7, 11, 16 dengan selisih 2, 3, 4, 5. Selisih berikutnya 6, jadi 16 + 6 = 22, yaitu huruf V."},
+        {"level": 3, "pattern": P_ARIT,
+         "q": "Barisan 7, 12, 17, 22, … Suku ke-25 barisan tersebut adalah…",
+         "options": ["127", "132", "122", "125", "130"], "key": 0,
+         "explanation": "Beda deretnya 5, jadi suku ke-25 = 7 + (25 − 1) × 5 = 7 + 120 = 127. Jawaban 132 keliru karena memakai 25 × 5 tanpa mengurangi satu langkah."},
         {"level": 3, "pattern": "Jumlah deret aritmetika: Sn = n/2 × (suku pertama + suku terakhir), dengan suku terakhir a + (n − 1) × beda.",
          "passage": "Sebuah aula pertemuan menata kursi dalam 20 baris. Baris paling depan berisi 15 kursi, dan setiap baris di belakangnya berisi 3 kursi lebih banyak daripada baris di depannya.",
          "q": "Banyak kursi seluruhnya di aula tersebut adalah…",
