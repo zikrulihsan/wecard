@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { m } from "framer-motion";
 import { Check, ChevronRight, Gift, Lock, Play } from "lucide-react";
 import { PathLink } from "@/components/premium/path-link";
-import { SeriesPoster } from "@/components/store/series-poster";
+import { SeriesBanner } from "@/components/store/series-poster";
 import { seriesCover } from "@/lib/series-covers";
 import { GuestCheckout } from "@/components/store/guest-checkout";
 import { LocalPlay } from "@/components/game/local-play";
@@ -169,20 +169,17 @@ export default function SeriesPage() {
             <LoadError title={t.premium.notFoundTitle} onRetry={() => { setState({ status: "loading" }); setRetry((v) => v + 1); }} />
           ) : (
             <>
-              <header className={cn("overflow-hidden rounded-3xl bg-gradient-to-br p-4 text-white shadow-xl sm:p-5", theme.card)}>
-                <div className="flex items-end gap-4">
-                  <SeriesPoster slug={series.slug} name={series.name} theme={series.theme} showTitle={false} className="w-28 shrink-0 ring-2 ring-white/40 sm:w-36" />
-                  <div className="min-w-0 flex-1 space-y-1.5 pb-1">
-                    <p className="text-[11px] font-semibold uppercase tracking-widest text-white/80">
-                      {seriesCover(series.slug)?.category[language] ?? t.premium.eyebrow} · {series.language.toUpperCase()}
-                    </p>
-                    <h1 className="text-2xl font-bold leading-tight sm:text-3xl">{series.name}</h1>
-                    <p className="text-sm text-white/85">
-                      {t.store.tileMeta(series.volumes.length, series.volumes.reduce((sum, volume) => sum + volume.cardTotal, 0), series.hasPath ? t.store.unitQuestions : t.store.unitCards)}
-                    </p>
-                  </div>
-                </div>
-                {series.description && <p className="mt-4 text-sm leading-relaxed text-white/90">{series.description}</p>}
+              <header className="space-y-4">
+                <SeriesBanner slug={series.slug} theme={series.theme}>
+                  <p className="text-[11px] font-semibold uppercase tracking-widest text-white/85">
+                    {seriesCover(series.slug)?.category[language] ?? t.premium.eyebrow} · {series.language.toUpperCase()}
+                  </p>
+                  <h1 className="max-w-[70%] text-2xl font-extrabold leading-tight drop-shadow sm:text-4xl">{series.name}</h1>
+                  <p className="text-sm text-white/90">
+                    {t.store.tileMeta(series.volumes.length, series.volumes.reduce((sum, volume) => sum + volume.cardTotal, 0), series.hasPath ? t.store.unitQuestions : t.store.unitCards)}
+                  </p>
+                </SeriesBanner>
+                {series.description && <p className="leading-relaxed text-neutral-700">{series.description}</p>}
               </header>
 
               {series.hasPath && <PathLink seriesSlug={series.slug} />}

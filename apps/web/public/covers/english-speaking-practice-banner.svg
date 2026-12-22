@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0ea5e9"/>
+      <stop offset="0.6" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#6366f1"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.75" cy="0.2" r="0.55">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#1e3a8a" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <rect width="1200" height="675" fill="url(#glow)"/>
+  <circle cx="140" cy="600" r="200" fill="#fff" opacity="0.06"/>
+  <circle cx="1100" cy="90" r="90" fill="#fff" opacity="0.08"/>
+  <g font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="700">
+    <g transform="translate(700 560)">
+      <circle cx="0" cy="-80" r="52" fill="#fde68a"/>
+      <path d="M-80 50 q0 -80 80 -80 q80 0 80 80 z" fill="#f472b6"/>
+    </g>
+    <g transform="translate(1060 520)">
+      <circle cx="0" cy="-80" r="52" fill="#fed7aa"/>
+      <path d="M-80 50 q0 -80 80 -80 q80 0 80 80 z" fill="#34d399"/>
+    </g>
+    <g filter="url(#shadow)">
+      <path d="M620 110 h300 a28 28 0 0 1 28 28 v84 a28 28 0 0 1 -28 28 h-200 l-50 46 v-46 h-50 a28 28 0 0 1 -28 -28 v-84 a28 28 0 0 1 28 -28z" fill="#fff"/>
+    </g>
+    <text x="770" y="165" text-anchor="middle" font-size="34" fill="#1e3a8a">Hi! How was</text>
+    <text x="770" y="210" text-anchor="middle" font-size="34" fill="#1e3a8a">your day?</text>
+    <g filter="url(#shadow)">
+      <path d="M830 290 h300 a28 28 0 0 1 28 28 v84 a28 28 0 0 1 -28 28 h-50 v46 l-50 -46 h-200 a28 28 0 0 1 -28 -28 v-84 a28 28 0 0 1 28 -28z" fill="#fef3c7"/>
+    </g>
+    <text x="980" y="345" text-anchor="middle" font-size="32" fill="#92400e">Pretty good,</text>
+    <text x="980" y="388" text-anchor="middle" font-size="32" fill="#92400e">thanks!</text>
+  </g>
+</svg>

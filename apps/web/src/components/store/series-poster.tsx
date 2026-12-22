@@ -42,3 +42,34 @@ export function SeriesPoster({
     </div>
   );
 }
+
+/**
+ * Banner lebar 16:9 untuk halaman detail seri, judul dan isi `children` di
+ * kiri bawah. Tanpa gambar banner, poster diburamkan jadi latar dan posternya
+ * sendiri tampil kecil di kanan; tanpa poster juga, cukup gradien tema.
+ */
+export function SeriesBanner({
+  slug,
+  theme,
+  children,
+}: {
+  slug: string;
+  theme: DeckTheme;
+  children: React.ReactNode;
+}) {
+  const cover = seriesCover(slug);
+  return (
+    <div className={cn("relative aspect-[16/10] w-full overflow-hidden rounded-3xl bg-gradient-to-br shadow-xl sm:aspect-[16/9]", DECK_THEME_STYLES[theme].card)}>
+      {cover?.banner ? (
+        <img src={cover.banner} alt="" decoding="async" className="absolute inset-0 size-full object-cover object-right" />
+      ) : cover?.image ? (
+        <>
+          <img src={cover.image} alt="" aria-hidden decoding="async" className="absolute inset-0 size-full scale-125 object-cover opacity-70 blur-2xl" />
+          <img src={cover.image} alt="" decoding="async" className="absolute top-1/2 right-5 h-[78%] -translate-y-1/2 rounded-xl object-cover shadow-xl ring-2 ring-white/40" />
+        </>
+      ) : null}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 space-y-1 p-4 text-white sm:p-6">{children}</div>
+    </div>
+  );
+}
