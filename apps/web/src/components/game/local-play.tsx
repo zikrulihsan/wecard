@@ -70,6 +70,9 @@ export function LocalPlay({
   const [answerRevealed, setAnswerRevealed] = useState(false);
   const [results, setResults] = useState<Record<string, boolean>>({});
   const [direction, setDirection] = useState(1);
+  // Ketukan yang menyusul geseran (atau ketukan ganda) jangan sampai
+  // melompati dua kartu sekaligus.
+  const lastAdvanceRef = useRef(0);
   const style = deckThemeStyle(theme);
 
   if (index >= cards.length) return <>{renderDone(results)}</>;
@@ -95,6 +98,15 @@ export function LocalPlay({
     if (confirm(t.game.confirmExit)) onExit();
   };
   const answered = results[card.id] !== undefined;
+  // Mode latihan: begitu pembahasan tampil, kartu cukup diketuk atau digeser
+  // ke kiri untuk lanjut, tanpa harus mencari tombol di bawah.
+  const canAdvance = quiz && dealt && revealed && answerRevealed;
+  const advance = () => {
+    const now = Date.now();
+    if (now - lastAdvanceRef.current < 400) return;
+    lastAdvanceRef.current = now;
+    goNext();
+  };
   // Benar beruntun: dihitung mundur dari soal yang terakhir dijawab.
   let combo = 0;
   for (let i = answered ? index : index - 1; i >= 0; i--) {
@@ -168,12 +180,19 @@ export function LocalPlay({
             initial="enter"
             animate="center"
             exit="exit"
+            drag={canAdvance ? "x" : false}
+            dragSnapToOrigin
+            dragElastic={{ left: 0.7, right: 0.15 }}
+            dragConstraints={{ left: 0, right: 0 }}
+            onDragEnd={(_, info) => {
+              if (info.offset.x < -70 || info.velocity.x < -450) advance();
+            }}
             className="absolute inset-0 flex items-center justify-center px-6 py-2"
           >
             <CardDisplay
               card={card}
               isRevealed={revealed}
-              onFlip={() => setRevealed(true)}
+              onFlip={() => (canAdvance ? advance() : setRevealed(true))}
               isAnswerRevealed={answerRevealed}
               onRevealAnswer={() => setAnswerRevealed(true)}
               language={language}
@@ -189,9 +208,14 @@ export function LocalPlay({
       <div className={cn("shrink-0 px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]", !dealt && !reduceMotion && "invisible")}>
         {quiz && revealed ? (
           answered || answerRevealed ? (
-            <Button onClick={goNext} size="lg" className="w-full rounded-full">
-              {index + 1 >= cards.length ? t.game.seeResult : t.game.quizNext}
-            </Button>
+            <>
+              <Button onClick={advance} size="lg" className="w-full rounded-full">
+                {index + 1 >= cards.length ? t.game.seeResult : t.game.quizNext}
+              </Button>
+              {canAdvance && index < 2 && (
+                <p className="mt-2 text-center text-xs text-muted-foreground">{t.game.quizSwipeHint}</p>
+              )}
+            </>
           ) : (
             <Button onClick={() => setAnswerRevealed(true)} variant="ghost" size="lg" className="w-full rounded-full text-muted-foreground">
               {t.game.dontKnow}

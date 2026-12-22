@@ -370,6 +370,7 @@ export const en: Messages = {
   game: {
     shuffling: "Shuffling the cards",
     skipShuffle: "Skip",
+    quizSwipeHint: "Or tap the card / swipe left to continue",
     quizNext: "Continue",
     seeResult: "See results",
     dontKnow: "Not sure, show the explanation",

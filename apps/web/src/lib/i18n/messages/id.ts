@@ -400,6 +400,7 @@ export const id = {
   game: {
     shuffling: "Mengocok kartu",
     skipShuffle: "Lewati",
+    quizSwipeHint: "Atau ketuk kartu / geser ke kiri untuk lanjut",
     quizNext: "Lanjut",
     seeResult: "Lihat hasil",
     dontKnow: "Belum tahu, lihat pembahasan",
