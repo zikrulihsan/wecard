@@ -43,7 +43,7 @@ export const LEGAL_PAGES: Record<LegalDoc, LegalPage> = {
         heading: "2. Akun",
         items: [
           "Akun dibuat oleh orang dewasa (18 tahun ke atas). Anak boleh ikut bermain dengan didampingi orang tua atau pendamping.",
-          "Kamu bertanggung jawab menjaga keamanan akun dan kata sandimu.",
+          "Kamu bertanggung jawab menjaga keamanan akun FlipCard, akun Google, dan email yang kamu pakai untuk masuk.",
           "Satu akun untuk satu orang. Kami boleh menangguhkan akun yang menyalahgunakan layanan.",
         ],
       },
@@ -113,7 +113,7 @@ export const LEGAL_PAGES: Record<LegalDoc, LegalPage> = {
       {
         heading: "1. Data yang kami kumpulkan",
         items: [
-          "Akun: email, nama dan foto profil (kalau masuk dengan Google). Kata sandi disimpan terenkripsi oleh penyedia autentikasi, kami tidak bisa melihatnya.",
+          "Akun: email, nama dan foto profil (kalau masuk dengan Google). FlipCard tidak lagi memakai kata sandi. Kata sandi dari akun lama tersimpan terenkripsi di penyedia autentikasi, dan kami tidak bisa melihatnya.",
           "Deck dan permainan: deck yang kamu buat, kartu, pengaturan, dan riwayat main.",
           "Isian formulir AI: pilihan pemain, nuansa, kedalaman, topik, nama deck, konteks tambahan, dan topik yang dihindari.",
           "Link main: nama yang diisi pemain tamu dan skornya, supaya papan skor grup bisa tampil.",
