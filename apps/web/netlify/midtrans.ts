@@ -1,9 +1,10 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import type { PaymentUpdate } from "./orders";
 
 /**
  * Midtrans Snap. Kunci server hanya ada di env Netlify:
  *
- *   MIDTRANS_SERVER_KEY      wajib — tanpa ini paket kredit tampil "segera hadir"
+ *   MIDTRANS_SERVER_KEY      wajib selama Midtrans dipakai (lihat payment-provider.ts)
  *   MIDTRANS_PRODUCTION      "true" untuk transaksi sungguhan; selain itu sandbox
  */
 
@@ -106,4 +107,14 @@ export function orderOutcome(status: MidtransStatus): "paid" | "pending" | "fail
   if (tx === "expire") return "expired";
   if (tx === "deny" || tx === "cancel" || tx === "failure") return "failed";
   return "pending";
+}
+
+export function midtransUpdate(status: MidtransStatus): PaymentUpdate {
+  return {
+    provider: "midtrans",
+    amount: Number(status.gross_amount),
+    outcome: orderOutcome(status),
+    providerRef: status.transaction_id ?? null,
+    paymentType: status.payment_type ?? null,
+  };
 }

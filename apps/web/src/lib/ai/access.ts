@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AI_GENERATION_LIMIT } from "./quota";
+import { activePaymentProvider } from "../payment-provider";
 
 export interface AiAccess {
   /** `profiles.ai_enabled` — sakelar pemutus untuk akun yang menyalahgunakan. */
@@ -29,7 +30,7 @@ const MISSING = new Set(["PGRST202", "42883", "42703"]);
 
 /** The Supabase client carries the verified user's JWT so RLS applies. */
 export async function getAiAccess(supabase: SupabaseClient, userId: string): Promise<AiAccess> {
-  const paymentsEnabled = Boolean(process.env.MIDTRANS_SERVER_KEY);
+  const paymentsEnabled = activePaymentProvider() !== null;
   const [profile, balance, draft] = await Promise.all([
     supabase.from("profiles").select("ai_enabled, ai_unlimited").eq("id", userId).maybeSingle(),
     supabase.rpc("credit_balance"),

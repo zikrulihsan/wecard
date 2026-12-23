@@ -9,7 +9,7 @@ import { formatIdr } from "@/lib/pricing";
 import { useT } from "@/lib/i18n";
 
 /**
- * Beli tanpa akun: isi email, lalu ke halaman bayar Midtrans. Akun dibuat
+ * Beli tanpa akun: isi email, lalu ke halaman bayar. Akun dibuat
  * otomatis dengan email itu; link masuknya dikirim setelah pembayaran lunas.
  */
 export function GuestCheckout({ product, priceIdr }: { product: CheckoutProduct; priceIdr: number }) {

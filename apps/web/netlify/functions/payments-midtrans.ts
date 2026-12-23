@@ -1,7 +1,7 @@
 import type { Config } from "@netlify/functions";
 import { serviceClient } from "../admin";
-import { fetchTransactionStatus, validSignature, type MidtransStatus } from "../midtrans";
-import { applyMidtransStatus } from "../orders";
+import { fetchTransactionStatus, midtransUpdate, validSignature, type MidtransStatus } from "../midtrans";
+import { applyPaymentUpdate } from "../orders";
 import { reportError, supabaseError } from "../../src/lib/observability";
 
 export const config: Config = { path: "/api/payments/midtrans" };
@@ -49,7 +49,7 @@ export default async function handler(request: Request): Promise<Response> {
   // Pesanan bukan milik aplikasi ini (mis. transaksi tes dari dashboard).
   if (!order) return new Response("OK", { status: 200 });
 
-  const result = await applyMidtransStatus(admin, order, status);
+  const result = await applyPaymentUpdate(admin, order, midtransUpdate(status));
   if (result === "mismatch") return new Response("Amount mismatch", { status: 200 });
   if (result === "error") return new Response("Fulfillment failed", { status: 500 });
 

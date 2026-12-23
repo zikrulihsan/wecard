@@ -6,7 +6,7 @@ export type CheckoutProduct =
   | { product: "series"; seriesId: string; gift?: boolean };
 
 /**
- * Buka pembayaran Midtrans untuk satu produk. Harga selalu ditentukan
+ * Buka halaman bayar untuk satu produk. Harga selalu ditentukan
  * server; yang dikirim hanya produknya. Mengembalikan kode error (mis.
  * `already_owned`) kalau ditolak, atau berpindah halaman kalau berhasil.
  */

@@ -32,6 +32,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/payments/doku"
+  to = "/.netlify/functions/payments-doku"
+  status = 200
+
+[[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200

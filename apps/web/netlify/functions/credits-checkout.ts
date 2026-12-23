@@ -1,7 +1,9 @@
 import type { Config } from "@netlify/functions";
 import { authenticatedClient } from "../auth";
 import { serviceClient } from "../admin";
+import { createDokuCheckout, DOKU_NOTIFICATION_PATH, newDokuInvoice } from "../doku";
 import { createSnapTransaction } from "../midtrans";
+import { activePaymentProvider } from "../../src/lib/payment-provider";
 import { reportError, supabaseError } from "../../src/lib/observability";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { findCreditPack } from "../../src/lib/credits";
@@ -14,7 +16,8 @@ export const config: Config = { path: "/api/credits/checkout" };
  * paket, `categories.price_idr`, `series.price_idr`); yang dikirim browser
  * hanya produknya. Pesanan dicatat dengan service_role (user tidak bisa
  * menulis `credit_orders` sendiri), lalu browser diarahkan ke halaman bayar
- * Midtrans. Saldo/akses baru diberikan saat webhook menerima pelunasan.
+ * Midtrans atau DOKU (`PAYMENT_PROVIDER`). Saldo/akses baru diberikan saat
+ * webhook menerima pelunasan.
  */
 export default async function handler(request: Request): Promise<Response> {
   if (request.method !== "POST") {
@@ -34,7 +37,8 @@ export default async function handler(request: Request): Promise<Response> {
   }
 
   const admin = serviceClient();
-  if (!process.env.MIDTRANS_SERVER_KEY || !admin) {
+  const provider = activePaymentProvider();
+  if (!provider || !admin) {
     return Response.json({ error: "Pembelian kredit belum dibuka.", code: "payments_unavailable" }, { status: 503 });
   }
 
@@ -43,13 +47,16 @@ export default async function handler(request: Request): Promise<Response> {
     return Response.json({ error: product.message, code: product.error }, { status: product.status });
   }
 
+  // Nomor invoice DOKU dicatat sejak awal; notifikasinya dicocokkan lewat ini.
+  const invoice = provider === "doku" ? newDokuInvoice() : null;
+  const payment = { provider, provider_ref: invoice };
   const { data: order, error: orderError } = await admin
     .from("credit_orders")
     // Kolom produk baru ada sejak 00011; pesanan kredit tidak membutuhkannya
     // (bawaannya 'credits'), jadi pembelian kredit tetap jalan sebelum itu.
     .insert(auth
-      ? { user_id: auth.user.id, ...withoutCreditDefaults(product.order) }
-      : { user_id: null, buyer_email: guestEmail, ...product.order })
+      ? { user_id: auth.user.id, ...payment, ...withoutCreditDefaults(product.order) }
+      : { user_id: null, buyer_email: guestEmail, ...payment, ...product.order })
     .select("id")
     .single();
   if (orderError || !order) {
@@ -59,19 +66,20 @@ export default async function handler(request: Request): Promise<Response> {
 
   const origin = new URL(request.url).origin;
   try {
-    const snap = await createSnapTransaction({
-      orderId: order.id,
+    const purchase = {
       amountIdr: product.order.amount_idr,
-      itemId: product.order.pack_id,
       itemName: product.itemName,
       email: auth ? auth.user.email : guestEmail ?? undefined,
       // Kredit AI kembali ke halaman Kredit; paket deck kembali ke Toko.
       finishUrl: `${origin}/${body?.product === "credits" ? "kredit" : "store"}?order=${order.id}`,
-    });
-    return Response.json({ orderId: order.id, redirectUrl: snap.redirect_url });
+    };
+    const redirectUrl = invoice
+      ? await createDokuCheckout({ ...purchase, invoice, notificationUrl: `${origin}${DOKU_NOTIFICATION_PATH}` })
+      : (await createSnapTransaction({ ...purchase, orderId: order.id, itemId: product.order.pack_id })).redirect_url;
+    return Response.json({ orderId: order.id, redirectUrl });
   } catch (error) {
     await admin.from("credit_orders").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", order.id);
-    reportError("checkout.midtrans-gagal", {
+    reportError(`checkout.${provider}-gagal`, {
       userId: auth?.user.id ?? "tamu",
       orderId: order.id,
       cause: error instanceof Error ? error.message : String(error),
