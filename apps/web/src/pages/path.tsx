@@ -20,7 +20,6 @@ import {
   readDailyStatus,
   readPendingResults,
   recordActivity,
-  type DailyStatus,
 } from "@/lib/path/activity";
 import { useLevelTimer } from "@/lib/path/level-timer";
 import practiceIndex from "@/content/latihan-per-jenis.json";
@@ -39,7 +38,6 @@ import {
   ownsAllVolumes,
   recordPathResult,
   saveLocalResults,
-  type NextStep,
   type PathLevel,
   type PathMap,
   type PathNode,
@@ -90,9 +88,6 @@ function practiceDecks(seriesSlug: string, volume: PathVolume): PracticeDeck[] {
   return practiceIndex.volumes.find((item) => item.volume === volume.volume)?.decks ?? [];
 }
 
-/** Kira-kira 30 detik per soal di level biasa. */
-const SECONDS_PER_LEVEL_CARD = 30;
-
 /** "Latihan SKD CPNS · Vol. 1: TWK — Wawasan Kebangsaan" → "TWK". */
 function volumeTabLabel(map: PathMap, volume: PathVolume) {
   const prefix = `${map.name} · `;
@@ -122,37 +117,6 @@ function StarRow({ stars, className, size = "size-3" }: { stars: number; classNa
   );
 }
 
-/** Lingkaran target harian: berapa soal hari ini dari target. */
-function DailyRing({ status, className }: { status: DailyStatus; className?: string }) {
-  const t = useT();
-  const progress = Math.min(status.today / status.goal, 1);
-  const radius = 20;
-  const circumference = 2 * Math.PI * radius;
-  const done = status.today >= status.goal;
-  return (
-    <div className={cn("relative size-14 shrink-0", className)} role="img" aria-label={t.path.dailyGoal(status.today, status.goal)}>
-      <svg viewBox="0 0 48 48" className="size-full -rotate-90">
-        <circle cx="24" cy="24" r={radius} fill="none" strokeWidth="5" className="stroke-white/25" />
-        <m.circle
-          cx="24"
-          cy="24"
-          r={radius}
-          fill="none"
-          strokeWidth="5"
-          strokeLinecap="round"
-          className={done ? "stroke-amber-300" : "stroke-white"}
-          strokeDasharray={circumference}
-          initial={false}
-          animate={{ strokeDashoffset: circumference * (1 - progress) }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-        />
-      </svg>
-      <span className="absolute inset-0 flex flex-col items-center justify-center text-[11px] font-bold leading-none">
-        {done ? "✓" : `${Math.min(status.today, status.goal)}/${status.goal}`}
-      </span>
-    </div>
-  );
-}
 
 /**
  * Jalur level seri kuis, dibuka dari halaman seri. Tiap materi (volume) jadi
@@ -166,8 +130,15 @@ export default function PathPage() {
   const t = useT();
   const navigate = useNavigate();
   const { slug = "" } = useParams();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const signedIn = useSignedIn();
+  // Dibuka dari episode di halaman detail seri (?topik=<section>&main=1):
+  // langsung main level berikutnya di topik itu, tanpa singgah di peta.
+  const autoTopic = useRef(searchParams.get("topik") ? { id: searchParams.get("topik") as string, play: searchParams.get("main") === "1" } : null);
+  const [autoPending, setAutoPending] = useState(() => Boolean(searchParams.get("topik")) && searchParams.get("main") === "1");
+  const fromDetail = useRef(false);
+  const startRef = useRef<((map: PathMap, node: PathNode) => Promise<void>) | null>(null);
+  const openRef = useRef<((map: PathMap, request: { id: string; play: boolean }) => void) | null>(null);
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [reload, setReload] = useState(0);
   const [tab, setTab] = useState(() => Math.max(0, Number(searchParams.get("materi") ?? "1") - 1) || 0);
@@ -178,10 +149,50 @@ export default function PathPage() {
   const [practice, setPractice] = useState<Practice | null>(null);
   const [levelTimer, setLevelTimer] = useLevelTimer();
 
+  // Episode dari halaman detail: buka tab topiknya, lalu main level terbuka
+  // berikutnya (atau ujian bab kalau semua level lulus). Kalau terkunci,
+  // tampilkan petanya di topik itu dengan pesan kenapa.
+  function openFromDetail(loaded: PathMap, request: { id: string; play: boolean }) {
+    setSearchParams((params) => {
+      params.delete("topik");
+      params.delete("main");
+      return params;
+    }, { replace: true });
+    const map = signedIn !== true ? applyLocalResults(loaded, readPendingResults(slug)) : loaded;
+    const volume = map.volumes.find((item) => item.topics.some((topic) => topic.id === request.id));
+    const topic = volume?.topics.find((item) => item.id === request.id);
+    const scroll = () => window.setTimeout(() => document.getElementById(`topik-${request.id}`)?.scrollIntoView({ block: "center" }), 60);
+    if (!volume || !topic || !request.play) {
+      setAutoPending(false);
+      scroll();
+      return;
+    }
+    const level = topic.levels.find((item) => !item.passed && isLevelUnlocked(topic, item));
+    const node: PathNode | null = level && canAccessLevel(volume, level) ? { kind: "level", volume, topic, level }
+      : !level && volume.owned && isExamUnlocked(topic) && !topic.exam.passed ? { kind: "exam", volume, topic }
+      : null;
+    if (!node) {
+      setAutoPending(false);
+      if (level) setNotice({ text: t.path.lockedPaid, buy: true });
+      scroll();
+      return;
+    }
+    fromDetail.current = true;
+    startRef.current?.(map, node).finally(() => setAutoPending(false));
+  }
+
   useEffect(() => {
     let active = true;
     fetchPathMap(slug)
-      .then((map) => { if (active) setState({ status: "ready", map }); })
+      .then((map) => {
+        if (!active) return;
+        setState({ status: "ready", map });
+        const request = autoTopic.current;
+        if (request && map) {
+          autoTopic.current = null;
+          openRef.current?.(map, request);
+        }
+      })
       .catch((cause) => {
         console.error("[jalur] gagal memuat peta", cause);
         if (active) setState({ status: "error" });
@@ -236,6 +247,9 @@ export default function PathPage() {
       setBusy(false);
     }
   }, [t, levelTimer]);
+
+  useEffect(() => { startRef.current = start; }, [start]);
+  useEffect(() => { openRef.current = openFromDetail; });
 
   const startPractice = useCallback(async (volume: PathVolume, deck: PracticeDeck) => {
     setBusy(true);
@@ -311,7 +325,16 @@ export default function PathPage() {
         badge={label}
         timer={timer}
         quiz
-        onExit={() => setPlaying(null)}
+        onExit={() => {
+          // Dimulai dari episode di halaman detail: keluar kembali ke sana.
+          if (fromDetail.current) {
+            fromDetail.current = false;
+            if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
+            else navigate(`/seri/${slug}`, { replace: true });
+            return;
+          }
+          setPlaying(null);
+        }}
         renderDone={(results) => review ? (
           <ReviewDone
             seriesSlug={slug}
@@ -344,6 +367,10 @@ export default function PathPage() {
         )}
       />
     );
+  }
+
+  if (autoPending) {
+    return <div className="flex min-h-dvh items-center justify-center bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-6"><CardLoader label={t.path.opening} /></div>;
   }
 
   const volumeIndex = Math.min(tab, (map?.volumes.length ?? 1) - 1);
@@ -402,28 +429,40 @@ export default function PathPage() {
             <LoadError title={t.path.notFound} onRetry={() => { setState({ status: "loading" }); refresh(); }} />
           ) : (
             <>
-              <header className={cn("space-y-4 rounded-3xl bg-gradient-to-br p-5 text-white shadow-xl", theme.card)}>
-                <div className="flex items-start gap-3">
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <p className="text-xs font-semibold uppercase tracking-widest text-white/80">{t.path.title}</p>
-                    <h1 className="text-2xl font-bold leading-tight">{map.name}</h1>
-                    <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-                      <span className={cn("rounded-full px-2.5 py-0.5", daily.streak > 0 ? "bg-orange-500/90" : "bg-white/20")}>
-                        🔥 {daily.streak > 0 ? t.path.streak(daily.streak) : t.path.streakStart}
-                      </span>
-                      <span className="flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5">
-                        <Star className="size-3.5 fill-amber-300 text-amber-300" />{stars.earned}/{stars.max}
-                      </span>
-                    </div>
-                  </div>
-                  <DailyRing status={daily} />
-                </div>
-                <p className="text-sm leading-snug text-white/90">
-                  {daily.atRisk ? t.path.streakAtRisk(daily.streak)
-                    : daily.today >= daily.goal ? t.path.dailyDone
-                    : t.path.dailyLeft(daily.goal - daily.today)}
-                </p>
-                <ContinueButton step={nextStep} fresh={stars.earned === 0} disabled={busy} onPlay={(node) => start(map, node)} onBuy={goBuy} />
+              {/* Ringkasan satu baris: hari beruntun, bintang, target harian, dan
+                  tombol lanjut. Penjelasan seri sudah ada di halaman detail. */}
+              <header className="flex items-center gap-1.5 rounded-2xl bg-white p-2 pl-2.5 shadow-sm">
+                <h1 className="sr-only">{map.name}</h1>
+                <span
+                  title={daily.atRisk ? t.path.streakAtRisk(daily.streak) : undefined}
+                  className={cn("shrink-0 rounded-full px-2 py-1 text-xs font-semibold", daily.streak > 0 ? "bg-orange-100 text-orange-700" : "bg-neutral-100 text-neutral-600")}
+                >
+                  🔥 {daily.streak > 0 ? t.path.streak(daily.streak) : t.path.streakStart}
+                </span>
+                <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-800">
+                  <Star className="size-3.5 fill-amber-400 text-amber-400" />{stars.earned}/{stars.max}
+                </span>
+                <span
+                  aria-label={t.path.dailyGoal(daily.today, daily.goal)}
+                  className={cn("shrink-0 rounded-full px-2 py-1 text-xs font-semibold", daily.today >= daily.goal ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-600")}
+                >
+                  🎯 {Math.min(daily.today, daily.goal)}/{daily.goal}
+                </span>
+                <span className="flex-1" />
+                {nextStep.kind === "play" ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => start(map, nextStep.node)}
+                    className="flex shrink-0 items-center gap-1 rounded-full bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white active:scale-95 disabled:opacity-60"
+                  >
+                    <Play className="size-3.5 fill-white" />{stars.earned === 0 ? t.path.startShort : t.path.continue}
+                  </button>
+                ) : nextStep.kind === "buy" ? (
+                  <button type="button" onClick={goBuy} className="flex shrink-0 items-center gap-1 rounded-full bg-amber-400 px-3 py-1.5 text-xs font-semibold text-neutral-900">
+                    <Crown className="size-3.5" />{t.path.buyShort}
+                  </button>
+                ) : null}
               </header>
 
               {signedIn === false && (
@@ -593,68 +632,6 @@ export default function PathPage() {
   );
 }
 
-/** Tombol utama di peta: langsung ke langkah berikutnya, tanpa mencari. */
-function ContinueButton({
-  step,
-  fresh,
-  disabled,
-  onPlay,
-  onBuy,
-}: {
-  step: NextStep;
-  /** Belum pernah lulus level apa pun: tombolnya "Mulai dari sini". */
-  fresh: boolean;
-  disabled: boolean;
-  onPlay: (node: PathNode) => void;
-  onBuy: () => void;
-}) {
-  const t = useT();
-  if (step.kind === "done") {
-    return <p className="rounded-2xl bg-white/20 px-4 py-3 text-center font-semibold">{t.path.allDone}</p>;
-  }
-  if (step.kind === "buy") {
-    return (
-      <button
-        type="button"
-        onClick={onBuy}
-        className="flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left text-neutral-900 shadow-lg active:scale-[0.98]"
-      >
-        <Crown className="size-6 shrink-0 text-amber-500" />
-        <span className="min-w-0 flex-1">
-          <span className="block font-bold">{t.path.freeDoneTitle}</span>
-          <span className="block text-xs text-neutral-500">{t.path.freeDoneHint}</span>
-        </span>
-      </button>
-    );
-  }
-  const { node } = step;
-  const title = node.kind === "level" ? `${node.topic.name} · ${t.path.level(node.level.stage)}`
-    : node.kind === "exam" ? `${node.topic.name} · ${t.path.exam}` : t.path.tryout;
-  const meta = node.kind === "level"
-    ? t.path.levelMeta(node.level.cardTotal, Math.max(1, Math.round((node.level.cardTotal * SECONDS_PER_LEVEL_CARD) / 60)))
-    : node.kind === "exam" ? t.path.examHint(Math.min(node.topic.exam.cardTotal, 15)) : "";
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={() => onPlay(node)}
-      className="flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left text-neutral-900 shadow-lg transition-transform active:scale-[0.98] disabled:opacity-70"
-    >
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-white">
-        <Play className="size-5 fill-white" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-xs font-semibold uppercase tracking-wider text-neutral-500">
-          {fresh ? t.path.startHere : t.path.continue}
-        </span>
-        <span className="block truncate font-bold">
-          {node.kind === "level" && <span aria-hidden>{node.topic.icon ?? "📘"} </span>}{title}
-        </span>
-        {meta && <span className="block text-xs text-neutral-500">{meta}</span>}
-      </span>
-    </button>
-  );
-}
 
 function TopicPath({
   volume,
@@ -678,7 +655,7 @@ function TopicPath({
   const passedCount = topic.levels.filter((level) => level.passed).length;
   const reduceMotion = useReducedMotion();
   return (
-    <article className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
+    <article id={`topik-${topic.id}`} className="scroll-mt-4 space-y-3 rounded-2xl bg-white p-4 shadow-sm">
       <header className="flex items-center gap-2">
         <span className="text-xl" aria-hidden>{topic.icon ?? "📘"}</span>
         <h2 className="flex-1 font-semibold leading-snug">{topic.name}</h2>

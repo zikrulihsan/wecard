@@ -5,6 +5,8 @@ import { Check, ChevronRight, Gift, Lock, Play } from "lucide-react";
 import { PathLink } from "@/components/premium/path-link";
 import { SeriesBanner } from "@/components/store/series-poster";
 import { seriesCover } from "@/lib/series-covers";
+import { applyLocalResults, fetchPathMap, type PathTopic } from "@/lib/path/api";
+import { readPendingResults } from "@/lib/path/activity";
 import { GuestCheckout } from "@/components/store/guest-checkout";
 import { LocalPlay } from "@/components/game/local-play";
 import { assignStances } from "@/lib/cards/stance";
@@ -29,6 +31,15 @@ type State = { status: "loading" | "error" | "ready"; series?: PremiumSeries | n
 
 /** Satu episode = satu section di volume (chapter). Section bantu (urutan ≥ 90) tidak ditampilkan. */
 type Episode = { id: string; name: string; icon: string | null; categoryId: string };
+
+type TopicProgress = { topic: PathTopic; owned: boolean };
+
+/** Level berikutnya di topik ini butuh beli (bukan gratis dan volumenya belum dimiliki). */
+function episodeLocked(progress?: TopicProgress) {
+  if (!progress) return false;
+  const next = progress.topic.levels.find((level) => !level.passed);
+  return Boolean(next && !next.free && !progress.owned);
+}
 
 /** "Vol. 1: TWK — Wawasan Kebangsaan" → "TWK — Wawasan Kebangsaan". */
 function chapterTitle(series: PremiumSeries, volume: PremiumVolume) {
@@ -55,6 +66,9 @@ export default function SeriesPage() {
   // Tamu yang menekan Beli: form email untuk produk itu (00017).
   const [guestBuy, setGuestBuy] = useState<{ product: CheckoutProduct; priceIdr: number } | null>(null);
   const [episodes, setEpisodes] = useState<Episode[]>([]);
+  // Seri berjalur: progres tiap topik (episode) dari peta jalur, untuk baris
+  // "Lanjut Level 2 · ★ 3/9" dan untuk tahu level berikutnya terkunci atau tidak.
+  const [progress, setProgress] = useState<Map<string, { topic: PathTopic; owned: boolean }>>(new Map());
 
   useEffect(() => {
     let active = true;
@@ -87,7 +101,33 @@ export default function SeriesPage() {
     return () => { active = false; };
   }, [volumeIds]);
 
+  const hasPath = state.series?.hasPath === true;
+  useEffect(() => {
+    if (!hasPath) return;
+    let active = true;
+    fetchPathMap(slug)
+      .then((loaded) => {
+        if (!active || !loaded) return;
+        const map = signedIn !== true ? applyLocalResults(loaded, readPendingResults(slug)) : loaded;
+        setProgress(new Map(map.volumes.flatMap((volume) => volume.topics.map((topic) => [topic.id, { topic, owned: volume.owned }] as const))));
+      })
+      .catch((cause) => console.error("[seri] gagal memuat progres jalur", cause));
+    return () => { active = false; };
+  }, [hasPath, slug, signedIn]);
+
   if (state.status === "ready" && !state.series) return <NotFound />;
+
+  function episodeLine(number: number, item?: TopicProgress) {
+    if (!item) return t.premium.episode(number);
+    const { topic, owned } = item;
+    const stars = topic.levels.reduce((sum, level) => sum + level.stars, 0);
+    const max = topic.levels.length * 3;
+    const next = topic.levels.find((level) => !level.passed);
+    if (!next) return t.premium.episodeDone(stars, max);
+    if (episodeLocked(item)) return t.premium.episodeLocked(next.stage);
+    if (stars === 0 && next.stage === 1) return next.free && !owned ? t.premium.episodeFree : t.premium.episodeStart;
+    return t.premium.episodeNext(next.stage, stars, max);
+  }
 
   async function openPreview(volume: PremiumVolume) {
     setBusy(`preview:${volume.id}`);
@@ -242,10 +282,11 @@ export default function SeriesPage() {
                               <span className="text-xl" aria-hidden>{episode.icon ?? "🃏"}</span>
                               <span className="min-w-0 flex-1">
                                 <span className="block text-sm font-medium leading-snug">{episode.name}</span>
-                                <span className="block text-xs text-muted-foreground">{t.premium.episode(index + 1)}</span>
+                                <span className="block text-xs text-muted-foreground">{episodeLine(index + 1, progress.get(episode.id))}</span>
                               </span>
-                              {volume.owned || series.hasPath
+                              {volume.owned || (series.hasPath && !episodeLocked(progress.get(episode.id)))
                                 ? <Play aria-hidden className="size-4 shrink-0 fill-current text-neutral-400" />
+                                : series.hasPath ? <Lock aria-hidden className="size-4 shrink-0 text-neutral-300" />
                                 : <ChevronRight aria-hidden className="size-4 shrink-0 text-neutral-300" />}
                             </>
                           );
@@ -253,7 +294,7 @@ export default function SeriesPage() {
                           return (
                             <li key={episode.id}>
                               {series.hasPath ? (
-                                <Link to={`/seri/${series.slug}/jalur?materi=${volume.volume}`} className={rowClass}>{body}</Link>
+                                <Link to={`/seri/${series.slug}/jalur?materi=${volume.volume}&topik=${episode.id}&main=1`} className={rowClass}>{body}</Link>
                               ) : volume.owned ? (
                                 <Link to={`/play/${volume.id}`} className={rowClass}>{body}</Link>
                               ) : (
