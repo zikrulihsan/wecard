@@ -32,7 +32,7 @@ export function GoogleSignInButton({
     try {
       sessionStorage.setItem(OAUTH_REDIRECT_KEY, safePath(redirect, DEFAULT_REDIRECT));
       if (usesDirectGoogleSignIn()) {
-        window.location.assign(await createGoogleSignInUrl());
+        window.location.assign(await createGoogleSignInUrl(loginHint));
         return;
       }
       const { error } = await createClient().auth.signInWithOAuth({

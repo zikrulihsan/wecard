@@ -34,8 +34,11 @@ function toHex(bytes: Uint8Array) {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-/** Menyiapkan state dan nonce untuk satu percobaan login, lalu memberi URL Google. */
-export async function createGoogleSignInUrl() {
+/**
+ * Menyiapkan state dan nonce untuk satu percobaan login, lalu memberi URL Google.
+ * `loginHint`: email yang ditawarkan lebih dulu di layar Google.
+ */
+export async function createGoogleSignInUrl(loginHint?: string) {
   const request: GoogleRequest = { state: randomToken(), nonce: randomToken() };
   // Supabase membandingkan SHA-256 dari nonce asli dengan nonce di ID token.
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(request.nonce));
@@ -49,6 +52,7 @@ export async function createGoogleSignInUrl() {
     scope: "openid email profile",
     state: request.state,
     nonce: toHex(new Uint8Array(digest)),
+    ...(loginHint ? { login_hint: loginHint } : {}),
   }).toString();
   return url.toString();
 }
