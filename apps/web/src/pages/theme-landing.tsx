@@ -8,6 +8,7 @@ import { LegalLinks, SupportContact } from "@/components/legal/site-footer";
 import { deckThemeVars } from "@/lib/deck-theme";
 import { useSignedIn } from "@/lib/supabase/use-signed-in";
 import { CPNS_LANDING } from "@/lib/themes/cpns";
+import { THEME_PAGES } from "@/lib/themes/meta";
 import type { ThemeLanding } from "@/lib/themes/types";
 import { cn } from "@/lib/utils";
 
@@ -19,7 +20,8 @@ import { cn } from "@/lib/utils";
  *
  * Semua ajakan menuju halaman seri premiumnya, yang sudah punya preview
  * gratis tanpa akun dan tombol beli. Judul & pratinjau link untuk WhatsApp
- * diatur saat build (lib/themes/meta.ts); di sini cukup judul tab.
+ * diatur saat build (lib/themes/meta.ts); di sini judul tab dan deskripsi
+ * dipasang lagi karena useDocumentLanguage menimpanya dengan yang umum.
  */
 const THEMES = {
   cpns: CPNS_LANDING,
@@ -39,6 +41,15 @@ export default function ThemeLandingPage({ slug }: { slug: ThemeSlug }) {
       document.title = previous;
     };
   }, [theme.documentTitle]);
+
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="description"]');
+    const description = THEME_PAGES.find((page) => page.slug === slug)?.description;
+    if (!meta || !description) return;
+    const previous = meta.getAttribute("content") ?? "";
+    meta.setAttribute("content", description);
+    return () => meta.setAttribute("content", previous);
+  }, [slug]);
 
   return (
     <main className="flex-1" style={deckThemeVars(theme.theme)}>

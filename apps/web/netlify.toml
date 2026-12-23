@@ -31,10 +31,9 @@
   to = "/.netlify/functions/payments-midtrans"
   status = 200
 
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
+# Rute halaman (rewrite ke index.html) dibuat saat build di dist/_redirects,
+# lihat netlifyRoutes() di apps/web/vite.config.ts. Jangan tambahkan "/*" ke
+# index.html di sini: URL yang tidak dikenal harus dijawab 404.
 
 # Berkas di /assets namanya ber-hash (Vite), jadi aman di-cache selamanya —
 # kunjungan berikutnya tidak perlu bertanya ulang ke server untuk tiap chunk.

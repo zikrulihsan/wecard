@@ -143,10 +143,13 @@ menjalankan Functions secara lokal pada origin yang sama.
 ### Deploy di Netlify
 
 Gunakan base directory root repo. `netlify.toml` membangun `apps/web/dist` dan
-membundel `apps/web/netlify/functions`. Rewrite `/api/*` harus berada sebelum
-rewrite SPA `/* → /index.html` supaya endpoint tidak menjadi HTML. File
-`apps/web/netlify.toml` dipakai plugin Netlify saat `pnpm dev` dijalankan dari
-workspace web.
+membundel `apps/web/netlify/functions`. Rewrite `/api/*` ada di
+`netlify.toml`. Rewrite halaman dibuat saat build di `dist/_redirects` dari
+rute di `apps/web/src/App.tsx`; URL lain dijawab 404, jadi jangan tambahkan
+`/* → /index.html`. File `apps/web/netlify.toml` dipakai plugin Netlify saat
+`pnpm dev` dijalankan dari workspace web.
+
+Halaman publik baru perlu ditambahkan ke `apps/web/public/sitemap.xml`.
 
 ### Halaman kebijakan dan kontak
 
