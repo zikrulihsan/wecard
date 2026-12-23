@@ -1,3 +1,4 @@
+import { rememberOrder, trackSale, type SaleItem } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 
 export type CheckoutProduct =
@@ -7,14 +8,17 @@ export type CheckoutProduct =
 
 /**
  * Buka halaman bayar untuk satu produk. Harga selalu ditentukan
- * server; yang dikirim hanya produknya. Mengembalikan kode error (mis.
+ * server; yang dikirim hanya produknya (`item` cuma untuk statistik). Mengembalikan kode error (mis.
  * `already_owned`) kalau ditolak, atau berpindah halaman kalau berhasil.
  */
-export async function startCheckout(body: CheckoutProduct, guestEmail?: string): Promise<{ error: string }> {
+export async function startCheckout(body: CheckoutProduct, item: { name: string; priceIdr: number }, guestEmail?: string): Promise<{ error: string }> {
   try {
     const { data: { session } } = await createClient().auth.getSession();
     // Tamu boleh membeli volume/seri dengan email saja (00017).
     if (!session && !guestEmail) return { error: "unauthenticated" };
+    const id = body.product === "credits" ? body.packId : body.product === "volume" ? body.categoryId : body.seriesId;
+    const sale: SaleItem = { id, category: body.product, ...item };
+    trackSale("begin_checkout", sale);
     const response = await fetch("/api/credits/checkout", {
       method: "POST",
       headers: session
@@ -24,6 +28,7 @@ export async function startCheckout(body: CheckoutProduct, guestEmail?: string):
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.redirectUrl) return { error: data.code ?? "unreachable" };
+    if (data.orderId) rememberOrder(data.orderId, sale);
     window.location.assign(data.redirectUrl);
     return { error: "" };
   } catch (cause) {

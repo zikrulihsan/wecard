@@ -177,6 +177,38 @@ halaman Toko, dan formulir daftar. Isinya ada di
 bantuan, serta tanggal kebijakan ada di `apps/web/src/lib/business.ts`. Ubah
 nilai-nilai itu di sana kalau identitas usaha atau kontaknya berubah.
 
+## Google Analytics
+
+Kode pengirimnya hanya di `apps/web/src/lib/analytics.ts`. Selama
+`VITE_GA_MEASUREMENT_ID` kosong, skrip Google tidak dimuat sama sekali.
+
+1. Di [Google Analytics](https://analytics.google.com) buat properti (zona waktu
+   Indonesia, mata uang IDR) dan data stream **Web** untuk `https://flipcard.id`.
+2. Di data stream itu **matikan Enhanced measurement**. Kalau menyala, Google
+   mencatat sendiri alamat asli halaman (termasuk token link main dan kode
+   hadiah) dan isi link WhatsApp, serta menghitung kunjungan dua kali.
+3. Isi `VITE_GA_MEASUREMENT_ID=G-...` di Netlify untuk konteks **Production**
+   saja, lalu deploy ulang.
+4. Supaya bisa dipakai di laporan, daftarkan custom dimension (scope Event) di
+   Admin → Custom definitions: `play_source`, `deck`, `deck_mode`, `audience`,
+   `error_code`; dan custom metric `duration_s`, `card_count`.
+
+| Kejadian | Kapan |
+| --- | --- |
+| `page_view` | Tiap halaman dibuka. ID, token, dan kode di alamat diganti `:id`. |
+| `play_start`, `play_complete` | Mulai dan selesai main, dengan asalnya (`play_source`). Deck buatan pengguna selalu tercatat `custom`. |
+| `generate_deck_start`, `generate_deck_success`, `generate_deck_error` | Membuat deck AI, dengan lama tunggu dan kode errornya. |
+| `revise_deck`, `revise_deck_error`, `save_deck` | Revisi dan simpan draf. |
+| `view_item`, `begin_checkout`, `purchase` | Lihat seri, mulai checkout, lunas. |
+| `login`, `sign_up`, `login_error` | Kembali dari Google atau link email. |
+| `share`, `share_link_on`, `copy_shared_deck`, `gift_deck`, `redeem_gift` | Membagikan dan menghadiahkan deck. |
+
+`purchase` hanya tercatat kalau pembeli kembali ke situs di perangkat yang sama
+setelah lunas, jadi angka penjualan yang pasti tetap di `credit_orders`.
+
+Jangan mengirim email, nama, isian formulir, nama deck buatan pengguna, atau ID
+akun ke `track()`; Kebijakan Privasi menjanjikan hal itu.
+
 ## Struktur
 
 ```

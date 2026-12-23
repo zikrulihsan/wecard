@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { Gift } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { CardLoader } from "@/components/ui/card-loader";
+import { track } from "@/lib/analytics";
 import { redeemGift, type RedeemResult } from "@/lib/premium";
 import { useT } from "@/lib/i18n";
 
@@ -21,7 +22,10 @@ export default function RedeemPage() {
     if (started.current) return;
     started.current = true;
     redeemGift(code)
-      .then(setResult)
+      .then((value) => {
+        if (value.ok) track("redeem_gift");
+        setResult(value);
+      })
       .catch((error) => {
         console.error("[hadiah] gagal menukar", error);
         setResult({ ok: false, code: "unknown" });

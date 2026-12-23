@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Copy } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { invalidateAiAccess } from "@/lib/ai/access-client";
+import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n";
 
@@ -31,6 +32,7 @@ export function CopyDeckPanel({ token }: { token: string }) {
       return;
     }
     invalidateAiAccess();
+    track("copy_shared_deck");
     setCopied(result.category_id);
   }
 

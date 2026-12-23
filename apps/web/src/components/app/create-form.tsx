@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { invalidateAiAccess } from "@/lib/ai/access-client";
 import { NoAnswerError, NotSignedInError, postAi, waitForResult, type AiErrorBody } from "@/lib/ai/ai-request";
 import { DECK_MODES, type DeckMode } from "@flipcard/types";
+import { stopwatch, track } from "@/lib/analytics";
 import { DECK_MODE_META } from "@/lib/deck-mode";
 import { cn } from "@/lib/utils";
 import {
@@ -120,6 +121,12 @@ export function CreateForm({ balance }: CreateFormProps) {
     event.preventDefault();
     setIsGenerating(true);
     setError(null);
+    // Hanya pilihan umum; topik, nama deck, dan konteks tidak ikut.
+    const stats = { deck_mode: mode, audience, deck_language: language, card_count: sectionCount * cardsPerSection };
+    const seconds = stopwatch();
+    const trackResult = (event: string, errorCode?: string) =>
+      track(event, { ...stats, error_code: errorCode, duration_s: seconds() });
+    track("generate_deck_start", stats);
 
     try {
       const result = await postAi<{ categoryId: string }>("/api/decks/generate", {
@@ -144,6 +151,7 @@ export function CreateForm({ balance }: CreateFormProps) {
           openDraft(data.draftId);
           return;
         }
+        trackResult("generate_deck_error", data.code ?? `http_${status}`);
         // `hint`/`detail` hanya dikirim server yang dijalankan lokal.
         setError(
           [errorMessage(t, data), data.hint, data.detail]
@@ -153,10 +161,12 @@ export function CreateForm({ balance }: CreateFormProps) {
         return;
       }
 
+      trackResult("generate_deck_success");
       openDraft(result.data.categoryId);
     } catch (cause) {
       console.error("[create] generate gagal", cause);
       if (cause instanceof NotSignedInError) {
+        trackResult("generate_deck_error", "unauthenticated");
         setError(t.errors.unauthenticated);
         return;
       }
@@ -164,10 +174,12 @@ export function CreateForm({ balance }: CreateFormProps) {
         setIsRecovering(true);
         const draftId = await waitForResult(cause, findOpenDraft);
         if (draftId) {
+          trackResult("generate_deck_success");
           openDraft(draftId);
           return;
         }
       }
+      trackResult("generate_deck_error", "connection");
       setError(t.form.connectionError);
     } finally {
       setIsGenerating(false);

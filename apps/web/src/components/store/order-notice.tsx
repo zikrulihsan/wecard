@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { CheckCircle2, Clock, Loader2, Mail, XCircle } from "lucide-react";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { invalidateAiAccess } from "@/lib/ai/access-client";
+import { trackPurchase } from "@/lib/analytics";
 import { linkSentFor, markLinkSent, readGuestEmail, sendSignInLink } from "@/lib/guest-checkout";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n";
@@ -69,6 +70,7 @@ export function useOrderStatus(orderId: string | null) {
       if (!active) return;
       if (data?.status === "paid") {
         setOrder({ state: "paid", orderId, credits: data.credits, productType: data.product_type ?? "credits", gift: data.is_gift === true, guest: data.guest === true });
+        trackPurchase(orderId);
         invalidateAiAccess();
         setRefresh((value) => value + 1);
         return;

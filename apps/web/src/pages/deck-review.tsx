@@ -15,6 +15,7 @@ import type { AiAccess } from "@/lib/ai/access";
 import { CARD_FORMAT_EMOJI, OPTION_LETTERS, isCardType, parseCardDetails } from "@/lib/cards/formats";
 import { FREE_CARD_SWAPS, FREE_REGENERATIONS } from "@/lib/credits";
 import { deckThemeStyle, resolveDeckTheme } from "@/lib/deck-theme";
+import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n";
 import type { Messages } from "@/lib/i18n/messages/id";
@@ -146,22 +147,27 @@ export default function DeckReviewPage() {
     try {
       const result = await postAi<Revised>("/api/decks/revise", { categoryId: deckId, ...body });
       if (!result.ok) {
+        track("revise_deck_error", { revision_kind: body.kind, error_code: result.data.code ?? `http_${result.status}` });
         const code = result.data.code as keyof Messages["create"]["errors"] | undefined;
         const known = code && code in t.create.errors ? t.create.errors[code] : undefined;
         setMessage({ text: typeof known === "string" ? known : result.data.error ?? t.review.reviseFailed, buy: code === "no_credits" });
         return null;
       }
+      track("revise_deck", { revision_kind: body.kind });
       refreshAccess();
       return result.data;
     } catch (cause) {
       console.error("[review] revisi gagal", cause);
       if (cause instanceof NotSignedInError) {
+        track("revise_deck_error", { revision_kind: body.kind, error_code: "unauthenticated" });
         setMessage({ text: t.create.errors.unauthenticated });
         return null;
       }
       const done = cause instanceof NoAnswerError && deck
         ? await waitForResult(cause, () => revisionRecorded(deck))
         : null;
+      if (done) track("revise_deck", { revision_kind: body.kind });
+      else track("revise_deck_error", { revision_kind: body.kind, error_code: "connection" });
       // Revisinya bisa saja jadi walau jawabannya hilang: tampilkan isi terbaru.
       refreshAccess();
       setRetry((value) => value + 1);
@@ -279,6 +285,7 @@ export default function DeckReviewPage() {
         : { text: t.review.saveFailed });
       return;
     }
+    track("save_deck", { card_count: visibleCount });
     invalidateAiAccess();
     navigate(`/play/${deck.id}`);
   }
