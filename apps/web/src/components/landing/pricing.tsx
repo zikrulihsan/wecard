@@ -1,6 +1,5 @@
-import { Link } from "react-router-dom";
 import { Check } from "lucide-react";
-import { PrimaryCta } from "./cta";
+import { CtaLink } from "./cta";
 import { AI_GENERATION_LIMIT } from "@/lib/ai/quota";
 import { FREE_CARD_SWAPS, FREE_REGENERATIONS } from "@/lib/credits";
 import {
@@ -62,12 +61,7 @@ export function Pricing() {
             </ul>
 
             <div className="mt-8 pt-2">
-              <Link
-                to="/register"
-                className="inline-flex h-11 w-full items-center justify-center rounded-full border border-neutral-300 bg-white px-6 text-base font-semibold text-neutral-800 shadow-sm transition hover:-translate-y-0.5 hover:border-pink-300 hover:bg-pink-50 hover:text-pink-700 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500 focus-visible:ring-offset-2 active:translate-y-0"
-              >
-                {p.freeCta}
-              </Link>
+              <CtaLink href="/register" tone="outline" className="w-full">{p.freeCta}</CtaLink>
             </div>
           </div>
 
@@ -104,18 +98,12 @@ export function Pricing() {
 
             <div className="mt-8 pt-2">
               {CREDITS_ON_SALE ? (
-                <PrimaryCta href="/kredit" className="h-11 w-full">
-                  {p.buy}
-                </PrimaryCta>
+                <CtaLink href="/kredit" className="w-full">{p.buy}</CtaLink>
               ) : (
-                <div
-                  role="status"
-                  className="rounded-xl border border-dashed border-pink-300 bg-white/80 px-4 py-3 text-center shadow-sm"
-                >
-                  <p className="text-sm font-semibold text-neutral-800">
-                    {p.closedTitle}
-                  </p>
-                </div>
+                // Teks biasa, supaya tidak dikira tombol.
+                <p role="status" className="flex min-h-12 items-center justify-center text-center text-sm text-neutral-500">
+                  {p.closedTitle}
+                </p>
               )}
             </div>
           </div>

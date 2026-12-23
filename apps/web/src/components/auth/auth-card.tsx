@@ -54,10 +54,10 @@ export function AuthCard({ mode }: { mode: "login" | "register" }) {
 
   if (sent) {
     return (
-      <Card className="border-none shadow-xl">
+      <Card className="rounded-3xl px-2 py-8 shadow-xl sm:px-6 sm:py-10">
         <CardHeader className="text-center" role="status">
           <MailCheck aria-hidden="true" className="mx-auto mb-2 size-10 text-primary" />
-          <CardTitle className="text-2xl">{t.auth.checkEmailTitle}</CardTitle>
+          <CardTitle className="text-2xl font-bold tracking-tight">{t.auth.checkEmailTitle}</CardTitle>
           <CardDescription>
             {t.auth.checkEmailLead} <strong className="wrap-break-word">{email}</strong>
             {t.auth.checkEmailRest}
@@ -73,12 +73,12 @@ export function AuthCard({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <Card className="border-none shadow-xl">
+    <Card className="rounded-3xl px-2 py-8 shadow-xl sm:px-6 sm:py-10">
       <CardHeader className="text-center">
         <Link to="/" className="mx-auto mb-3 rounded-2xl">
           <img src="/icon.svg" alt="FlipCard" width={64} height={64} className="size-16" />
         </Link>
-        <CardTitle className="text-2xl">{isLogin ? t.auth.loginTitle : t.auth.registerTitle}</CardTitle>
+        <CardTitle className="text-2xl font-bold tracking-tight">{isLogin ? t.auth.loginTitle : t.auth.registerTitle}</CardTitle>
         <CardDescription className="text-balance">{isLogin ? t.auth.loginSubtitle : t.auth.registerSubtitle}</CardDescription>
       </CardHeader>
       <CardContent>
@@ -87,8 +87,10 @@ export function AuthCard({ mode }: { mode: "login" | "register" }) {
             {shownError}
           </div>
         )}
-        <GoogleSignInButton redirect={redirect} disabled={sending} onError={showError} />
-        <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">
+        <div className="mt-2">
+          <GoogleSignInButton redirect={redirect} disabled={sending} onError={showError} />
+        </div>
+        <p className="mt-4 text-center text-xs leading-relaxed text-balance text-muted-foreground">
           {t.legal.registerConsentBefore}
           <Link to="/syarat" className="underline hover:text-foreground">{t.legal.terms}</Link>
           {t.legal.registerConsentAnd}
