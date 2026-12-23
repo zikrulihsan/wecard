@@ -38,7 +38,6 @@ const NotFound = lazy(() => import("@/pages/not-found"));
 const CallbackPage = lazy(() => import("@/pages/callback"));
 const SharedPlayPage = lazy(() => import("@/pages/shared-play"));
 const SeriesPage = lazy(() => import("@/pages/series"));
-const PathPage = lazy(() => import("@/pages/path"));
 const CpnsSamplesPage = lazy(() => import("@/pages/cpns-samples"));
 const CpnsReviewPage = lazy(() => import("@/pages/cpns-review"));
 const RedeemPage = lazy(() => import("@/pages/redeem"));
@@ -163,6 +162,13 @@ function AppLayout() {
 /** Seri yang pemain dan soalnya Indonesia saja; teks aplikasinya dikunci ke bahasa Indonesia. */
 const INDONESIAN_SERIES = new Set(["latihan-skd-cpns"]);
 
+/** Daftar level kini ada di halaman detail seri; tautan lama tetap jalan (?topik&main ikut). */
+function PathRedirect() {
+  const { slug = "" } = useParams();
+  const { search } = useLocation();
+  return <Navigate to={`/seri/${slug}${search}`} replace />;
+}
+
 function IndonesianOnly() {
   return <LanguageOverride language="id"><Outlet /></LanguageOverride>;
 }
@@ -204,7 +210,7 @@ export default function App() {
         <Route path="/seri/:slug" element={<IndonesianSeries><SeriesPage /></IndonesianSeries>} />
         <Route element={<IndonesianOnly />}>
           {/* Jalur level dan halaman soal hanya ada untuk CPNS: selalu bahasa Indonesia. */}
-          <Route path="/seri/:slug/jalur" element={<PathPage />} />
+          <Route path="/seri/:slug/jalur" element={<PathRedirect />} />
           <Route path="/seri/:slug/contoh-soal" element={<CpnsSamplesPage />} />
           <Route path="/seri/:slug/pratinjau-soal" element={<CpnsReviewPage />} />
         </Route>

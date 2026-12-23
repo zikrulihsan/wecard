@@ -29,7 +29,7 @@ export type PremiumSeries = {
   theme: DeckTheme;
   language: DeckLanguage;
   priceIdr: number;
-  /** Punya jalur level (migration 00016): halaman /seri/:slug/jalur. */
+  /** Punya jalur level (migration 00016): daftar level di halaman /seri/:slug. */
   hasPath: boolean;
   owned: boolean;
   volumes: PremiumVolume[];

@@ -2,11 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { m } from "framer-motion";
 import { Check, ChevronRight, Gift, Lock, Play } from "lucide-react";
-import { PathLink } from "@/components/premium/path-link";
 import { SeriesBanner } from "@/components/store/series-poster";
 import { seriesCover } from "@/lib/series-covers";
-import { applyLocalResults, fetchPathMap, findNextStep, type PathMap, type PathTopic } from "@/lib/path/api";
-import { readPendingResults } from "@/lib/path/activity";
+import PathPage from "@/pages/path";
 import { GuestCheckout } from "@/components/store/guest-checkout";
 import { LocalPlay } from "@/components/game/local-play";
 import { assignStances } from "@/lib/cards/stance";
@@ -31,15 +29,6 @@ type State = { status: "loading" | "error" | "ready"; series?: PremiumSeries | n
 
 /** Satu episode = satu section di volume (chapter). Section bantu (urutan ≥ 90) tidak ditampilkan. */
 type Episode = { id: string; name: string; icon: string | null; categoryId: string };
-
-type TopicProgress = { topic: PathTopic; owned: boolean };
-
-/** Level berikutnya di topik ini butuh beli (bukan gratis dan volumenya belum dimiliki). */
-function episodeLocked(progress?: TopicProgress) {
-  if (!progress) return false;
-  const next = progress.topic.levels.find((level) => !level.passed);
-  return Boolean(next && !next.free && !progress.owned);
-}
 
 /** "Vol. 1: TWK — Wawasan Kebangsaan" → "TWK — Wawasan Kebangsaan". */
 function chapterTitle(series: PremiumSeries, volume: PremiumVolume) {
@@ -66,10 +55,6 @@ export default function SeriesPage() {
   // Tamu yang menekan Beli: form email untuk produk itu (00017).
   const [guestBuy, setGuestBuy] = useState<{ product: CheckoutProduct; priceIdr: number } | null>(null);
   const [episodes, setEpisodes] = useState<Episode[]>([]);
-  // Seri berjalur: progres tiap topik (episode) dari peta jalur, untuk baris
-  // "Lanjut Level 2 · ★ 3/9" dan untuk tahu level berikutnya terkunci atau tidak.
-  const [progress, setProgress] = useState<Map<string, { topic: PathTopic; owned: boolean }>>(new Map());
-  const [pathMap, setPathMap] = useState<PathMap | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -102,34 +87,7 @@ export default function SeriesPage() {
     return () => { active = false; };
   }, [volumeIds]);
 
-  const hasPath = state.series?.hasPath === true;
-  useEffect(() => {
-    if (!hasPath) return;
-    let active = true;
-    fetchPathMap(slug)
-      .then((loaded) => {
-        if (!active || !loaded) return;
-        const map = signedIn !== true ? applyLocalResults(loaded, readPendingResults(slug)) : loaded;
-        setPathMap(map);
-        setProgress(new Map(map.volumes.flatMap((volume) => volume.topics.map((topic) => [topic.id, { topic, owned: volume.owned }] as const))));
-      })
-      .catch((cause) => console.error("[seri] gagal memuat progres jalur", cause));
-    return () => { active = false; };
-  }, [hasPath, slug, signedIn]);
-
   if (state.status === "ready" && !state.series) return <NotFound />;
-
-  function episodeLine(number: number, item?: TopicProgress) {
-    if (!item) return t.premium.episode(number);
-    const { topic, owned } = item;
-    const stars = topic.levels.reduce((sum, level) => sum + level.stars, 0);
-    const max = topic.levels.length * 3;
-    const next = topic.levels.find((level) => !level.passed);
-    if (!next) return t.premium.episodeDone(stars, max);
-    if (episodeLocked(item)) return t.premium.episodeLocked(next.stage);
-    if (stars === 0 && next.stage === 1) return next.free && !owned ? t.premium.episodeFree : t.premium.episodeStart;
-    return t.premium.episodeNext(next.stage, stars, max);
-  }
 
   async function openPreview(volume: PremiumVolume) {
     setBusy(`preview:${volume.id}`);
@@ -199,8 +157,90 @@ export default function SeriesPage() {
     );
   }
 
+  function renderHeader(series: PremiumSeries) {
+    return (
+      <header className="space-y-4">
+        <SeriesBanner slug={series.slug} theme={series.theme}>
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-white/85">
+            {seriesCover(series.slug)?.category[language] ?? t.premium.eyebrow} · {series.language.toUpperCase()}
+          </p>
+          <h1 className="max-w-[70%] text-2xl font-extrabold leading-tight drop-shadow sm:text-4xl">{series.name}</h1>
+          <p className="text-sm text-white/90">
+            {t.store.tileMeta(series.volumes.length, series.volumes.reduce((sum, volume) => sum + volume.cardTotal, 0), series.hasPath ? t.store.unitQuestions : t.store.unitCards)}
+          </p>
+        </SeriesBanner>
+        {series.description && <p className="px-4 leading-relaxed text-neutral-700 sm:px-6">{series.description}</p>}
+      </header>
+    );
+  }
+
+  function renderBuy(series: PremiumSeries) {
+    return (
+      <>
+      {series.owned ? (
+        <p className="flex items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+          <Check className="size-4" />{t.premium.seriesOwned}
+        </p>
+      ) : (
+        <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm sm:p-6">
+          <p className="text-sm text-muted-foreground">{t.premium.seriesIncludes}</p>
+          <div className="flex gap-2">
+            <Button size="lg" className="flex-1 rounded-full" disabled={busy !== null} onClick={() => buy({ product: "series", seriesId: series.id }, series.priceIdr)}>
+              {t.premium.buySeries(formatIdr(series.priceIdr))}
+            </Button>
+            {signedIn && (
+              <Button size="lg" variant="outline" className="rounded-full" disabled={busy !== null} aria-label={t.premium.gift} onClick={() => buy({ product: "series", seriesId: series.id, gift: true }, series.priceIdr)}>
+                <Gift className="size-4" />
+              </Button>
+            )}
+          </div>
+          {series.hasPath && series.volumes.some((volume) => !volume.owned) && (
+            // Seri berjalur tidak punya daftar chapter lagi: beli per materi di sini.
+            <div className="flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-3">
+              <span className="text-xs text-muted-foreground">{t.premium.orPerVolume}</span>
+              {series.volumes.filter((volume) => !volume.owned).map((volume) => (
+                <Button key={volume.id} size="sm" variant="outline" className="rounded-full" disabled={busy !== null} onClick={() => buy({ product: "volume", categoryId: volume.id }, volume.priceIdr)}>
+                  {shortVolumeName(series, volume).replace(/^Vol\.\s*\d+\s*:\s*/, "").split(/\s+[—–-]\s+/)[0]} · {formatIdr(volume.priceIdr)}
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {error && <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
+
+      {guestBuy && signedIn === false && (
+        <div ref={(node) => node?.scrollIntoView({ behavior: "smooth", block: "center" })}>
+          <GuestCheckout key={JSON.stringify(guestBuy.product)} product={guestBuy.product} priceIdr={guestBuy.priceIdr} />
+        </div>
+      )}
+        </>
+    );
+  }
+
   const series = state.series;
   const theme = series ? deckThemeStyle(series.theme) : null;
+
+  // Seri berjalur (CPNS): halaman detail sekaligus daftar level dan per jenis
+  // soal, seperti aplikasi streaming. Header dan kartu beli tetap dari sini.
+  if (state.status === "ready" && series?.hasPath) {
+    return (
+      <PathPage
+        embed={{
+          slug: series.slug,
+          top: (
+            <>
+              <BackLink href="/store" right={<LanguageSwitcher />}>{t.store.title}</BackLink>
+              {renderHeader(series)}
+            </>
+          ),
+          middle: <div id="beli" className="scroll-mt-4 space-y-3">{renderBuy(series)}</div>,
+          onBuy: () => document.getElementById("beli")?.scrollIntoView({ behavior: "smooth", block: "center" }),
+        }}
+      />
+    );
+  }
 
   return (
     <div className="relative min-h-dvh bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-4 py-8">
@@ -211,48 +251,9 @@ export default function SeriesPage() {
             <LoadError title={t.premium.notFoundTitle} onRetry={() => { setState({ status: "loading" }); setRetry((v) => v + 1); }} />
           ) : (
             <>
-              <header className="space-y-4">
-                <SeriesBanner slug={series.slug} theme={series.theme}>
-                  <p className="text-[11px] font-semibold uppercase tracking-widest text-white/85">
-                    {seriesCover(series.slug)?.category[language] ?? t.premium.eyebrow} · {series.language.toUpperCase()}
-                  </p>
-                  <h1 className="max-w-[70%] text-2xl font-extrabold leading-tight drop-shadow sm:text-4xl">{series.name}</h1>
-                  <p className="text-sm text-white/90">
-                    {t.store.tileMeta(series.volumes.length, series.volumes.reduce((sum, volume) => sum + volume.cardTotal, 0), series.hasPath ? t.store.unitQuestions : t.store.unitCards)}
-                  </p>
-                </SeriesBanner>
-                {series.description && <p className="px-4 leading-relaxed text-neutral-700 sm:px-6">{series.description}</p>}
-              </header>
+              {renderHeader(series)}
 
-              {series.hasPath && <PlayButtons slug={series.slug} map={pathMap} />}
-
-              {series.owned ? (
-                <p className="flex items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
-                  <Check className="size-4" />{t.premium.seriesOwned}
-                </p>
-              ) : (
-                <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm sm:p-6">
-                  <p className="text-sm text-muted-foreground">{t.premium.seriesIncludes}</p>
-                  <div className="flex gap-2">
-                    <Button size="lg" className="flex-1 rounded-full" disabled={busy !== null} onClick={() => buy({ product: "series", seriesId: series.id }, series.priceIdr)}>
-                      {t.premium.buySeries(formatIdr(series.priceIdr))}
-                    </Button>
-                    {signedIn && (
-                      <Button size="lg" variant="outline" className="rounded-full" disabled={busy !== null} aria-label={t.premium.gift} onClick={() => buy({ product: "series", seriesId: series.id, gift: true }, series.priceIdr)}>
-                        <Gift className="size-4" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {error && <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
-
-              {guestBuy && signedIn === false && (
-                <div ref={(node) => node?.scrollIntoView({ behavior: "smooth", block: "center" })}>
-                  <GuestCheckout key={JSON.stringify(guestBuy.product)} product={guestBuy.product} priceIdr={guestBuy.priceIdr} />
-                </div>
-              )}
+              {renderBuy(series)}
 
               <section className="space-y-3">
                 <h2 className="text-lg font-semibold">{t.premium.chapters}</h2>
@@ -284,20 +285,17 @@ export default function SeriesPage() {
                               <span className="text-xl" aria-hidden>{episode.icon ?? "🃏"}</span>
                               <span className="min-w-0 flex-1">
                                 <span className="block text-sm font-medium leading-snug">{episode.name}</span>
-                                <span className="block text-xs text-muted-foreground">{episodeLine(index + 1, progress.get(episode.id))}</span>
+                                <span className="block text-xs text-muted-foreground">{t.premium.episode(index + 1)}</span>
                               </span>
-                              {volume.owned || (series.hasPath && !episodeLocked(progress.get(episode.id)))
+                              {volume.owned
                                 ? <Play aria-hidden className="size-4 shrink-0 fill-current text-neutral-400" />
-                                : series.hasPath ? <Lock aria-hidden className="size-4 shrink-0 text-neutral-300" />
                                 : <ChevronRight aria-hidden className="size-4 shrink-0 text-neutral-300" />}
                             </>
                           );
                           const rowClass = "flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-neutral-50";
                           return (
                             <li key={episode.id}>
-                              {series.hasPath ? (
-                                <Link to={`/seri/${series.slug}/jalur?materi=${volume.volume}&topik=${episode.id}&main=1`} className={rowClass}>{body}</Link>
-                              ) : volume.owned ? (
+                              {volume.owned ? (
                                 <Link to={`/play/${volume.id}`} className={rowClass}>{body}</Link>
                               ) : (
                                 <button type="button" className={rowClass} disabled={busy !== null || volume.previewCount === 0} onClick={() => openPreview(volume)}>{body}</button>
@@ -349,31 +347,3 @@ export default function SeriesPage() {
   );
 }
 
-/**
- * Dua tombol seri berjalur, pola aplikasi streaming: tombol utama langsung
- * memutar level berikutnya (menyebut levelnya), tombol kedua membuka daftar level.
- * Sebelum peta jalur termuat, atau saat tidak ada level yang bisa dimainkan
- * (perlu beli / semua lulus), hanya tombol daftar level.
- */
-function PlayButtons({ slug, map }: { slug: string; map: PathMap | null }) {
-  const { t } = useI18n();
-  const step = map ? findNextStep(map) : null;
-  const node = step?.kind === "play" && step.node.kind !== "tryout" ? step.node : null;
-  if (!map || !node) return <PathLink seriesSlug={slug} />;
-  const started = map.volumes.some((volume) => volume.topics.some((topic) => topic.levels.some((level) => level.stars > 0 || level.passed)));
-  const to = `/seri/${slug}/jalur?materi=${node.volume.volume}&topik=${node.topic.id}&main=1`;
-  const title = node.kind === "exam"
-    ? t.path.playExam
-    : started ? t.path.playContinue(node.level.stage) : t.path.playStart(node.level.stage);
-  const hint = node.kind === "level" && node.level.free && !node.volume.owned
-    ? `${node.topic.name} · ${t.path.playFree}`
-    : node.topic.name;
-  return (
-    <div className="space-y-2">
-      <PathLink seriesSlug={slug} to={to} title={title} hint={hint} />
-      <Link to={`/seri/${slug}/jalur`} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full rounded-full border-neutral-300 bg-white")}>
-        {t.path.allLevels}
-      </Link>
-    </div>
-  );
-}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { m, useReducedMotion } from "framer-motion";
 import { Crown, Layers, Lock, Medal, Play, RotateCcw, Star, Timer, Trophy, X } from "lucide-react";
@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { CardLoader } from "@/components/ui/card-loader";
 import { LoadError } from "@/components/ui/load-error";
 import { BackLink } from "@/components/nav/back-link";
+import { PathLink } from "@/components/premium/path-link";
 import { OPTION_LETTERS } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
 import { useT } from "@/lib/i18n";
@@ -126,10 +127,18 @@ function StarRow({ stars, className, size = "size-3" }: { stars: number; classNa
  * Tombol "Lanjutkan", target harian, dan hari beruntun membuat orang tahu
  * harus mulai dari mana dan punya alasan kembali besok.
  */
-export default function PathPage() {
+/**
+ * Dipasang di halaman detail seri (/seri/:slug): `top` (banner) dan `middle`
+ * (kartu beli) dari halaman detail, lalu tombol main, daftar level, dan per
+ * jenis soal di bawahnya. Rute lama /seri/:slug/jalur dialihkan ke sana.
+ */
+export type PathEmbed = { slug: string; top: ReactNode; middle: ReactNode; onBuy: () => void };
+
+export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
   const t = useT();
   const navigate = useNavigate();
-  const { slug = "" } = useParams();
+  const { slug: routeSlug = "" } = useParams();
+  const slug = embed?.slug ?? routeSlug;
   const [searchParams, setSearchParams] = useSearchParams();
   const signedIn = useSignedIn();
   // Dibuka dari episode di halaman detail seri (?topik=<section>&main=1):
@@ -293,8 +302,20 @@ export default function PathPage() {
 
   // Tamu: tempelkan hasil yang dititip di perangkat supaya kemajuannya terlihat.
   const map = state.map && signedIn !== true ? applyLocalResults(state.map, readPendingResults(slug)) : state.map;
-  const goBuy = () => navigate(`/seri/${slug}`);
-  const goSignIn = () => navigate(`/login?redirect=${encodeURIComponent(`/seri/${slug}/jalur`)}`);
+  const pagePath = embed ? `/seri/${slug}` : `/seri/${slug}/jalur`;
+  // Di halaman detail kartu beli ada di halaman yang sama: tutup layar main lalu gulir ke sana.
+  const goBuy = embed
+    ? () => {
+      setPlaying(null);
+      setPractice(null);
+      setNotice(null);
+      window.setTimeout(embed.onBuy, 80);
+    }
+    : () => navigate(`/seri/${slug}`);
+  const goSignIn = () => navigate(`/login?redirect=${encodeURIComponent(pagePath)}`);
+  const buyLink = (className: string, children: ReactNode) => embed
+    ? <button type="button" onClick={goBuy} className={cn("w-full text-left", className)}>{children}</button>
+    : <Link to={`/seri/${slug}`} className={className}>{children}</Link>;
 
   if (practice && map) {
     const { volume, deck, cards, attempt, sample, review } = practice;
@@ -340,12 +361,13 @@ export default function PathPage() {
         quiz
         onExit={() => {
           // Dimulai dari episode di halaman detail: keluar kembali ke sana.
-          if (fromDetail.current) {
+          if (fromDetail.current && !embed) {
             fromDetail.current = false;
             if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
             else navigate(`/seri/${slug}`, { replace: true });
             return;
           }
+          fromDetail.current = false;
           setPlaying(null);
         }}
         renderDone={(results) => review ? (
@@ -436,16 +458,23 @@ export default function PathPage() {
       className="relative min-h-dvh bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-4 py-8 pb-28"
     >
       <div className="mx-auto max-w-screen-sm space-y-5">
-        <BackLink href={`/seri/${slug}`} right={<LanguageSwitcher />}>{map?.name ?? "FlipCard"}</BackLink>
+        {embed ? embed.top : <BackLink href={`/seri/${slug}`} right={<LanguageSwitcher />}>{map?.name ?? "FlipCard"}</BackLink>}
         {state.status === "loading" ? <CardLoader label={t.path.loading} /> :
           state.status === "error" || !map || !theme || !volume || !stars || !nextStep ? (
             <LoadError title={t.path.notFound} onRetry={() => { setState({ status: "loading" }); refresh(); }} />
           ) : (
             <>
+              {embed && (
+                <>
+                  <PlayNext map={map} disabled={busy} onStart={(node) => start(map, node)} />
+                  {embed.middle}
+                </>
+              )}
+
               {/* Ringkasan satu baris: hari beruntun, bintang, target harian, dan
                   tombol lanjut. Penjelasan seri sudah ada di halaman detail. */}
               <header className="flex items-center gap-1.5 rounded-2xl bg-white p-2 pl-2.5 shadow-sm">
-                <h1 className="sr-only">{map.name}</h1>
+                {!embed && <h1 className="sr-only">{map.name}</h1>}
                 <span
                   title={daily.atRisk ? t.path.streakAtRisk(daily.streak) : undefined}
                   className={cn("shrink-0 rounded-full px-2 py-1 text-xs font-semibold", daily.streak > 0 ? "bg-orange-100 text-orange-700" : "bg-neutral-100 text-neutral-600")}
@@ -462,7 +491,7 @@ export default function PathPage() {
                   🎯 {Math.min(daily.today, daily.goal)}/{daily.goal}
                 </span>
                 <span className="flex-1" />
-                {nextStep.kind === "play" ? (
+                {embed ? null : nextStep.kind === "play" ? (
                   <button
                     type="button"
                     disabled={busy}
@@ -480,7 +509,7 @@ export default function PathPage() {
 
               {signedIn === false && (
                 <Link
-                  to={`/login?redirect=${encodeURIComponent(`/seri/${slug}/jalur`)}`}
+                  to={`/login?redirect=${encodeURIComponent(pagePath)}`}
                   className="block rounded-2xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
                 >
                   {t.path.guestNote}
@@ -579,11 +608,11 @@ export default function PathPage() {
                     ))}
                   </ul>
                   {!volume.owned && (
-                    <Link to={`/seri/${slug}`} className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-sm shadow-sm">
+                    buyLink("flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-sm shadow-sm", <>
                       <Crown className="size-5 shrink-0 text-amber-500" />
                       <span className="flex-1 text-muted-foreground">{t.path.typePaidNote}</span>
                       <span className="shrink-0 font-semibold text-primary">{t.path.buy}</span>
-                    </Link>
+                    </>)
                   )}
                 </section>
               ) : (
@@ -603,11 +632,11 @@ export default function PathPage() {
                 </section>
 
                 {!volume.owned && (
-                  <Link to={`/seri/${slug}`} className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-sm shadow-sm">
+                  buyLink("flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-sm shadow-sm", <>
                     <Crown className="size-5 shrink-0 text-amber-500" />
                     <span className="flex-1 text-muted-foreground">{t.path.paidNote}</span>
                     <span className="shrink-0 font-semibold text-primary">{t.path.buy}</span>
-                  </Link>
+                  </>)
                 )}
 
                 <TryoutCard map={map} disabled={busy} onOpen={() => openTryout(map)} />
@@ -631,7 +660,9 @@ export default function PathPage() {
               <>
                 <span className="flex-1">{notice?.text}</span>
                 {notice?.buy && (
-                  <Link to={`/seri/${slug}`} className="shrink-0 font-semibold text-amber-300">{t.path.buy}</Link>
+                  embed
+                    ? <button type="button" onClick={goBuy} className="shrink-0 font-semibold text-amber-300">{t.path.buy}</button>
+                    : <Link to={`/seri/${slug}`} className="shrink-0 font-semibold text-amber-300">{t.path.buy}</Link>
                 )}
                 <button type="button" onClick={() => setNotice(null)} aria-label={t.path.close} className="shrink-0">
                   <X className="size-4" />
@@ -645,6 +676,26 @@ export default function PathPage() {
   );
 }
 
+
+/**
+ * Tombol utama di halaman detail: langsung memutar langkah berikutnya dan
+ * menyebut levelnya ("Lanjut Level 2", nama topik di bawahnya). Tidak tampil
+ * kalau tidak ada yang bisa dimainkan (perlu beli / semua lulus).
+ */
+function PlayNext({ map, disabled, onStart }: { map: PathMap; disabled: boolean; onStart: (node: PathNode) => void }) {
+  const t = useT();
+  const step = findNextStep(map);
+  if (step.kind !== "play") return null;
+  const node = step.node;
+  const started = countStars(map).earned > 0;
+  const title = node.kind === "tryout" ? t.path.tryout
+    : node.kind === "exam" ? t.path.playExam
+    : started ? t.path.playContinue(node.level.stage) : t.path.playStart(node.level.stage);
+  const hint = node.kind === "tryout" ? ""
+    : node.kind === "level" && node.level.free && !node.volume.owned ? `${node.topic.name} · ${t.path.playFree}`
+    : node.topic.name;
+  return <PathLink seriesSlug={map.slug} title={title} hint={hint} disabled={disabled} onClick={() => onStart(node)} />;
+}
 
 function TopicPath({
   volume,

@@ -1021,6 +1021,7 @@ export const id = {
 
   premium: {
     chapters: "Chapter & episode",
+    orPerVolume: "Atau beli per materi:",
     chapter: (n: number) => `Chapter ${n}`,
     episode: (n: number) => `Episode ${n}`,
     episodeDone: (stars: number, max: number) => `Semua level lulus · ★ ${stars}/${max}`,

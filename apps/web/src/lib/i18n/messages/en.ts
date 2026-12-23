@@ -986,6 +986,7 @@ export const en: Messages = {
   },
 
   premium: {
+    orPerVolume: "Or buy one subject:",
     chapters: "Chapters & episodes",
     chapter: (n: number) => `Chapter ${n}`,
     episode: (n: number) => `Episode ${n}`,
