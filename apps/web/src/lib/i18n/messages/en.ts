@@ -575,6 +575,7 @@ export const en: Messages = {
       generating: "Writing your cards…",
       generate: "Generate draft",
       waitHint: "Takes about 20–40 seconds. Don't close this page.",
+      recovering: "The connection dropped. Checking whether your draft was still made…",
       connectionError: "Connection problem. Please try again.",
       genericError: "Couldn't create the deck. Please try again.",
       balanceUnlimited: "Your account can make unlimited decks.",
@@ -673,7 +674,10 @@ export const en: Messages = {
       empty_deck: "The generated deck was empty. Please try again.",
       busy: "The AI model is at capacity. Try again in a little while.",
       unreachable: "Couldn't reach the AI service. Try again in a moment.",
-      save_failed: "The deck was created but couldn't be saved.",
+      timeout: "The AI took too long to answer. Try again, or ask for fewer cards.",
+      server_error: "Our server is having trouble. You weren't charged. Try again in a moment.",
+      save_failed: "The deck was created but couldn't be saved. You weren't charged. Please try again.",
+      revise_save_failed: "The revision couldn't be saved. Your old cards are safe. Please try again.",
       no_credits: "You're out of credits. Buy a credit pack to make more decks.",
       draft_open: "You still have an unsaved draft. Save or discard it first.",
       daily_limit: (limit: number | null) =>
@@ -688,6 +692,7 @@ export const en: Messages = {
     draftOpenBody: "Save or discard that draft before making a new deck.",
     continueDraft: "Continue draft",
     discardDraft: "Discard draft",
+    discardFailed: "The draft couldn't be discarded. Try again.",
   },
 
   auth: {
