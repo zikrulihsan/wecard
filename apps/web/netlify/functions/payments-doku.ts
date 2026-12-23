@@ -8,8 +8,9 @@ import { reportError, supabaseError } from "../../src/lib/observability";
 export const config: Config = { path: "/api/payments/doku" };
 
 /**
- * Notifikasi pembayaran dari DOKU. URL-nya dikirim di tiap permintaan
- * checkout (`override_notification_url`).
+ * Notifikasi pembayaran dari DOKU. URL ini harus diisi untuk tiap metode bayar
+ * di dashboard DOKU; `override_notification_url` dari checkout hanya bisa
+ * mengganti domainnya (mis. ke deploy preview), dengan path yang sama.
  *
  * Tanda tangan HMAC mencakup seluruh isi notifikasi, jadi isinya bisa dipakai
  * langsung; DOKU sendiri meminta cek status baru dipanggil 60 detik setelah

@@ -263,7 +263,10 @@ Midtrans memanggil webhook → tanda tangan diperiksa, status diambil ulang dari
 API Midtrans, nominal dicocokkan → `fulfill_credit_order()` menambah saldo
 sekali saja per pesanan.
 
-**Pesanan yang webhook-nya terlewat.** Function terjadwal
+**Pesanan yang webhook-nya terlewat.** Kalau pesanan masih `pending` sekitar
+satu menit setelah pembeli kembali, halamannya memanggil `/api/orders/check`:
+server menanyakan statusnya ke Midtrans atau DOKU (paling sering sekali per
+20 detik per pesanan). Untuk pembeli yang tidak kembali ke situs, function terjadwal
 `orders-reconcile` berjalan tiap 15 menit: setiap pesanan `pending` berumur
 5 menit–7 hari ditanyakan langsung ke API Midtrans dan diterapkan dengan
 aturan yang sama dengan webhook (`apps/web/netlify/orders.ts`). Pesanan yang
@@ -276,15 +279,25 @@ deploy produksi, tidak di `pnpm dev`.
 
 Pesanan baru tetap ke Midtrans sampai `PAYMENT_PROVIDER=doku` diset.
 
-1. Ambil Client ID dan Secret Key **sandbox** dari DOKU Back Office, lalu di
+1. Ambil Client ID dan Secret Key **sandbox** dari
+   [DOKU Sandbox](https://sandbox.doku.com/bo/login) (Settings → API Keys), lalu di
    deploy preview (bukan produksi) set `PAYMENT_PROVIDER=doku`,
    `DOKU_CLIENT_ID`, `DOKU_SECRET_KEY`, dan `DOKU_PRODUCTION=false`. Lakukan
-   satu pembelian uji sampai pesanannya lunas.
+   satu pembelian uji sampai pesanannya lunas, dibayar lewat
+   [simulator DOKU](https://sandbox.doku.com/integration/simulator/).
+   Variabel baru berlaku setelah preview di-deploy ulang.
 2. Setelah akun DOKU terverifikasi, set variabel yang sama di produksi dengan
    kunci produksi dan `DOKU_PRODUCTION=true`, lalu redeploy.
-3. Isi Notification URL di DOKU Back Office dengan
-   `https://flipcard.id/api/payments/doku`. Checkout juga mengirim URL ini di
-   tiap transaksi.
+3. Di dashboard DOKU (sandbox dan live masing-masing), buka Settings → Payment
+   Settings dan isi Notification URL **di setiap metode bayar yang aktif**
+   dengan `https://flipcard.id/api/payments/doku`. Kalau kosong, DOKU tidak
+   mengirim notifikasi sama sekali. Checkout hanya mengganti domainnya (mis. ke
+   deploy preview); path-nya harus sama.
+   Di sandbox (uji 23 Desember 2026, VA BCA dan Mandiri) notifikasi tetap tidak
+   terkirim walau URL sudah diisi; pesanan BCA lunas lewat `orders-reconcile`.
+   Di deploy preview `orders-reconcile` tidak terjadwal, jadi jalankan lewat **Run now**
+   di halaman fungsinya di Netlify. Setelah pindah ke live, pastikan satu
+   notifikasi benar-benar masuk (Settings → HTTP Notifications di DOKU).
 4. Biarkan `MIDTRANS_SERVER_KEY` terpasang minimal 7 hari, supaya pesanan lama
    yang masih menunggu tetap bisa lunas. Untuk kembali ke Midtrans, hapus
    `PAYMENT_PROVIDER` lalu redeploy.

@@ -133,7 +133,7 @@ async function resolveProduct(
     }
     return {
       order: { pack_id: `volume:${deck.id}`, amount_idr: deck.price_idr, product_type: "volume", category_id: deck.id, is_gift: gift },
-      itemName: deck.name.slice(0, 50),
+      itemName: deck.name,
     };
   }
 
@@ -151,7 +151,7 @@ async function resolveProduct(
     }
     return {
       order: { pack_id: `series:${series.id}`, amount_idr: series.price_idr, product_type: "series", series_id: series.id, is_gift: gift },
-      itemName: `Seri ${series.name}`.slice(0, 50),
+      itemName: `Seri ${series.name}`,
     };
   }
 

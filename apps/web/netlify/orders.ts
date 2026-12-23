@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { dokuUpdate, findDokuTransaction } from "./doku";
+import { findTransactionStatus, midtransUpdate } from "./midtrans";
 import type { PaymentProvider } from "../src/lib/payment-provider";
 import { reportError, supabaseError } from "../src/lib/observability";
 
@@ -16,8 +18,24 @@ export type PaymentUpdate = {
 };
 
 /**
+ * Tanyakan status pesanan ke penyedianya. `null`: penyedia belum punya
+ * transaksi untuk pesanan ini.
+ */
+export async function findPaymentUpdate(
+  order: { id: string; provider: PaymentProvider; provider_ref: string | null },
+): Promise<PaymentUpdate | null> {
+  if (order.provider === "doku") {
+    const transaction = order.provider_ref ? await findDokuTransaction(order.provider_ref) : null;
+    return transaction && dokuUpdate(transaction);
+  }
+  const status = await findTransactionStatus(order.id);
+  return status && midtransUpdate(status);
+}
+
+/**
  * Terapkan status transaksi dari penyedia pembayaran ke satu pesanan. Dipakai
- * webhook (`payments-midtrans`, `payments-doku`) dan pengecekan ulang terjadwal
+ * webhook (`payments-midtrans`, `payments-doku`), pengecekan dari halaman
+ * setelah bayar (`orders-check`), dan pengecekan ulang terjadwal
  * (`orders-reconcile`), supaya aturannya hanya ada di satu tempat:
  * nominal harus cocok, pelunasan lewat `fulfill_order` yang hanya berlaku
  * sekali per pesanan, dan pesanan gagal/kedaluwarsa hanya ditutup kalau

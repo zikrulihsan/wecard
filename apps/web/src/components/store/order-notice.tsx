@@ -26,10 +26,27 @@ async function readOrder(orderId: string): Promise<OrderRow | null> {
   return data ?? null;
 }
 
+const POLL_MS = 3000;
+const STOP_AFTER_MS = 150_000;
+/**
+ * Kapan server ikut diminta mengecek ke penyedia pembayaran, dihitung sejak
+ * halaman dibuka. DOKU meminta jeda 60 detik setelah pembayaran.
+ */
+const PROVIDER_CHECKS_MS = [60_000, 90_000, 120_000];
+
+async function checkWithProvider(orderId: string): Promise<void> {
+  await fetch("/api/orders/check", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ orderId }),
+  }).catch(() => undefined);
+}
+
 /**
  * Status pesanan setelah kembali dari halaman bayar (`?order=<id>`): tanyakan
- * sampai lunas/gagal. Webhook biasanya datang dalam hitungan detik; setelah
- * ±2 menit berhenti bertanya dan biarkan statusnya "menunggu". `refresh`
+ * sampai lunas/gagal. Webhook biasanya datang dalam hitungan detik; kalau
+ * tidak, server menanyakannya ke penyedia (`/api/orders/check`). Setelah
+ * 2,5 menit berhenti bertanya dan biarkan statusnya "menunggu". `refresh`
  * naik sekali saat lunas, supaya halaman memuat ulang saldo/katalog.
  */
 export function useOrderStatus(orderId: string | null) {
@@ -39,9 +56,15 @@ export function useOrderStatus(orderId: string | null) {
   useEffect(() => {
     if (!orderId) return;
     let active = true;
-    let attempts = 0;
+    const openedAt = Date.now();
+    let providerChecks = 0;
     let timer: ReturnType<typeof setTimeout>;
     const check = async () => {
+      if (Date.now() - openedAt >= (PROVIDER_CHECKS_MS[providerChecks] ?? Infinity)) {
+        providerChecks += 1;
+        await checkWithProvider(orderId);
+      }
+      if (!active) return;
       const data = await readOrder(orderId);
       if (!active) return;
       if (data?.status === "paid") {
@@ -55,8 +78,7 @@ export function useOrderStatus(orderId: string | null) {
         return;
       }
       setOrder({ state: "pending" });
-      attempts += 1;
-      if (attempts < 40) timer = setTimeout(check, 3000);
+      if (Date.now() - openedAt < STOP_AFTER_MS) timer = setTimeout(check, POLL_MS);
     };
     check();
     return () => { active = false; clearTimeout(timer); };
