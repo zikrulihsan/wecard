@@ -134,8 +134,11 @@ export default function PathPage() {
   const signedIn = useSignedIn();
   // Dibuka dari episode di halaman detail seri (?topik=<section>&main=1):
   // langsung main level berikutnya di topik itu, tanpa singgah di peta.
-  const autoTopic = useRef(searchParams.get("topik") ? { id: searchParams.get("topik") as string, play: searchParams.get("main") === "1" } : null);
-  const [autoPending, setAutoPending] = useState(() => Boolean(searchParams.get("topik")) && searchParams.get("main") === "1");
+  // Tanpa topik (?main=1 saja, dari tombol "Mulai mainkan gratis"): langkah berikutnya di seluruh jalur.
+  const autoTopic = useRef(searchParams.get("topik") || searchParams.get("main") === "1"
+    ? { id: searchParams.get("topik") ?? "", play: searchParams.get("main") === "1" }
+    : null);
+  const [autoPending, setAutoPending] = useState(() => searchParams.get("main") === "1");
   const fromDetail = useRef(false);
   const startRef = useRef<((map: PathMap, node: PathNode) => Promise<void>) | null>(null);
   const openRef = useRef<((map: PathMap, request: { id: string; play: boolean }) => void) | null>(null);
@@ -159,6 +162,16 @@ export default function PathPage() {
       return params;
     }, { replace: true });
     const map = signedIn !== true ? applyLocalResults(loaded, readPendingResults(slug)) : loaded;
+    if (!request.id) {
+      const step = findNextStep(map);
+      if (step.kind === "play") {
+        fromDetail.current = true;
+        startRef.current?.(map, step.node).finally(() => setAutoPending(false));
+      } else {
+        setAutoPending(false);
+      }
+      return;
+    }
     const volume = map.volumes.find((item) => item.topics.some((topic) => topic.id === request.id));
     const topic = volume?.topics.find((item) => item.id === request.id);
     const scroll = () => window.setTimeout(() => document.getElementById(`topik-${request.id}`)?.scrollIntoView({ block: "center" }), 60);

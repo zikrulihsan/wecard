@@ -3,12 +3,12 @@ import { ChevronRight, Trophy } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-/** Tombol ke jalur level seri kuis (/seri/:slug/jalur). */
+/** Tombol "Mulai mainkan gratis": langsung memutar level berikutnya di jalur seri kuis. */
 export function PathLink({ seriesSlug, className }: { seriesSlug: string; className?: string }) {
   const t = useT();
   return (
     <Link
-      to={`/seri/${seriesSlug}/jalur`}
+      to={`/seri/${seriesSlug}/jalur?main=1`}
       className={cn("group flex items-center gap-3 rounded-2xl bg-neutral-900 p-4 text-white shadow-lg transition hover:bg-neutral-800 active:scale-[0.99]", className)}
     >
       <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-neutral-900">
