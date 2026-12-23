@@ -104,7 +104,7 @@ export default function SessionPage() {
   // dilanjutkan langsung ke kartunya. "pending" = belum diputuskan karena
   // store baru terisi dari localStorage setelah mount.
   const reduceMotion = useReducedMotion();
-  const [intro, setIntro] = useState<"pending" | "show" | "done">("pending");
+  const [intro, setIntro] = useState<"pending" | "show" | "dealt" | "done">("pending");
   // Diputuskan sekali, saat render pertama setelah store terisi (setState
   // ketika render, dijaga kondisi, supaya tidak ada render kosong tambahan).
   if (intro === "pending" && mounted && isActive) {
@@ -160,7 +160,7 @@ export default function SessionPage() {
     setDirection(1);
     nextCard();
   };
-  const dealing = intro !== "done";
+  const dealing = intro === "pending" || intro === "show";
   // Kartu sudah selesai dibaca: ketuk di luar kartu untuk lanjut.
   const canTapAdvance = !dealing && isCardRevealed && !awaitingAnswer;
   const tapOutside = (event: { target: EventTarget; currentTarget: EventTarget }) => {
@@ -232,9 +232,11 @@ export default function SessionPage() {
           keluar tidak pernah saling mendorong lewat layout. */}
       <div className="relative flex-1 min-h-0 overflow-hidden">
         {intro === "show" ? (
-          <DeckShuffle label={t.game.deckCards(cards.length)} cardClass={theme.card} onDone={() => setIntro("done")} />
-        ) : intro === "done" && (
-        <AnimatePresence initial custom={direction}>
+          <DeckShuffle label={t.game.deckCards(cards.length)} cardClass={theme.card} onDone={() => setIntro("dealt")} />
+        ) : intro !== "pending" && (
+        // Sesudah kocokan, kartu pertama sudah mendarat di tempatnya, jadi
+        // muncul tanpa animasi masuk lagi.
+        <AnimatePresence initial={intro !== "dealt"} custom={direction}>
           <SwipeableCard
             key={currentCard.id}
             card={currentCard}
