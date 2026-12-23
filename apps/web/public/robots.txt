@@ -1,0 +1,9 @@
+User-agent: *
+Disallow: /api/
+Disallow: /callback
+Disallow: /create
+Disallow: /hadiah/
+Disallow: /kredit
+Disallow: /profile
+
+Sitemap: https://flipcard.id/sitemap.xml

@@ -5,7 +5,7 @@ import "@/styles.css";
 
 /**
  * Setelah deploy baru, tab yang masih terbuka memegang daftar chunk lama
- * yang sudah tidak ada di server (Netlify menjawabnya dengan index.html), jadi
+ * yang sudah tidak ada di server (Netlify menjawabnya 404), jadi
  * membuka halaman lazy berikutnya gagal — tanpa ini layarnya putih kosong.
  * Muat ulang sekali untuk mengambil versi baru; kalau baru saja dicoba dan
  * masih gagal, biarkan ErrorBoundary menampilkan pesan.

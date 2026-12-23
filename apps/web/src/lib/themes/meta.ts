@@ -4,16 +4,16 @@
  *
  * FlipCard adalah SPA, sedangkan WhatsApp/Facebook tidak menjalankan
  * JavaScript saat membuat pratinjau link. Jadi plugin di vite.config.ts
- * menyalin index.html ke `dist/<slug>/index.html` dengan judul, deskripsi,
+ * menyalin index.html ke `dist/<slug>.html` dengan judul, deskripsi,
  * dan tag Open Graph dari daftar ini. Netlify menyajikan berkas itu untuk
- * `/<slug>` (berkas yang ada menang atas rewrite SPA), lalu React Router
+ * `/<slug>` (lihat dist/_redirects), lalu React Router
  * merender halamannya seperti biasa.
  *
  * Sengaja tanpa import (termasuk alias `@/`), karena file ini ikut dibundel
  * bersama vite.config.ts.
  */
 export type ThemePageMeta = {
-  /** Path halaman tanpa garis miring, juga nama foldernya di dist. */
+  /** Path halaman tanpa garis miring, juga nama berkasnya di dist. */
   slug: string;
   title: string;
   description: string;
