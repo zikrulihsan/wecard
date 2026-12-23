@@ -8,7 +8,8 @@ P_MAKNA = "Makna peristiwa sejarah: rumuskan nilai inti peristiwanya dalam satu 
 P_PERN = "Pernyataan bernomor: uji satu per satu terhadap nilai yang ditanya; coret yang sempit, berlebihan, atau keliru secara fakta."
 P_LAWAN = "Sikap paling bertentangan: cari opsi yang memecah, merendahkan kelompok lain, atau mendahulukan kelompok sendiri di atas bangsa."
 P_KONFLIK = "Konflik antarwarga: opsi terbaik mempertemukan kedua pihak, menegakkan aturan yang sama untuk semua, dan menyentuh akar masalah."
-P_PERUMUSAN = "Sejarah perumusan dasar negara: ingat urutannya. Sidang I BPUPKI (29 Mei–1 Juni 1945) membahas dasar negara, Panitia Sembilan (22 Juni) merumuskan Piagam Jakarta, sidang II BPUPKI (10–17 Juli) membahas rancangan UUD, lalu PPKI (18 Agustus) mengesahkan UUD."
+P_PERUMUSAN = ("Perumusan dasar negara: soal SKD jarang menanya tanggal; yang dinilai makna dan teladannya. Para tokoh berbeda pendapat, "
+               "lalu mencari titik temu lewat musyawarah dan mendahulukan persatuan. Pilih opsi yang meneladani cara itu.")
 P_TABEL = "Tabel nilai: cocokkan tiap baris dengan makna inti peristiwanya; baris yang membalik makna itulah jawabannya."
 
 TOPIC = {
@@ -83,10 +84,16 @@ TOPIC = {
          ], "key": 2,
          "explanation": "Kemerdekaan diisi dengan kerja nyata yang mendekatkan cita-cita adil dan makmur; bagi ASN wujud paling langsungnya adalah pelayanan publik yang baik setiap hari. Upacara dan unggahan baik, tetapi bersifat seremonial dan tidak menyentuh tugas pokoknya."},
         {"level": 1, "pattern": P_PERUMUSAN,
-         "passage": "Dalam sidang pertama BPUPKI, beberapa tokoh menyampaikan gagasan tentang dasar negara, antara lain Muhammad Yamin pada 29 Mei 1945, Soepomo pada 31 Mei 1945, dan Soekarno pada 1 Juni 1945.",
-         "q": "Tokoh yang dalam pidatonya pada 1 Juni 1945 mengusulkan nama Pancasila untuk dasar negara adalah…",
-         "options": ["Soekarno", "Mohammad Hatta", "Muhammad Yamin", "Soepomo", "Ki Hajar Dewantara"], "key": 0,
-         "explanation": "Soekarno menyampaikan pidato tentang dasar negara pada 1 Juni 1945 dan menamainya Pancasila, sehingga tanggal itu diperingati sebagai Hari Lahir Pancasila. Yamin dan Soepomo juga berpidato di sidang yang sama, tetapi pada 29 dan 31 Mei.",
+         "passage": "Pada 1 Juni 1945, dalam sidang pertama BPUPKI, Soekarno menyampaikan gagasan dasar negara yang ia namai Pancasila. Gagasan itu ditawarkan sebagai dasar yang dapat menampung semua golongan, dan tanggal tersebut kini diperingati sebagai Hari Lahir Pancasila.",
+         "q": "Makna peringatan Hari Lahir Pancasila yang paling tepat bagi pelajar masa kini adalah…",
+         "options": [
+             "Meneladani semangat para pendiri bangsa mencari dasar bersama yang menyatukan semua golongan",
+             "Menghafal isi pidato Soekarno secara lengkap sebagai bahan ujian sekolah",
+             "Mengakui Soekarno sebagai satu-satunya perumus dasar negara Indonesia",
+             "Mengisi hari libur dengan berwisata bersama keluarga dan teman",
+             "Mengutamakan gagasan tokoh nasional daripada pendapat masyarakat biasa",
+         ], "key": 0,
+         "explanation": "Peringatan sejarah dimaknai lewat nilai yang bisa diteladani, yaitu kesediaan mencari dasar bersama di tengah perbedaan golongan. Menghafal pidato berhenti pada pengetahuan, sedangkan menyebut Soekarno satu-satunya perumus keliru karena Pancasila lahir dari pembahasan bersama sampai disahkan PPKI.",
          "sumber": "Pidato Soekarno 1 Juni 1945 di sidang pertama BPUPKI (29 Mei–1 Juni 1945); Keppres 24/2016 tentang Hari Lahir Pancasila."},
         {"level": 1, "pattern": P_MAKNA,
          "passage": "Ki Hajar Dewantara mendirikan Taman Siswa pada 1922 agar anak-anak bumiputra bisa bersekolah ketika pendidikan masih dibatasi pemerintah kolonial. Tanggal lahirnya, 2 Mei, kini diperingati sebagai Hari Pendidikan Nasional.",
@@ -184,16 +191,17 @@ TOPIC = {
          ], "key": 1,
          "explanation": "Serangan itu mematahkan propaganda Belanda dan memperkuat posisi Indonesia dalam diplomasi internasional. Perjuangan bersenjata dan diplomasi justru berjalan bersama, bukan saling menggantikan."},
         {"level": 2, "pattern": P_PERUMUSAN,
-         "q": "Hasil sidang PPKI tanggal 18 Agustus 1945 adalah nomor…",
+         "passage": "Sehari setelah proklamasi, pada 18 Agustus 1945, PPKI bersidang. Hari itu juga PPKI mengesahkan Undang-Undang Dasar serta memilih presiden dan wakil presiden pertama.",
+         "q": "Makna sidang PPKI tersebut bagi bangsa Indonesia ditunjukkan oleh nomor…",
          "statements": [
-             "Mengesahkan Undang-Undang Dasar 1945",
-             "Memilih Soekarno dan Mohammad Hatta sebagai presiden dan wakil presiden",
-             "Membagi wilayah Indonesia menjadi 8 provinsi",
-             "Membentuk Badan Keamanan Rakyat",
+             "Negara yang baru merdeka segera memiliki dasar hukum dan pemimpin yang sah",
+             "Kemerdekaan dilengkapi perangkat ketatanegaraan sehingga tidak terjadi kekosongan kekuasaan",
+             "Para tokoh mendahulukan kepentingan bangsa dengan bergerak cepat setelah proklamasi",
+             "Undang-Undang Dasar yang disahkan hari itu tidak boleh diubah oleh generasi berikutnya",
          ],
-         "options": ["(1) dan (3)", "(2) dan (4)", "(1), (2), dan (3)", "(1) dan (2)", "(1), (2), (3), dan (4)"], "key": 3, "keep_order": True,
-         "explanation": "Pada 18 Agustus 1945 PPKI mengesahkan UUD 1945 serta memilih Soekarno dan Hatta. Pembagian 8 provinsi (bersama 12 kementerian) diputuskan pada 19 Agustus, dan Badan Keamanan Rakyat dibentuk pada 22 Agustus 1945.",
-         "sumber": "Hasil sidang PPKI 18, 19, dan 22 Agustus 1945."},
+         "options": ["(1) dan (2)", "(1), (2), dan (3)", "(2) dan (4)", "(1), (3), dan (4)", "(1), (2), (3), dan (4)"], "key": 1, "keep_order": True,
+         "explanation": "Pengesahan UUD dan pemilihan pemimpin membuat negara baru langsung punya dasar hukum dan pemerintahan (1, 2), dan kecepatan itu menunjukkan para tokoh mendahulukan kepentingan bangsa (3). Pernyataan (4) keliru karena UUD 1945 memang dapat diubah, dan sudah diamandemen empat kali pada 1999–2002.",
+         "sumber": "Sidang PPKI 18 Agustus 1945; Pasal 37 UUD 1945 tentang perubahan UUD; amandemen 1999–2002."},
         {"level": 2, "pattern": P_LAWAN,
          "passage": "Dalam rapat perekrutan tenaga pendukung di sebuah kantor daerah, beberapa usulan disampaikan peserta rapat.",
          "q": "Usulan yang paling bertentangan dengan nilai nasionalisme adalah…",
@@ -219,16 +227,17 @@ TOPIC = {
          ], "key": 4,
          "explanation": "Ikrar ketiga berbunyi menjunjung bahasa persatuan, bahasa Indonesia, berbeda dengan dua ikrar pertama yang memakai kata \"satu\". Rumusan itu menempatkan bahasa Indonesia sebagai pemersatu, sementara bahasa daerah tetap dihargai sebagai kekayaan bangsa. Opsi bahwa ikrar hanya berlaku bagi pemuda masa itu keliru karena nilainya terus menjadi pegangan bangsa."},
         {"level": 3, "pattern": P_PERUMUSAN,
-         "q": "Urutan peristiwa yang benar adalah…",
-         "statements": [
-             "PPKI mengesahkan Undang-Undang Dasar",
-             "Panitia Sembilan merumuskan Piagam Jakarta",
-             "Soekarno menyampaikan pidato dasar negara dalam sidang BPUPKI",
-             "BPUPKI membahas rancangan undang-undang dasar dalam sidang kedua",
-         ],
-         "options": ["(2), (3), (4), (1)", "(3), (4), (2), (1)", "(4), (3), (2), (1)", "(3), (2), (1), (4)", "(3), (2), (4), (1)"], "key": 4, "keep_order": True,
-         "explanation": "Pidato Soekarno 1 Juni 1945 (3), Piagam Jakarta 22 Juni 1945 (2), sidang kedua BPUPKI 10–17 Juli 1945 (4), lalu pengesahan UUD oleh PPKI 18 Agustus 1945 (1). Jebakannya menaruh Piagam Jakarta sebelum sidang pertama atau pengesahan UUD sebelum sidang kedua BPUPKI.",
-         "sumber": "Sidang I BPUPKI 29 Mei–1 Juni 1945, Piagam Jakarta 22 Juni 1945, sidang II BPUPKI 10–17 Juli 1945, sidang PPKI 18 Agustus 1945."},
+         "passage": "Dalam sidang BPUPKI, Muhammad Yamin, Soepomo, dan Soekarno mengajukan gagasan dasar negara yang berbeda. Perbedaan itu lalu dibahas dalam panitia kecil yang beranggotakan wakil berbagai golongan sampai lahir rumusan yang dapat diterima bersama. Kini, tim penyusun rencana kerja sebuah kantor terbelah karena dua kelompok mengajukan program berbeda yang sama-sama punya alasan kuat.",
+         "q": "Langkah ketua tim yang paling meneladani cara para pendiri bangsa tersebut adalah…",
+         "options": [
+             "Memilih program kelompok yang anggotanya lebih banyak agar keputusan cepat diambil",
+             "Meminta atasan yang memutuskan agar tidak ada kelompok yang merasa dikalahkan",
+             "Menjalankan kedua program sekaligus walau anggarannya hanya cukup untuk satu",
+             "Menunda penyusunan rencana kerja sampai kedua kelompok berhenti berselisih",
+             "Membentuk tim kecil berisi wakil kedua kelompok untuk merumuskan program bersama",
+         ], "key": 4,
+         "explanation": "Para pendiri bangsa tidak memaksakan satu gagasan, tetapi mempertemukan wakil tiap golongan dalam panitia kecil sampai lahir rumusan yang diterima semua pihak. Tim kecil dari kedua kelompok meniru cara itu. Suara terbanyak dan keputusan atasan memang cepat, tetapi melewatkan proses mencari titik temu.",
+         "sumber": "Sidang I BPUPKI 29 Mei–1 Juni 1945 dan Panitia Sembilan yang merumuskan Piagam Jakarta 22 Juni 1945."},
         {"level": 3, "pattern": P_PERN,
          "passage": "Seorang peserta pelatihan menulis beberapa pernyataan tentang makna Kebangkitan Nasional.",
          "statements": [
