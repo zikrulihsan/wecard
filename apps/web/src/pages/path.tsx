@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { m, useReducedMotion } from "framer-motion";
-import { ChevronDown, ChevronRight, Crown, Layers, Lock, Medal, Play, RotateCcw, Shuffle, Star, Timer, X } from "lucide-react";
+import { ChevronDown, Crown, Layers, Lock, Medal, Play, RotateCcw, Shuffle, Star, Timer, X } from "lucide-react";
 import type { CardTimerSettings, GameCard } from "@flipcard/types";
 import { LocalPlay } from "@/components/game/local-play";
 import { scoreQuiz } from "@/components/game/quiz-score";
@@ -701,41 +701,31 @@ function PlayNext({ map, disabled, onStart }: { map: PathMap; disabled: boolean;
   const t = useT();
   const toTopics = () => document.getElementById("pilih-topik")?.scrollIntoView({ behavior: "smooth", block: "start" });
   const step = countStars(map).earned > 0 ? findNextStep(map) : null;
-  if (step?.kind !== "play") {
-    return (
-      <button
-        type="button"
-        onClick={toTopics}
-        className="flex w-full items-center justify-center gap-1.5 rounded-2xl bg-white px-4 py-3 text-sm font-semibold shadow-sm transition-transform active:scale-[0.99]"
-      >
-        {t.path.pickTopicSelf}<ChevronDown className="size-4 text-neutral-400" />
-      </button>
-    );
-  }
-  const node = step.node;
+  const node = step?.kind === "play" ? step.node : null;
   return (
     <>
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={() => onStart(node)}
-      className="flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left shadow-sm transition-transform active:scale-[0.99] disabled:opacity-60"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold">{node.kind === "exam" ? t.path.playExam
-          // Level 1 berarti topik baru, bukan lanjutan dari yang terakhir dimainkan.
-          : node.level.stage === 1 ? t.path.playStart(1) : t.path.playNextLevel(node.level.stage)}</span>
-        <span className="block truncate text-xs text-muted-foreground">{node.topic.name}</span>
-      </span>
-      <ChevronRight className="size-5 shrink-0 text-neutral-400" />
-    </button>
-    <button
-      type="button"
-      onClick={toTopics}
-      className="flex w-full items-center justify-center gap-1 py-2 text-sm font-medium text-muted-foreground"
-    >
-      {t.path.pickTopicOther}<ChevronDown className="size-4" />
-    </button>
+      {node && (
+        <PathLink
+          light
+          seriesSlug={map.slug}
+          title={node.kind === "exam" ? t.path.playExam
+            // Level 1 berarti topik baru, bukan lanjutan dari yang terakhir dimainkan.
+            : node.level.stage === 1 ? t.path.playStart(1) : t.path.playNextLevel(node.level.stage)}
+          hint={node.topic.name}
+          icon={<Medal className="size-5" />}
+          disabled={disabled}
+          onClick={() => onStart(node)}
+        />
+      )}
+      <PathLink
+        light
+        seriesSlug={map.slug}
+        title={node ? t.path.pickTopicOther : t.path.pickTopicSelf}
+        hint={map.volumes.map((volume) => volumeTabLabel(map, volume)).join(" · ")}
+        icon={<Layers className="size-5" />}
+        arrow={<ChevronDown className="size-5" />}
+        onClick={toTopics}
+      />
     </>
   );
 }
