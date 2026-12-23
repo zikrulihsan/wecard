@@ -263,7 +263,7 @@ export const id = {
           eyebrow: "Latihan SKD CPNS 2026",
           title: "Latihan SKD CPNS",
           body: "Soal TWK, TIU, dan TKP sesuai kisi-kisi terbaru, dengan pembahasan di balik kartu.",
-          points: ["420 soal dalam jalur level per topik", "Level 1 tiap materi gratis", "Bisa dicicil 10 soal sambil menunggu"],
+          points: ["621 soal, latihan per level atau per jenis soal", "Level 1 tiap materi gratis", "Bisa dicicil 10 soal sambil menunggu"],
         },
         english: {
           eyebrow: "English",

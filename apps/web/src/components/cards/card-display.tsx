@@ -12,6 +12,7 @@ import {
   isAutoGraded,
   skipsCover,
 } from "@/lib/cards/formats";
+import { cardSizeClass } from "@/lib/cards/size";
 import { STANCE_COPY, stanceOf } from "@/lib/cards/stance";
 import { shuffle } from "@/lib/game/shuffle";
 import { cn } from "@/lib/utils";
@@ -195,14 +196,10 @@ export function CardDisplay({
   );
 
   return (
-    // max-h-full menjaga kartu tetap muat di layar pendek (HP kecil /
-    // lanskap) tanpa memaksa halaman ikut ter-scroll.
     <div
       className={cn(
-        "w-full cursor-pointer no-select",
-        // Mode latihan: kartu memakai seluruh tinggi layar supaya soal
-        // panjang, tabel, dan lima pilihan muat tanpa banyak menggulir.
-        quizMode ? "h-full max-w-md" : "max-w-sm max-h-full aspect-[3/4]",
+        "cursor-pointer no-select",
+        cardSizeClass(quizMode),
         // touch-manipulation mematikan zoom ketuk-dua-kali di iOS, yang mudah
         // terpicu saat kartu diketuk cepat untuk dibalik.
         "touch-manipulation"

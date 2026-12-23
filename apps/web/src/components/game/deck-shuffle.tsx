@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { m } from "framer-motion";
+import { cardSizeClass } from "@/lib/cards/size";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -22,12 +23,22 @@ type Rect = { left: number; top: number; width: number; height: number };
  * terlihat dari depan; segepok kartu dari bawah ditarik ke samping, naik ke
  * atas tumpukan, lalu dirapikan lagi, tiga kali bergantian kiri-kanan.
  * Setelah itu kartu teratas dibalik sambil membesar sampai seukuran kartu
- * soal (lebar dan tinggi area kartu di layar main), lalu soal pertama muncul
- * tepat di tempatnya. Bisa
- * dilewati dengan mengetuk; dilewati otomatis kalau pemain memilih gerak
+ * soal di mode yang sedang dimainkan, lalu soal pertama muncul tepat di
+ * tempatnya. Bisa dilewati dengan mengetuk; dilewati otomatis kalau pemain memilih gerak
  * minimal.
  */
-export function DeckShuffle({ label, cardClass, onDone }: { label: string; cardClass: string; onDone: () => void }) {
+export function DeckShuffle({
+  label,
+  cardClass,
+  quizMode = false,
+  onDone,
+}: {
+  label: string;
+  cardClass: string;
+  /** Sama dengan `quizMode` di CardDisplay: menentukan ukuran kartu soalnya. */
+  quizMode?: boolean;
+  onDone: () => void;
+}) {
   const t = useT();
   const [order, setOrder] = useState(() => Array.from({ length: DECK_CARDS }, (_, i) => i));
   const orderRef = useRef(order);
@@ -35,6 +46,7 @@ export function DeckShuffle({ label, cardClass, onDone }: { label: string; cardC
   const [dealing, setDealing] = useState<{ from: Rect; to: Rect } | null>(null);
   const areaRef = useRef<HTMLButtonElement>(null);
   const deckRef = useRef<HTMLDivElement>(null);
+  const targetRef = useRef<HTMLSpanElement>(null);
   const done = useRef(onDone);
   useEffect(() => {
     done.current = onDone;
@@ -62,16 +74,14 @@ export function DeckShuffle({ label, cardClass, onDone }: { label: string; cardC
     timers.push(setTimeout(() => {
       const area = areaRef.current?.getBoundingClientRect();
       const deck = deckRef.current?.getBoundingClientRect();
-      if (!area || !deck) {
+      const target = targetRef.current?.getBoundingClientRect();
+      if (!area || !deck || !target) {
         done.current();
         return;
       }
-      // Sama dengan kartu soal di layar main: px-6 py-2, lebar maks. 28rem.
-      const width = Math.min(area.width - 48, 448);
-      const height = area.height - 16;
       setDealing({
         from: { left: deck.left - area.left, top: deck.top - area.top - (DECK_CARDS - 1) * 2.5, width: deck.width, height: deck.height },
-        to: { left: (area.width - width) / 2, top: 8, width, height },
+        to: { left: target.left - area.left, top: target.top - area.top, width: target.width, height: target.height },
       });
     }, at + 120));
     // Cadangan kalau animasi selesai tidak terpanggil (tab di latar belakang).
@@ -88,6 +98,11 @@ export function DeckShuffle({ label, cardClass, onDone }: { label: string; cardC
       className="absolute inset-0 flex flex-col items-center justify-center gap-8 px-6"
       style={{ perspective: 900 }}
     >
+      {/* Tempat mendarat, tak terlihat: bingkai dan ukuran yang sama dengan
+          kartu soal di layar main, untuk diukur. */}
+      <span aria-hidden className="pointer-events-none invisible absolute inset-0 flex items-center justify-center px-6 py-2">
+        <span ref={targetRef} className={cardSizeClass(quizMode)} />
+      </span>
       <div ref={deckRef} className="relative aspect-[3/4] w-[min(52vw,12.5rem)]" aria-hidden>
         {order.map((id, position) => {
           const out = pulled?.ids.includes(id) ?? false;

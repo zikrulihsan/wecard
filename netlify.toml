@@ -32,6 +32,10 @@
   status = 200
 
 [[redirects]]
-  from = "/*"
-  to = "/index.html"
+  from = "/api/payments/doku"
+  to = "/.netlify/functions/payments-doku"
   status = 200
+
+# Rute halaman (rewrite ke index.html) dibuat saat build di dist/_redirects,
+# lihat netlifyRoutes() di apps/web/vite.config.ts. Jangan tambahkan "/*" ke
+# index.html di sini: URL yang tidak dikenal harus dijawab 404.

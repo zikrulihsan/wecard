@@ -7,8 +7,8 @@ import { LEGAL_PAGES, type LegalDoc } from "@/lib/legal/content";
 import { useI18n } from "@/lib/i18n";
 
 /**
- * Halaman Syarat, Privasi, dan Refund. Publik (tanpa login), karena Midtrans
- * dan calon pembeli membacanya sebelum punya akun.
+ * Halaman Syarat, Privasi, dan Refund. Publik (tanpa login), karena penyedia
+ * pembayaran dan calon pembeli membacanya sebelum punya akun.
  */
 export default function LegalPage({ doc }: { doc: LegalDoc }) {
   const { t, language } = useI18n();

@@ -24,7 +24,7 @@ const BEST_VALUE = CREDIT_PACKS.reduce((best, pack) =>
 /**
  * Kredit AI untuk membuat deck sendiri. Dipisah dari Toko supaya Toko fokus
  * menjual paket deck. Pembelian: tombol beli → `/api/credits/checkout` →
- * halaman bayar Midtrans → kembali ke `/kredit?order=<id>` (atau `/store`
+ * halaman bayar → kembali ke `/kredit?order=<id>` (atau `/store`
  * untuk pesanan lama), lalu halaman ini menunggu webhook menandai pesanannya
  * lunas. Saldo hanya bertambah lewat webhook, bukan dari halaman ini.
  */

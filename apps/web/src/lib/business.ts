@@ -2,11 +2,11 @@
  * Identitas usaha dan kontak bantuan — dipakai footer, halaman Toko, dan
  * halaman Syarat, Privasi, serta Refund.
  *
- * Midtrans biasanya memeriksa nama usaha, kontak, dan halaman kebijakan ini
+ * Penyedia pembayaran biasanya memeriksa nama usaha, kontak, dan halaman kebijakan ini
  * saat meninjau akun produksi.
  */
 export const BUSINESS = {
-  /** Nama pemilik usaha / badan usaha yang tercatat di Midtrans. */
+  /** Nama pemilik usaha / badan usaha yang tercatat di penyedia pembayaran. */
   legalName: "Ahsan Project",
   /** Nama produk yang dilihat pengguna. */
   productName: "FlipCard",
@@ -24,7 +24,7 @@ export const BUSINESS = {
   /** Batas waktu mengajukan refund setelah pembayaran. */
   refundWindowDays: 7,
   /** Tanggal kebijakan terakhir diperbarui. */
-  policyUpdatedAt: "19 Desember 2026",
+  policyUpdatedAt: "23 Desember 2026",
 } as const;
 
 /** Berapa lama isian bebas formulir AI disimpan sebelum dikosongkan otomatis. */

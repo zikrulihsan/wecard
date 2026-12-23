@@ -4,7 +4,7 @@ import { useT } from "@/lib/i18n";
 
 /**
  * Footer publik: tautan kebijakan dan kontak bantuan. Dipakai di landing dan
- * halaman kebijakan — Midtrans memeriksa keduanya ada di situs.
+ * halaman kebijakan — penyedia pembayaran memeriksa keduanya ada di situs.
  */
 export function SiteFooter() {
   const t = useT();
