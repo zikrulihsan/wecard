@@ -2,16 +2,20 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { DEFAULT_REDIRECT, safePath } from "@/lib/safe-path";
+import { createGoogleSignInUrl, usesDirectGoogleSignIn } from "@/lib/google-oauth";
 import { OAUTH_REDIRECT_KEY } from "@/lib/oauth";
 import { useT } from "@/lib/i18n";
 
 export function GoogleSignInButton({
   redirect = DEFAULT_REDIRECT,
   disabled = false,
+  loginHint,
   onError,
 }: {
   redirect?: string;
   disabled?: boolean;
+  /** Email yang ditawarkan lebih dulu di layar Google (mis. email saat membayar). */
+  loginHint?: string;
   onError: (message: string) => void;
 }) {
   const t = useT();
@@ -27,9 +31,16 @@ export function GoogleSignInButton({
 
     try {
       sessionStorage.setItem(OAUTH_REDIRECT_KEY, safePath(redirect, DEFAULT_REDIRECT));
+      if (usesDirectGoogleSignIn()) {
+        window.location.assign(await createGoogleSignInUrl(loginHint));
+        return;
+      }
       const { error } = await createClient().auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: callback.toString() },
+        options: {
+          redirectTo: callback.toString(),
+          ...(loginHint ? { queryParams: { login_hint: loginHint } } : {}),
+        },
       });
       if (error) {
         sessionStorage.removeItem(OAUTH_REDIRECT_KEY);
@@ -44,12 +55,13 @@ export function GoogleSignInButton({
     }
   }
 
+  // Warna tema terang dari pedoman merek Google; warna merek sendiri tidak boleh dipakai di tombol ini.
   return (
     <Button
       type="button"
       variant="outline"
       size="lg"
-      className="h-11 w-full"
+      className="h-12 w-full gap-2.5 rounded-full border-[#747775] bg-white text-base text-[#1F1F1F] hover:bg-[#F2F2F2] hover:text-[#1F1F1F]"
       disabled={disabled || loading}
       onClick={signIn}
     >

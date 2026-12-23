@@ -10,10 +10,12 @@ import { Card } from "@/components/ui/card";
 import { CardLoader } from "@/components/ui/card-loader";
 import { LoadError } from "@/components/ui/load-error";
 import { fetchAiAccessDetails, invalidateAiAccess } from "@/lib/ai/access-client";
+import { NoAnswerError, NotSignedInError, postAi, waitForResult } from "@/lib/ai/ai-request";
 import type { AiAccess } from "@/lib/ai/access";
 import { CARD_FORMAT_EMOJI, OPTION_LETTERS, isCardType, parseCardDetails } from "@/lib/cards/formats";
 import { FREE_CARD_SWAPS, FREE_REGENERATIONS } from "@/lib/credits";
 import { deckThemeStyle, resolveDeckTheme } from "@/lib/deck-theme";
+import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n";
 import type { Messages } from "@/lib/i18n/messages/id";
@@ -113,7 +115,7 @@ export default function DeckReviewPage() {
       console.error("[review] gagal memuat", error);
       if (active) setState({ status: "error", forId: deckId });
     });
-    fetchAiAccessDetails().then((value) => { if (active) setAccess(value); }).catch(() => {});
+    fetchAiAccessDetails().then((value) => { if (active) setAccess(value); }).catch(logAccessError);
     return () => { active = false; };
   }, [deckId, retry]);
 
@@ -130,34 +132,53 @@ export default function DeckReviewPage() {
   /** Revisi lewat batas memakai kredit — tanya dulu, atau tolak kalau saldo kosong. */
   function confirmCharge(freeLeft: number): boolean {
     if (freeLeft > 0 || unlimited) return true;
-    if (balance < 1) {
+    // Saldo yang belum terbaca bukan saldo kosong; server tetap memeriksanya.
+    if (access && balance < 1) {
       setMessage({ text: t.create.errors.no_credits, buy: true });
       return false;
     }
     return confirm(t.review.chargeConfirm);
   }
 
-  async function revise(body: { kind: "regenerate" } | { kind: "swap"; cardId: string }) {
-    const { data: { session } } = await createClient().auth.getSession();
-    if (!session) throw new Error("Belum login");
-    const response = await fetch("/api/decks/revise", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-      body: JSON.stringify({ categoryId: deckId, ...body }),
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      const code = data.code as keyof Messages["create"]["errors"] | undefined;
-      const known = code && code in t.create.errors ? t.create.errors[code] : undefined;
-      setMessage({ text: typeof known === "string" ? known : data.error ?? t.review.reviseFailed, buy: code === "no_credits" });
+  type Revised = { card?: Omit<ReviewCard, "is_hidden">; revision: { regensUsed: number; swapsUsed: number } | null };
+
+  /** null = gagal, dan pesannya sudah tampil. */
+  async function revise(body: { kind: "regenerate" } | { kind: "swap"; cardId: string }): Promise<Revised | null> {
+    try {
+      const result = await postAi<Revised>("/api/decks/revise", { categoryId: deckId, ...body });
+      if (!result.ok) {
+        track("revise_deck_error", { revision_kind: body.kind, error_code: result.data.code ?? `http_${result.status}` });
+        const code = result.data.code as keyof Messages["create"]["errors"] | undefined;
+        const known = code && code in t.create.errors ? t.create.errors[code] : undefined;
+        setMessage({ text: typeof known === "string" ? known : result.data.error ?? t.review.reviseFailed, buy: code === "no_credits" });
+        return null;
+      }
+      track("revise_deck", { revision_kind: body.kind });
+      refreshAccess();
+      return result.data;
+    } catch (cause) {
+      console.error("[review] revisi gagal", cause);
+      if (cause instanceof NotSignedInError) {
+        track("revise_deck_error", { revision_kind: body.kind, error_code: "unauthenticated" });
+        setMessage({ text: t.create.errors.unauthenticated });
+        return null;
+      }
+      const done = cause instanceof NoAnswerError && deck
+        ? await waitForResult(cause, () => revisionRecorded(deck))
+        : null;
+      if (done) track("revise_deck", { revision_kind: body.kind });
+      else track("revise_deck_error", { revision_kind: body.kind, error_code: "connection" });
+      // Revisinya bisa saja jadi walau jawabannya hilang: tampilkan isi terbaru.
+      refreshAccess();
+      setRetry((value) => value + 1);
+      if (!done) setMessage({ text: t.create.form.connectionError });
       return null;
     }
+  }
+
+  function refreshAccess() {
     invalidateAiAccess();
-    fetchAiAccessDetails().then(setAccess).catch(() => {});
-    return data as {
-      card?: Omit<ReviewCard, "is_hidden">;
-      revision: { regensUsed: number; swapsUsed: number } | null;
-    };
+    fetchAiAccessDetails().then(setAccess).catch(logAccessError);
   }
 
   async function onRegenerate() {
@@ -169,8 +190,6 @@ export default function DeckReviewPage() {
     try {
       const result = await revise({ kind: "regenerate" });
       if (result) setRetry((value) => value + 1);
-    } catch {
-      setMessage({ text: t.create.form.connectionError });
     } finally {
       setBusy(null);
     }
@@ -198,8 +217,6 @@ export default function DeckReviewPage() {
           },
         } : previous);
       }
-    } catch {
-      setMessage({ text: t.create.form.connectionError });
     } finally {
       setBusy(null);
     }
@@ -268,6 +285,7 @@ export default function DeckReviewPage() {
         : { text: t.review.saveFailed });
       return;
     }
+    track("save_deck", { card_count: visibleCount });
     invalidateAiAccess();
     navigate(`/play/${deck.id}`);
   }
@@ -433,6 +451,20 @@ export default function DeckReviewPage() {
         )}
     </div>
   );
+}
+
+/** Saldo hanya keterangan di halaman ini; server memeriksanya lagi. */
+function logAccessError(error: unknown) {
+  console.error("[review] saldo kredit tidak terbaca", error);
+}
+
+/** true kalau jatah revisi deck sudah berubah sejak dimuat, artinya revisinya selesai. */
+async function revisionRecorded(deck: ReviewDeck): Promise<true | null> {
+  const { data, error } = await createClient()
+    .from("categories").select("revision_regens, revision_swaps").eq("id", deck.id).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+  return data.revision_regens !== deck.revisionRegens || data.revision_swaps !== deck.revisionSwaps ? true : null;
 }
 
 /** Ringkasan jawaban kartu kuis, supaya pembuat bisa memeriksa kebenarannya. */

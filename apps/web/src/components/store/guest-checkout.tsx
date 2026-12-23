@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Loader2 } from "lucide-react";
+import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { startCheckout, type CheckoutProduct } from "@/lib/checkout";
@@ -9,10 +10,10 @@ import { formatIdr } from "@/lib/pricing";
 import { useT } from "@/lib/i18n";
 
 /**
- * Beli tanpa akun: isi email, lalu ke halaman bayar. Akun dibuat
- * otomatis dengan email itu; link masuknya dikirim setelah pembayaran lunas.
+ * Beli tanpa akun: isi email, lalu ke halaman bayar, lalu masuk dengan email
+ * itu. Yang mau memastikan emailnya benar bisa masuk dengan Google dulu.
  */
-export function GuestCheckout({ product, priceIdr }: { product: CheckoutProduct; priceIdr: number }) {
+export function GuestCheckout({ product, name, priceIdr }: { product: CheckoutProduct; name: string; priceIdr: number }) {
   const t = useT();
   const s = t.store;
   const { pathname } = useLocation();
@@ -28,7 +29,7 @@ export function GuestCheckout({ product, priceIdr }: { product: CheckoutProduct;
     setBusy(true);
     setError(null);
     saveGuestEmail(email);
-    const result = await startCheckout(product, email.trim().toLowerCase());
+    const result = await startCheckout(product, { name, priceIdr }, email.trim().toLowerCase());
     if (result.error) {
       setBusy(false);
       setError(result.error === "payments_unavailable" ? t.premium.paymentsSoon : t.premium.buyError);
@@ -66,10 +67,10 @@ export function GuestCheckout({ product, priceIdr }: { product: CheckoutProduct;
         {" · "}
         <Link to="/refund" className="underline hover:text-foreground">{t.legal.refund}</Link>
       </p>
-      <p className="text-sm">
-        {s.guestHaveAccount}{" "}
-        <Link to={`/login?redirect=${encodeURIComponent(pathname)}`} className="font-medium underline">{s.guestSignIn}</Link>
-      </p>
+      <div className="space-y-2 border-t border-border pt-4">
+        <p className="text-xs text-muted-foreground">{s.guestGoogleFirst}</p>
+        <GoogleSignInButton redirect={pathname} disabled={busy} onError={setError} />
+      </div>
     </form>
   );
 }

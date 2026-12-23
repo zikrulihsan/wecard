@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { m } from "framer-motion";
 import { Check, ChevronRight, Gift, Lock, Play } from "lucide-react";
@@ -7,6 +7,7 @@ import { seriesCover } from "@/lib/series-covers";
 import PathPage from "@/pages/path";
 import { GuestCheckout } from "@/components/store/guest-checkout";
 import { LocalPlay } from "@/components/game/local-play";
+import { trackSale } from "@/lib/analytics";
 import { assignStances } from "@/lib/cards/stance";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { BackLink } from "@/components/nav/back-link";
@@ -53,7 +54,7 @@ export default function SeriesPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Tamu yang menekan Beli: form email untuk produk itu (00017).
-  const [guestBuy, setGuestBuy] = useState<{ product: CheckoutProduct; priceIdr: number } | null>(null);
+  const [guestBuy, setGuestBuy] = useState<{ product: CheckoutProduct; priceIdr: number; name: string } | null>(null);
   const [episodes, setEpisodes] = useState<Episode[]>([]);
 
   useEffect(() => {
@@ -67,6 +68,14 @@ export default function SeriesPage() {
     return () => { active = false; };
     // signedIn ikut dependensi: status "sudah dimiliki" berubah setelah masuk.
   }, [slug, retry, signedIn]);
+
+  const viewed = state.series;
+  const viewedId = useRef<string | null>(null);
+  useEffect(() => {
+    if (!viewed || viewedId.current === viewed.id) return;
+    viewedId.current = viewed.id;
+    trackSale("view_item", { id: viewed.id, name: viewed.name, category: "series", priceIdr: viewed.priceIdr });
+  }, [viewed]);
 
   // Episode tiap chapter. Gagal dimuat pun halaman tetap jalan, hanya tanpa daftar episode.
   const volumeIds = state.series?.volumes.map((volume) => volume.id).join(",") ?? "";
@@ -111,20 +120,20 @@ export default function SeriesPage() {
     setPreview({ volume, cards: assignStances(toGameCards(rows)) });
   }
 
-  async function buy(product: CheckoutProduct, priceIdr: number) {
+  async function buy(product: CheckoutProduct, priceIdr: number, name: string) {
     if (!signedIn) {
       // Hadiah tetap butuh akun; beli untuk diri sendiri cukup dengan email.
       if ("gift" in product && product.gift) {
         navigate(`/login?redirect=${encodeURIComponent(`/seri/${slug}`)}`);
         return;
       }
-      setGuestBuy({ product, priceIdr });
+      setGuestBuy({ product, priceIdr, name });
       return;
     }
     const key = "categoryId" in product ? product.categoryId : "seriesId" in product ? product.seriesId : "";
     setBusy(`${product.product}:${key}:${"gift" in product && product.gift ? "gift" : "self"}`);
     setError(null);
-    const result = await startCheckout(product);
+    const result = await startCheckout(product, { name, priceIdr });
     if (result.error) {
       setBusy(null);
       setError(result.error === "already_owned" ? t.premium.alreadyOwned
@@ -141,6 +150,7 @@ export default function SeriesPage() {
         theme={volume.theme}
         language={series.language}
         cards={cards}
+        play={{ source: "series_preview", deck: slug }}
         badge={t.premium.previewBadge}
         onExit={() => setPreview(null)}
         renderDone={() => (
@@ -179,7 +189,7 @@ export default function SeriesPage() {
       <>
       {series.owned ? (
         <p className="flex items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
-          <Check className="size-4" />{t.premium.seriesOwned}
+          <Check className="size-4" />{series.isFree ? t.premium.seriesFree : t.premium.seriesOwned}
         </p>
       ) : (
         <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm sm:p-6">
@@ -197,11 +207,11 @@ export default function SeriesPage() {
             <p className="text-sm text-muted-foreground">{t.premium.seriesIncludes}</p>
           )}
           <div className="flex gap-2">
-            <Button size="lg" className="flex-1 rounded-full" disabled={busy !== null} onClick={() => buy({ product: "series", seriesId: series.id }, series.priceIdr)}>
+            <Button size="lg" className="flex-1 rounded-full" disabled={busy !== null} onClick={() => buy({ product: "series", seriesId: series.id }, series.priceIdr, series.name)}>
               {t.premium.buySeries(formatIdr(series.priceIdr))}
             </Button>
             {signedIn && (
-              <Button size="lg" variant="outline" className="rounded-full" disabled={busy !== null} aria-label={t.premium.gift} onClick={() => buy({ product: "series", seriesId: series.id, gift: true }, series.priceIdr)}>
+              <Button size="lg" variant="outline" className="rounded-full" disabled={busy !== null} aria-label={t.premium.gift} onClick={() => buy({ product: "series", seriesId: series.id, gift: true }, series.priceIdr, series.name)}>
                 <Gift className="size-4" />
               </Button>
             )}
@@ -213,7 +223,7 @@ export default function SeriesPage() {
 
       {guestBuy && signedIn === false && (
         <div ref={(node) => node?.scrollIntoView({ behavior: "smooth", block: "center" })}>
-          <GuestCheckout key={JSON.stringify(guestBuy.product)} product={guestBuy.product} priceIdr={guestBuy.priceIdr} />
+          <GuestCheckout key={JSON.stringify(guestBuy.product)} product={guestBuy.product} name={guestBuy.name} priceIdr={guestBuy.priceIdr} />
         </div>
       )}
         </>
@@ -271,10 +281,11 @@ export default function SeriesPage() {
                         <h3 className="font-semibold leading-snug">{chapterTitle(series, volume)}</h3>
                         {volume.description && <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{volume.description}</p>}
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {series.hasPath ? t.premium.volumePathCards(volume.cardTotal, volume.previewCount) : t.premium.volumeCards(volume.cardTotal, volume.previewCount)}
+                          {volume.isFree ? `${volume.cardTotal} ${t.store.unitCards}`
+                            : series.hasPath ? t.premium.volumePathCards(volume.cardTotal, volume.previewCount) : t.premium.volumeCards(volume.cardTotal, volume.previewCount)}
                         </p>
                       </div>
-                      {volume.owned ? <Check aria-label={t.premium.owned} className="size-5 text-emerald-600" /> : <Lock aria-hidden className="size-4 text-neutral-400" />}
+                      {volume.isFree ? null : volume.owned ? <Check aria-label={t.premium.owned} className="size-5 text-emerald-600" /> : <Lock aria-hidden className="size-4 text-neutral-400" />}
                     </div>
 
                     {list.length > 0 && (
@@ -327,11 +338,11 @@ export default function SeriesPage() {
                             {t.premium.tryFree(volume.previewCount)}
                           </Button>
                         )}
-                        <Button className="flex-1 rounded-full" disabled={busy !== null} onClick={() => buy({ product: "volume", categoryId: volume.id }, volume.priceIdr)}>
+                        <Button className="flex-1 rounded-full" disabled={busy !== null} onClick={() => buy({ product: "volume", categoryId: volume.id }, volume.priceIdr, volume.name)}>
                           {t.premium.buyVolume(formatIdr(volume.priceIdr))}
                         </Button>
                         {signedIn && (
-                          <Button variant="ghost" size="icon" className="rounded-full" disabled={busy !== null} aria-label={t.premium.gift} onClick={() => buy({ product: "volume", categoryId: volume.id, gift: true }, volume.priceIdr)}>
+                          <Button variant="ghost" size="icon" className="rounded-full" disabled={busy !== null} aria-label={t.premium.gift} onClick={() => buy({ product: "volume", categoryId: volume.id, gift: true }, volume.priceIdr, volume.name)}>
                             <Gift className="size-4" />
                           </Button>
                         )}

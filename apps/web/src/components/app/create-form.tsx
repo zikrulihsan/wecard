@@ -9,7 +9,9 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { invalidateAiAccess } from "@/lib/ai/access-client";
+import { NoAnswerError, NotSignedInError, postAi, waitForResult, type AiErrorBody } from "@/lib/ai/ai-request";
 import { DECK_MODES, type DeckMode } from "@flipcard/types";
+import { stopwatch, track } from "@/lib/analytics";
 import { DECK_MODE_META } from "@/lib/deck-mode";
 import { cn } from "@/lib/utils";
 import {
@@ -31,7 +33,7 @@ type ErrorCode = keyof Messages["create"]["errors"];
  */
 function errorMessage(
   t: Messages["create"],
-  data: { error?: string; code?: string; limit?: number | null }
+  data: AiErrorBody
 ): string | undefined {
   const code = data.code as ErrorCode | undefined;
   if (code === "daily_limit") return t.errors.daily_limit(data.limit ?? null);
@@ -53,6 +55,22 @@ function cardMixFor(mode: DeckMode, withChallenges: boolean) {
   }
 }
 
+/** Draf yang kartunya sudah masuk — barisnya sendiri ditulis lebih dulu. */
+async function findOpenDraft(): Promise<string | null> {
+  const supabase = createClient();
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return null;
+  const { data, error } = await supabase
+    .from("categories")
+    .select("id, sections!inner(cards!inner(id))")
+    .eq("created_by", session.user.id)
+    .eq("status", "draft")
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.id ?? null;
+}
+
 interface CreateFormProps {
   /** Saldo kredit akun ini; null berarti tanpa batas. */
   balance: number | null;
@@ -64,6 +82,8 @@ export function CreateForm({ balance }: CreateFormProps) {
   const navigate = useNavigate();
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Jawaban server hilang di jalan; sedang mengecek apakah drafnya tetap jadi. */
+  const [isRecovering, setIsRecovering] = useState(false);
 
   const [audience, setAudience] = useState<string>("pasangan");
   const [tone, setTone] = useState<string>("santai");
@@ -101,39 +121,38 @@ export function CreateForm({ balance }: CreateFormProps) {
     event.preventDefault();
     setIsGenerating(true);
     setError(null);
+    // Hanya pilihan umum; topik, nama deck, dan konteks tidak ikut.
+    const stats = { deck_mode: mode, audience, deck_language: language, card_count: sectionCount * cardsPerSection };
+    const seconds = stopwatch();
+    const trackResult = (event: string, errorCode?: string) =>
+      track(event, { ...stats, error_code: errorCode, duration_s: seconds() });
+    track("generate_deck_start", stats);
 
     try {
-      const { data: { session } } = await createClient().auth.getSession();
-      if (!session) throw new Error("Belum login");
-      const response = await fetch("/api/decks/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({
-          audience,
-          tone,
-          depth,
-          language,
-          deckName: deckName.trim() || undefined,
-          sectionCount,
-          cardsPerSection,
-          cardMix,
-          // Kartu special dan topik hanya berlaku di jenis deck masing-masing.
-          includeSpecial: knowledge || opinion ? false : includeSpecial,
-          topic: withTopic ? topic.trim() || undefined : undefined,
-          context: context.trim() || undefined,
-          avoid: avoid.trim() || undefined,
-        }),
+      const result = await postAi<{ categoryId: string }>("/api/decks/generate", {
+        audience,
+        tone,
+        depth,
+        language,
+        deckName: deckName.trim() || undefined,
+        sectionCount,
+        cardsPerSection,
+        cardMix,
+        // Kartu special dan topik hanya berlaku di jenis deck masing-masing.
+        includeSpecial: knowledge || opinion ? false : includeSpecial,
+        topic: withTopic ? topic.trim() || undefined : undefined,
+        context: context.trim() || undefined,
+        avoid: avoid.trim() || undefined,
       });
 
-      const data = await response.json();
-
-      if (response.status === 409 && data.code === "draft_open" && data.draftId) {
-        navigate(`/create/${data.draftId}`);
-        return;
-      }
-
-      if (!response.ok) {
-        // `hint`/`detail` hanya dikirim server di luar production.
+      if (!result.ok) {
+        const { data, status } = result;
+        if (status === 409 && data.code === "draft_open" && data.draftId) {
+          openDraft(data.draftId);
+          return;
+        }
+        trackResult("generate_deck_error", data.code ?? `http_${status}`);
+        // `hint`/`detail` hanya dikirim server yang dijalankan lokal.
         setError(
           [errorMessage(t, data), data.hint, data.detail]
             .filter(Boolean)
@@ -142,14 +161,36 @@ export function CreateForm({ balance }: CreateFormProps) {
         return;
       }
 
-      // Ada draf terbuka sekarang; beranda & nav ikut diperbarui.
-      invalidateAiAccess();
-      navigate(`/create/${data.categoryId}`);
-    } catch {
+      trackResult("generate_deck_success");
+      openDraft(result.data.categoryId);
+    } catch (cause) {
+      console.error("[create] generate gagal", cause);
+      if (cause instanceof NotSignedInError) {
+        trackResult("generate_deck_error", "unauthenticated");
+        setError(t.errors.unauthenticated);
+        return;
+      }
+      if (cause instanceof NoAnswerError) {
+        setIsRecovering(true);
+        const draftId = await waitForResult(cause, findOpenDraft);
+        if (draftId) {
+          trackResult("generate_deck_success");
+          openDraft(draftId);
+          return;
+        }
+      }
+      trackResult("generate_deck_error", "connection");
       setError(t.form.connectionError);
     } finally {
       setIsGenerating(false);
+      setIsRecovering(false);
     }
+  }
+
+  function openDraft(draftId: string) {
+    // Ada draf terbuka sekarang; beranda & nav ikut diperbarui.
+    invalidateAiAccess();
+    navigate(`/create/${draftId}`);
   }
 
   const totalCards = sectionCount * cardsPerSection;
@@ -402,7 +443,7 @@ export function CreateForm({ balance }: CreateFormProps) {
 
       {isGenerating && (
         <p className="text-sm text-muted-foreground text-center">
-          {t.form.waitHint}
+          {isRecovering ? t.form.recovering : t.form.waitHint}
         </p>
       )}
     </form>

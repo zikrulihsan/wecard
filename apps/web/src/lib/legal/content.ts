@@ -43,7 +43,7 @@ export const LEGAL_PAGES: Record<LegalDoc, LegalPage> = {
         heading: "2. Akun",
         items: [
           "Akun dibuat oleh orang dewasa (18 tahun ke atas). Anak boleh ikut bermain dengan didampingi orang tua atau pendamping.",
-          "Kamu bertanggung jawab menjaga keamanan akun dan kata sandimu.",
+          "Kamu bertanggung jawab menjaga keamanan akun FlipCard, akun Google, dan email yang kamu pakai untuk masuk.",
           "Satu akun untuk satu orang. Kami boleh menangguhkan akun yang menyalahgunakan layanan.",
         ],
       },
@@ -113,12 +113,13 @@ export const LEGAL_PAGES: Record<LegalDoc, LegalPage> = {
       {
         heading: "1. Data yang kami kumpulkan",
         items: [
-          "Akun: email, nama dan foto profil (kalau masuk dengan Google). Kata sandi disimpan terenkripsi oleh penyedia autentikasi, kami tidak bisa melihatnya.",
+          "Akun: email, nama dan foto profil (kalau masuk dengan Google). FlipCard tidak lagi memakai kata sandi. Kata sandi dari akun lama tersimpan terenkripsi di penyedia autentikasi, dan kami tidak bisa melihatnya.",
           "Deck dan permainan: deck yang kamu buat, kartu, pengaturan, dan riwayat main.",
           "Isian formulir AI: pilihan pemain, nuansa, kedalaman, topik, nama deck, konteks tambahan, dan topik yang dihindari.",
           "Link main: nama yang diisi pemain tamu dan skornya, supaya papan skor grup bisa tampil.",
           "Pembelian: nomor pesanan, produk, nominal, metode dan status pembayaran. Nomor kartu atau rekening tidak pernah sampai ke kami, karena diproses langsung oleh Midtrans atau DOKU.",
           "Catatan teknis: log kesalahan yang memuat ID akun, untuk memperbaiki masalah.",
+          "Statistik pemakaian lewat Google Analytics: halaman yang dibuka, tindakan utama (misalnya mulai main, membuat deck, atau membeli), jenis perangkat dan browser, asal kunjungan, dan perkiraan lokasi (kota). Google Analytics memasang cookie dengan ID acak. Kami tidak mengirim email, nama, isian formulir, atau isi deck buatanmu ke sana.",
         ],
       },
       {
@@ -140,6 +141,7 @@ export const LEGAL_PAGES: Record<LegalDoc, LegalPage> = {
           "Google Gemini dan/atau Anthropic Claude: isian formulir AI dikirim ke penyedia ini untuk membuat kartu.",
           "Midtrans dan DOKU: pemrosesan pembayaran.",
           "Google: masuk dengan akun Google (kalau kamu memilihnya).",
+          "Google Analytics: statistik pemakaian situs, dengan fitur iklan dimatikan. Cara Google memakai data ini dijelaskan di policies.google.com/technologies/partner-sites. Kamu bisa menolaknya dengan memblokir cookie atau memasang add-on dari tools.google.com/dlpage/gaoptout.",
         ],
         paragraphs: ["Sebagian penyedia ini menyimpan data di luar Indonesia. Kami hanya memakai penyedia yang punya standar pelindungan data yang memadai."],
       },

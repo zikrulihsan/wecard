@@ -1,5 +1,6 @@
 import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { AnalyticsTracker } from "@/components/analytics-tracker";
 import { MotionProvider } from "@/components/motion-provider";
 import { BottomNav } from "@/components/nav/bottom-nav";
 import { CardLoader } from "@/components/ui/card-loader";
@@ -36,6 +37,7 @@ const StorePage = lazy(loadStore);
 const CreditsPage = lazy(loadCredits);
 const NotFound = lazy(() => import("@/pages/not-found"));
 const CallbackPage = lazy(() => import("@/pages/callback"));
+const ConfirmLinkPage = lazy(() => import("@/pages/confirm-link"));
 const SharedPlayPage = lazy(() => import("@/pages/shared-play"));
 const SeriesPage = lazy(() => import("@/pages/series"));
 const CpnsSamplesPage = lazy(() => import("@/pages/cpns-samples"));
@@ -134,8 +136,9 @@ function GuestOrderClaimer() {
   const { pathname } = useLocation();
   const claimed = useRef(false);
   useEffect(() => {
-    // Jangan di /callback: memuat ulang di sana memakai ulang kode masuk.
-    if (!signedIn || claimed.current || pathname === "/callback") return;
+    // Jangan di /callback dan /konfirmasi: memuat ulang di sana memakai ulang
+    // kode masuk.
+    if (!signedIn || claimed.current || pathname === "/callback" || pathname === "/konfirmasi") return;
     claimed.current = true;
     claimGuestOrders().then((count) => {
       if (count > 0) {
@@ -193,6 +196,7 @@ export default function App() {
   useDocumentLanguage();
   return (
     <MotionProvider>
+      <AnalyticsTracker />
       <GuestOrderClaimer />
       <ErrorBoundary resetKey={pathname} title={t.app.crashTitle} description={t.app.crashDescription}>
       <Suspense fallback={<div className="mx-auto max-w-screen-sm px-4 py-8"><CardLoader label={t.app.openingPage} /></div>}>
@@ -201,6 +205,7 @@ export default function App() {
         <Route element={<AuthLayout />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/konfirmasi" element={<ConfirmLinkPage />} />
         </Route>
         <Route path="/callback" element={<CallbackPage />} />
         {/* Coba gratis = langsung masuk aplikasi sebagai tamu. */}

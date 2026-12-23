@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAiAccess } from "@/lib/ai/access-client";
-import { CREDIT_PACKS, FREE_CARD_SWAPS, FREE_REGENERATIONS } from "@/lib/credits";
+import { CREDIT_PACKS, FREE_CARD_SWAPS, FREE_REGENERATIONS, type CreditPack } from "@/lib/credits";
 import { formatIdr } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/client";
 import { LOCALES, useI18n } from "@/lib/i18n";
@@ -47,10 +47,10 @@ export default function CreditsPage() {
     return () => { active = false; };
   }, [refresh]);
 
-  async function buy(packId: string) {
+  async function buy({ id: packId, priceIdr }: CreditPack) {
     setBuying(packId);
     setBuyError(false);
-    const result = await startCheckout({ product: "credits", packId });
+    const result = await startCheckout({ product: "credits", packId }, { name: packId, priceIdr });
     if (result.error) {
       setBuyError(true);
       setBuying(null);
@@ -119,7 +119,7 @@ export default function CreditsPage() {
                   className="w-full rounded-full"
                   variant={best ? "default" : "outline"}
                   disabled={!access?.paymentsEnabled || buying !== null}
-                  onClick={() => buy(pack.id)}
+                  onClick={() => buy(pack)}
                 >
                   {buying === pack.id ? <><Loader2 className="size-4 animate-spin" />{s.buying}</> : s.buy(formatIdr(pack.priceIdr))}
                 </Button>

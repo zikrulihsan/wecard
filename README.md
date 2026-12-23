@@ -63,9 +63,13 @@ SUPABASE_URL=https://xxx.supabase.co
 SUPABASE_ANON_KEY=xxx
 ```
 
-### 2a. Setup URL konfirmasi email
+### 2a. Setup link masuk lewat email
 
-Tautan di email konfirmasi dibentuk Supabase. Setel **Authentication → URL
+Login memakai Google. Pembeli tamu yang emailnya bukan akun Google masuk lewat
+link sekali pakai (`signInWithOtp`), tanpa password. Pengirim bawaan Supabase hanya melayani email anggota tim, jadi
+produksi butuh **Authentication → Emails → SMTP Settings** dengan SMTP sendiri.
+
+Tautan di email dibentuk Supabase. Setel **Authentication → URL
 Configuration** pada project produksi agar kembali ke origin aplikasi.
 
 Isi di dashboard Supabase project produksi:
@@ -78,9 +82,17 @@ Isi di dashboard Supabase project produksi:
 Catatan penting:
 
 - `emailRedirectTo` dari aplikasi menunjuk `/callback` pada origin tempat
-  pengguna mendaftar. URL itu harus ada di daftar **Redirect URLs**.
+  pengguna meminta link. URL itu harus ada di daftar **Redirect URLs**.
 - Tautan lama berbentuk `/?code=...` masih diarahkan oleh React Router ke
   `/callback`; host yang salah pada tautan email perlu diperbaiki di dashboard.
+- Tautan bawaan (`{{ .ConfirmationURL }}`) mengarah ke `supabase.co`. Setelah
+  halaman `/konfirmasi` tayang di produksi, ganti `href` di template **Magic
+  link** dan **Confirm sign up** menjadi
+  `https://flipcard.id/konfirmasi#token_hash={{ .TokenHash }}`. Domain link jadi
+  sama dengan domain pengirim, link bisa dibuka di browser lain, dan pemindai
+  email tidak menghabiskan token. Jangan diganti sebelum halamannya tayang:
+  tautannya akan berujung 404. Link dari Deploy Preview dan dev ikut membuka
+  situs produksi.
 
 ### 2b. Login dengan Google
 
@@ -93,7 +105,21 @@ Catatan penting:
 3. Pastikan `https://flipcard.id/callback` ada di **Redirect URLs** Supabase.
    Untuk dev, tambahkan `http://localhost:5173/callback`.
 
-Callback Google memakai alur PKCE di browser. Client Secret hanya disimpan di
+Supaya layar Google menampilkan `flipcard.id`, bukan `<project-ref>.supabase.co`:
+
+1. Di OAuth client yang sama, tambahkan `https://flipcard.id/callback` ke
+   **Authorized redirect URIs**. Jangan hapus URI Supabase: Deploy Preview dan
+   dev masih memakainya.
+2. Setelah itu, isi `VITE_GOOGLE_CLIENT_ID` di Netlify dengan Client ID yang
+   sama seperti di Supabase, lalu deploy ulang. Kalau urutannya dibalik, login
+   Google di produksi gagal dengan `redirect_uri_mismatch`.
+3. Untuk menampilkan nama dan logo FlipCard, verifikasi branding di Google
+   Cloud **Google Auth Platform → Branding**.
+
+Mengosongkan `VITE_GOOGLE_CLIENT_ID` dan deploy ulang mengembalikan alur lama.
+Kodenya di `apps/web/src/lib/google-oauth.ts`.
+
+Tanpa variabel itu, callback Google memakai alur PKCE di browser. Client Secret hanya disimpan di
 dashboard Supabase, tidak di repo atau variabel `VITE_`.
 
 Variabel produksi `NEXT_PUBLIC_SUPABASE_URL` dan
@@ -124,8 +150,8 @@ Opsional, untuk mengunci versi model:
 
 ```bash
 AI_PROVIDER=gemini          # paksa provider tertentu
-GEMINI_MODEL=gemini-3.5-flash
-GEMINI_FALLBACK_MODEL=gemini-2.5-flash   # dipakai saat model utama penuh; "none" untuk mematikan
+GEMINI_MODEL=gemini-3.6-flash
+GEMINI_FALLBACK_MODEL=gemini-3.5-flash-lite   # dipakai saat model utama penuh; "none" untuk mematikan
 ANTHROPIC_MODEL=claude-opus-5
 ```
 
@@ -159,6 +185,38 @@ halaman Toko, dan formulir daftar. Isinya ada di
 bantuan, serta tanggal kebijakan ada di `apps/web/src/lib/business.ts`. Ubah
 nilai-nilai itu di sana kalau identitas usaha atau kontaknya berubah.
 
+## Google Analytics
+
+Kode pengirimnya hanya di `apps/web/src/lib/analytics.ts`. Selama
+`VITE_GA_MEASUREMENT_ID` kosong, skrip Google tidak dimuat sama sekali.
+
+1. Di [Google Analytics](https://analytics.google.com) buat properti (zona waktu
+   Indonesia, mata uang IDR) dan data stream **Web** untuk `https://flipcard.id`.
+2. Di data stream itu **matikan Enhanced measurement**. Kalau menyala, Google
+   mencatat sendiri alamat asli halaman (termasuk token link main dan kode
+   hadiah) dan isi link WhatsApp, serta menghitung kunjungan dua kali.
+3. Isi `VITE_GA_MEASUREMENT_ID=G-...` di Netlify untuk konteks **Production**
+   saja, lalu deploy ulang.
+4. Supaya bisa dipakai di laporan, daftarkan custom dimension (scope Event) di
+   Admin → Custom definitions: `play_source`, `deck`, `deck_mode`, `audience`,
+   `error_code`; dan custom metric `duration_s`, `card_count`.
+
+| Kejadian | Kapan |
+| --- | --- |
+| `page_view` | Tiap halaman dibuka. ID, token, dan kode di alamat diganti `:id`. |
+| `play_start`, `play_complete` | Mulai dan selesai main, dengan asalnya (`play_source`). Deck buatan pengguna selalu tercatat `custom`. |
+| `generate_deck_start`, `generate_deck_success`, `generate_deck_error` | Membuat deck AI, dengan lama tunggu dan kode errornya. |
+| `revise_deck`, `revise_deck_error`, `save_deck` | Revisi dan simpan draf. |
+| `view_item`, `begin_checkout`, `purchase` | Lihat seri, mulai checkout, lunas. |
+| `login`, `sign_up`, `login_error` | Kembali dari Google atau link email. |
+| `share`, `share_link_on`, `copy_shared_deck`, `gift_deck`, `redeem_gift` | Membagikan dan menghadiahkan deck. |
+
+`purchase` hanya tercatat kalau pembeli kembali ke situs di perangkat yang sama
+setelah lunas, jadi angka penjualan yang pasti tetap di `credit_orders`.
+
+Jangan mengirim email, nama, isian formulir, nama deck buatan pengguna, atau ID
+akun ke `track()`; Kebijakan Privasi menjanjikan hal itu.
+
 ## Struktur
 
 ```
@@ -182,7 +240,7 @@ packages/
 
 ## Fitur MVP (Phase 1)
 
-- [x] Auth (email/password dan Google OAuth)
+- [x] Auth (Google OAuth; link email sebagai cadangan pembeli tamu, tanpa password)
 - [x] Browse categories
 - [x] Section picker (pilih level yang mau dimainkan)
 - [x] Card game session:
@@ -263,7 +321,10 @@ Midtrans memanggil webhook → tanda tangan diperiksa, status diambil ulang dari
 API Midtrans, nominal dicocokkan → `fulfill_credit_order()` menambah saldo
 sekali saja per pesanan.
 
-**Pesanan yang webhook-nya terlewat.** Function terjadwal
+**Pesanan yang webhook-nya terlewat.** Kalau pesanan masih `pending` sekitar
+satu menit setelah pembeli kembali, halamannya memanggil `/api/orders/check`:
+server menanyakan statusnya ke Midtrans atau DOKU (paling sering sekali per
+20 detik per pesanan). Untuk pembeli yang tidak kembali ke situs, function terjadwal
 `orders-reconcile` berjalan tiap 15 menit: setiap pesanan `pending` berumur
 5 menit–7 hari ditanyakan langsung ke API Midtrans dan diterapkan dengan
 aturan yang sama dengan webhook (`apps/web/netlify/orders.ts`). Pesanan yang
@@ -276,15 +337,25 @@ deploy produksi, tidak di `pnpm dev`.
 
 Pesanan baru tetap ke Midtrans sampai `PAYMENT_PROVIDER=doku` diset.
 
-1. Ambil Client ID dan Secret Key **sandbox** dari DOKU Back Office, lalu di
+1. Ambil Client ID dan Secret Key **sandbox** dari
+   [DOKU Sandbox](https://sandbox.doku.com/bo/login) (Settings → API Keys), lalu di
    deploy preview (bukan produksi) set `PAYMENT_PROVIDER=doku`,
    `DOKU_CLIENT_ID`, `DOKU_SECRET_KEY`, dan `DOKU_PRODUCTION=false`. Lakukan
-   satu pembelian uji sampai pesanannya lunas.
+   satu pembelian uji sampai pesanannya lunas, dibayar lewat
+   [simulator DOKU](https://sandbox.doku.com/integration/simulator/).
+   Variabel baru berlaku setelah preview di-deploy ulang.
 2. Setelah akun DOKU terverifikasi, set variabel yang sama di produksi dengan
    kunci produksi dan `DOKU_PRODUCTION=true`, lalu redeploy.
-3. Isi Notification URL di DOKU Back Office dengan
-   `https://flipcard.id/api/payments/doku`. Checkout juga mengirim URL ini di
-   tiap transaksi.
+3. Di dashboard DOKU (sandbox dan live masing-masing), buka Settings → Payment
+   Settings dan isi Notification URL **di setiap metode bayar yang aktif**
+   dengan `https://flipcard.id/api/payments/doku`. Kalau kosong, DOKU tidak
+   mengirim notifikasi sama sekali. Checkout hanya mengganti domainnya (mis. ke
+   deploy preview); path-nya harus sama.
+   Di sandbox (uji 23 Desember 2026, VA BCA dan Mandiri) notifikasi tetap tidak
+   terkirim walau URL sudah diisi; pesanan BCA lunas lewat `orders-reconcile`.
+   Di deploy preview `orders-reconcile` tidak terjadwal, jadi jalankan lewat **Run now**
+   di halaman fungsinya di Netlify. Setelah pindah ke live, pastikan satu
+   notifikasi benar-benar masuk (Settings → HTTP Notifications di DOKU).
 4. Biarkan `MIDTRANS_SERVER_KEY` terpasang minimal 7 hari, supaya pesanan lama
    yang masih menunggu tetap bisa lunas. Untuk kembali ke Midtrans, hapus
    `PAYMENT_PROVIDER` lalu redeploy.
@@ -374,13 +445,14 @@ lengkap (kredit, premium, Plan Host, cetak) dan query metriknya ada di
 
 ## Deck Premium
 
-Seri kurasi berbayar. Seri pertama: **English Speaking Practice**
+Seri kurasi. Seri pertama: **English Speaking Practice**, sekarang gratis
 (`seed_english_speaking.sql`) — 3 volume, 24 kartu per volume: prompt
 bicara, role-play, dan pola kalimat ("💡 Try: …"), dari pemula sampai
 menengah atas.
 
 | Aturan | Detail |
 | --- | --- |
+| Seri gratis | Seri gratis kalau semua volumenya `categories.is_free = true` (sekarang: English Speaking Practice). Semua kartunya terbuka tanpa akun dan tidak bisa dibeli; harganya tetap tersimpan tapi tidak dipakai. Butuh migration `00019_free_series.sql`. |
 | Harga | Rp 10.000 per volume (`categories.price_idr`), Rp 35.000 per seri (`series.price_idr`). Beli seri membuka semua volume, **termasuk volume yang terbit belakangan**. |
 | Preview | Tanpa membeli, hanya kartu `is_free_preview` (4 per volume) yang terbaca — dijaga RLS kartu, termasuk untuk tamu. Halaman publik `/seri/<slug>` menampilkan volume, preview gratis, dan tombol beli. |
 | Hadiah | Tombol hadiah di halaman seri: pembeli membayar, mendapat kode di Toko, penerima menukarnya di `/hadiah/<kode>`. Kode yang ditukar orang yang sudah punya produknya tidak terpakai. |

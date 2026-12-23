@@ -1,8 +1,6 @@
 import type { Config } from "@netlify/functions";
 import { serviceClient } from "../admin";
-import { dokuUpdate, findDokuTransaction } from "../doku";
-import { findTransactionStatus, midtransUpdate } from "../midtrans";
-import { applyPaymentUpdate, closeOrder, type ApplyResult, type PaymentUpdate } from "../orders";
+import { applyPaymentUpdate, closeOrder, findPaymentUpdate, type ApplyResult } from "../orders";
 import { providerConfigured, type PaymentProvider } from "../../src/lib/payment-provider";
 import { reportError, supabaseError } from "../../src/lib/observability";
 
@@ -29,16 +27,6 @@ const MAX_AGE_DAYS = 7;
 const ABANDONED_AFTER_HOURS: Record<PaymentProvider, number> = { midtrans: 24, doku: 25 };
 const BATCH = 50;
 
-/** `null`: penyedianya belum punya transaksi untuk pesanan ini. */
-async function findUpdate(order: { id: string; provider: PaymentProvider; provider_ref: string | null }): Promise<PaymentUpdate | null> {
-  if (order.provider === "doku") {
-    const transaction = order.provider_ref ? await findDokuTransaction(order.provider_ref) : null;
-    return transaction && dokuUpdate(transaction);
-  }
-  const status = await findTransactionStatus(order.id);
-  return status && midtransUpdate(status);
-}
-
 export default async function handler(): Promise<Response> {
   const admin = serviceClient();
   const providers = (["midtrans", "doku"] as const).filter(providerConfigured);
@@ -64,7 +52,7 @@ export default async function handler(): Promise<Response> {
   };
   for (const order of orders ?? []) {
     try {
-      const update = await findUpdate(order);
+      const update = await findPaymentUpdate(order);
       // DOKU bisa tetap menjawab "pending" untuk halaman bayar yang ditinggal.
       if (!update || (order.provider === "doku" && update.outcome === "pending")) {
         const ageHours = (now - new Date(order.created_at).getTime()) / 3_600_000;

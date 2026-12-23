@@ -7,6 +7,8 @@ export type ProviderResult = {
   /** Model yang benar-benar menjawab, kalau berbeda dari model utama (fallback). */
   model?: string;
   usage: { inputTokens: number; outputTokens: number };
+  /** Percobaan yang gagal sebelum yang ini berhasil. */
+  failures?: string[];
 };
 
 export type GenerateOptions = {
@@ -15,6 +17,13 @@ export type GenerateOptions = {
    * ("buat satu kartu pengganti, jangan mirip kartu-kartu ini").
    */
   instruction?: string;
+  /** Waktu (epoch ms) paling lambat model harus sudah menjawab. */
+  deadline?: number;
+  /**
+   * Lempar GenerationFailed kalau deck-nya tidak bisa dipakai, supaya dicoba ulang.
+   * `input` adalah permintaan panggilan itu, bisa hanya sebagian dari deck-nya.
+   */
+  check?: (deck: GeneratedDeck, input: GenerateDeckInput) => void;
 };
 
 export interface DeckProvider {
@@ -36,7 +45,7 @@ export class GenerationFailed extends Error {
    */
   constructor(
     message: string,
-    readonly code: "truncated" | "invalid_output" | "empty_deck" | "busy" = "invalid_output",
+    readonly code: "truncated" | "invalid_output" | "empty_deck" | "busy" | "timeout" | "unreachable" = "invalid_output",
     options?: { cause?: unknown }
   ) {
     super(message, options);

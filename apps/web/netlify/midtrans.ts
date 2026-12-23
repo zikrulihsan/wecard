@@ -38,7 +38,8 @@ export async function createSnapTransaction(params: {
     headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: authHeader() },
     body: JSON.stringify({
       transaction_details: { order_id: params.orderId, gross_amount: params.amountIdr },
-      item_details: [{ id: params.itemId, price: params.amountIdr, quantity: 1, name: params.itemName }],
+      // Midtrans membatasi nama barang 50 karakter.
+      item_details: [{ id: params.itemId, price: params.amountIdr, quantity: 1, name: params.itemName.slice(0, 50) }],
       customer_details: params.email ? { email: params.email } : undefined,
       callbacks: { finish: params.finishUrl },
     }),

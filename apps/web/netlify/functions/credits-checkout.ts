@@ -133,7 +133,7 @@ async function resolveProduct(
     }
     return {
       order: { pack_id: `volume:${deck.id}`, amount_idr: deck.price_idr, product_type: "volume", category_id: deck.id, is_gift: gift },
-      itemName: deck.name.slice(0, 50),
+      itemName: deck.name,
     };
   }
 
@@ -144,6 +144,11 @@ async function resolveProduct(
       .eq("id", body.seriesId)
       .maybeSingle();
     if (!series || !series.is_active) return invalid;
+    // Seri yang semua volumenya gratis tidak dijual (migration 00019).
+    const { data: paid } = await admin.from("categories").select("id")
+      .eq("series_id", series.id).eq("is_active", true).eq("is_free", false)
+      .is("created_by", null).limit(1);
+    if (!paid?.length) return invalid;
     if (!gift && userId) {
       const { data: owned } = await admin.from("series_purchases").select("series_id")
         .eq("user_id", userId).eq("series_id", series.id).maybeSingle();
@@ -151,7 +156,7 @@ async function resolveProduct(
     }
     return {
       order: { pack_id: `series:${series.id}`, amount_idr: series.price_idr, product_type: "series", series_id: series.id, is_gift: gift },
-      itemName: `Seri ${series.name}`.slice(0, 50),
+      itemName: `Seri ${series.name}`,
     };
   }
 

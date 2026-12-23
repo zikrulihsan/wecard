@@ -34,6 +34,7 @@ export default function CpnsSamplesPage() {
         theme="pink"
         language="id"
         cards={playing.cards}
+        play={{ source: "samples", deck: "cpns-contoh-soal" }}
         badge={t.samples.badge}
         quiz
         onExit={() => setPlaying(null)}
