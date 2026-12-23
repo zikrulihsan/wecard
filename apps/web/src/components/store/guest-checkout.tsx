@@ -69,7 +69,7 @@ export function GuestCheckout({ product, priceIdr }: { product: CheckoutProduct;
       </p>
       <div className="space-y-2 border-t border-border pt-4">
         <p className="text-xs text-muted-foreground">{s.guestGoogleFirst}</p>
-        <GoogleSignInButton variant="outline" redirect={pathname} disabled={busy} onError={setError} />
+        <GoogleSignInButton redirect={pathname} disabled={busy} onError={setError} />
       </div>
     </form>
   );
