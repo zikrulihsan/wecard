@@ -69,7 +69,8 @@ export function SeriesBanner({
         </>
       ) : null}
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 space-y-1 p-4 text-white sm:p-6">{children}</div>
+      {/* Jarak tepi sama dengan teks di bawah banner (px-4, sm:px-6) supaya rata kirinya lurus. */}
+      <div className="absolute inset-x-0 bottom-0 space-y-1 px-4 pt-4 pb-4 text-white sm:px-6 sm:pb-6">{children}</div>
     </div>
   );
 }

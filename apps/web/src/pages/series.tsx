@@ -179,7 +179,7 @@ export default function SeriesPage() {
                     {t.store.tileMeta(series.volumes.length, series.volumes.reduce((sum, volume) => sum + volume.cardTotal, 0), series.hasPath ? t.store.unitQuestions : t.store.unitCards)}
                   </p>
                 </SeriesBanner>
-                {series.description && <p className="leading-relaxed text-neutral-700">{series.description}</p>}
+                {series.description && <p className="px-4 leading-relaxed text-neutral-700 sm:px-6">{series.description}</p>}
               </header>
 
               {series.hasPath && <PathLink seriesSlug={series.slug} />}
@@ -189,7 +189,7 @@ export default function SeriesPage() {
                   <Check className="size-4" />{t.premium.seriesOwned}
                 </p>
               ) : (
-                <div className="space-y-3 rounded-2xl bg-white p-5 shadow-sm">
+                <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm sm:p-6">
                   <p className="text-sm text-muted-foreground">{t.premium.seriesIncludes}</p>
                   <div className="flex gap-2">
                     <Button size="lg" className="flex-1 rounded-full" disabled={busy !== null} onClick={() => buy({ product: "series", seriesId: series.id }, series.priceIdr)}>
@@ -217,7 +217,7 @@ export default function SeriesPage() {
                 {series.volumes.map((volume) => {
                   const list = episodes.filter((episode) => episode.categoryId === volume.id);
                   return (
-                  <article key={volume.id} className="space-y-4 rounded-2xl bg-white p-5 shadow-sm">
+                  <article key={volume.id} className="space-y-4 rounded-2xl bg-white p-4 shadow-sm sm:p-6">
                     <div className="flex items-start gap-3">
                       <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-lg font-bold text-white", deckThemeStyle(volume.theme).card)}>
                         {volume.volume}

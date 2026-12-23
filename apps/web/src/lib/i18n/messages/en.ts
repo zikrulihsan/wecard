@@ -1137,7 +1137,7 @@ export const en: Messages = {
     free: "Free",
     loading: "Opening the level path",
     notFound: "Level path not found",
-    open: "Start practising free",
+    open: "Start playing free",
     openHint: "Level 1 of every topic is free. Level up, collect stars, keep your streak.",
     stars: (earned: number, max: number) => `${earned}/${max} stars`,
     rules: (pass: number) => `Get at least ${pass}% right to level up. Level 1 of every topic is free.`,

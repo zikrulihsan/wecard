@@ -1171,7 +1171,7 @@ export const id = {
     free: "Gratis",
     loading: "Membuka jalur level",
     notFound: "Jalur level tidak ditemukan",
-    open: "Mulai latihan gratis",
+    open: "Mulai mainkan gratis",
     openHint: "Level 1 tiap topik gratis. Naik level, kumpulkan bintang, jaga hari beruntunmu.",
     stars: (earned: number, max: number) => `${earned}/${max} bintang`,
     rules: (pass: number) => `Benar minimal ${pass}% untuk naik level. Level 1 tiap topik gratis.`,

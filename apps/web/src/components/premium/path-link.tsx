@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Trophy } from "lucide-react";
+import { ChevronRight, Trophy } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -9,7 +9,7 @@ export function PathLink({ seriesSlug, className }: { seriesSlug: string; classN
   return (
     <Link
       to={`/seri/${seriesSlug}/jalur`}
-      className={cn("flex items-center gap-3 rounded-2xl bg-neutral-900 p-4 text-white shadow-lg", className)}
+      className={cn("group flex items-center gap-3 rounded-2xl bg-neutral-900 p-4 text-white shadow-lg transition hover:bg-neutral-800 active:scale-[0.99]", className)}
     >
       <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-neutral-900">
         <Trophy className="size-5" />
@@ -17,6 +17,9 @@ export function PathLink({ seriesSlug, className }: { seriesSlug: string; classN
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">{t.path.open}</span>
         <span className="block text-sm text-white/70">{t.path.openHint}</span>
+      </span>
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-neutral-900 transition group-hover:translate-x-0.5" aria-hidden>
+        <ChevronRight className="size-5" />
       </span>
     </Link>
   );
