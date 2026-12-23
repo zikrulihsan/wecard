@@ -144,6 +144,11 @@ async function resolveProduct(
       .eq("id", body.seriesId)
       .maybeSingle();
     if (!series || !series.is_active) return invalid;
+    // Seri yang semua volumenya gratis tidak dijual (migration 00019).
+    const { data: paid } = await admin.from("categories").select("id")
+      .eq("series_id", series.id).eq("is_active", true).eq("is_free", false)
+      .is("created_by", null).limit(1);
+    if (!paid?.length) return invalid;
     if (!gift && userId) {
       const { data: owned } = await admin.from("series_purchases").select("series_id")
         .eq("user_id", userId).eq("series_id", series.id).maybeSingle();

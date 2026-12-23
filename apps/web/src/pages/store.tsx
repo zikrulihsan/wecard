@@ -102,7 +102,8 @@ function Catalog({ refresh }: { refresh: number }) {
 
 /** Satu seri di katalog: sampul poster, lalu jumlah isi dan harganya. Ketuk = halaman detail. */
 function SeriesTile({ series, language }: { series: PremiumSeries; language: "id" | "en" }) {
-  const s = useT().store;
+  const t = useT();
+  const s = t.store;
   const cover = seriesCover(series.slug);
   const itemTotal = series.volumes.reduce((sum, volume) => sum + volume.cardTotal, 0);
   const unit = series.hasPath ? s.unitQuestions : s.unitCards;
@@ -111,7 +112,9 @@ function SeriesTile({ series, language }: { series: PremiumSeries; language: "id
   return (
     <Link to={`/seri/${series.slug}`} className="group block space-y-2" aria-label={series.name}>
       <SeriesPoster slug={series.slug} name={series.name} theme={series.theme} className="transition-transform duration-200 group-hover:-translate-y-1 group-active:scale-[0.98]">
-        {ownedAll
+        {series.isFree
+          ? <span className={cn(badge, "text-emerald-700")}>{t.home.free}</span>
+          : ownedAll
           ? <span className={cn(badge, "text-emerald-700")}>{s.pkgOwned}</span>
           : <span className={cn(badge, "text-neutral-800")}>{s.tileFree}</span>}
       </SeriesPoster>

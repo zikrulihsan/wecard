@@ -18,6 +18,8 @@ export type PremiumVolume = {
   priceIdr: number;
   cardTotal: number;
   previewCount: number;
+  /** Gratis untuk semua orang; `owned` ikut benar (migration 00019). */
+  isFree: boolean;
   owned: boolean;
 };
 
@@ -31,17 +33,19 @@ export type PremiumSeries = {
   priceIdr: number;
   /** Punya jalur level (migration 00016): daftar level di halaman /seri/:slug. */
   hasPath: boolean;
+  /** Semua volumenya gratis. */
+  isFree: boolean;
   owned: boolean;
   volumes: PremiumVolume[];
 };
 
 type RawVolume = {
   id: string; name: string; description: string | null; volume: number; theme: unknown;
-  price_idr: number | null; card_total: number; preview_count: number; owned: boolean;
+  price_idr: number | null; card_total: number; preview_count: number; is_free?: boolean; owned: boolean;
 };
 type RawSeries = {
   id: string; slug: string; name: string; description: string | null; theme: unknown; language: unknown;
-  price_idr: number; has_path?: boolean; owned: boolean; volumes: RawVolume[];
+  price_idr: number; has_path?: boolean; is_free?: boolean; owned: boolean; volumes: RawVolume[];
 };
 
 export async function fetchPremiumCatalog(): Promise<PremiumSeries[]> {
@@ -56,6 +60,7 @@ export async function fetchPremiumCatalog(): Promise<PremiumSeries[]> {
     language: resolveDeckLanguage(series.language),
     priceIdr: series.price_idr,
     hasPath: series.has_path === true,
+    isFree: series.is_free === true,
     owned: series.owned,
     volumes: (series.volumes ?? []).map((volume) => ({
       id: volume.id,
@@ -66,6 +71,7 @@ export async function fetchPremiumCatalog(): Promise<PremiumSeries[]> {
       priceIdr: volume.price_idr ?? 0,
       cardTotal: volume.card_total,
       previewCount: volume.preview_count,
+      isFree: volume.is_free === true,
       owned: series.owned || volume.owned,
     })),
   }));

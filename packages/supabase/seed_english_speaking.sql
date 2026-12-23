@@ -8,8 +8,8 @@
 -- kartu action = role-play/latihan. "💡 Try:" memberi pola kalimat
 -- yang dilatih. 4 kartu per volume jadi preview gratis.
 --
--- Harga: Rp 10.000 per volume, Rp 35.000 per seri (semua volume,
--- termasuk volume berikutnya).
+-- Seri ini GRATIS (lihat UPDATE di akhir berkas). Harga Rp 10.000 per
+-- volume dan Rp 35.000 per seri tetap tersimpan, tapi tidak dipakai.
 --
 -- WAJIB jalankan migration 00001–00011 lebih dulu.
 -- Dibuat dari skrip; aman dijalankan ulang (ON CONFLICT DO NOTHING).
@@ -133,3 +133,8 @@ INSERT INTO cards (id, section_id, card_type, difficulty, content_text, sort_ord
   ('a1000000-0003-0003-0000-000000000007', 'a1000000-0000-0000-0003-000000000003', 'action', 'hard', 'Role-play: you must say "no" to a request from a friend without hurting their feelings. 💡 Try: "I''d love to, but…"', 7, false),
   ('a1000000-0003-0003-0000-000000000008', 'a1000000-0000-0000-0003-000000000003', 'talk', 'hard', 'Present your plans for the next five years in one minute, clearly and confidently. 💡 Try: "In the short term…, in the long term…"', 8, false)
 ON CONFLICT (id) DO NOTHING;
+
+-- Seri ini gratis: semua kartu terbuka, bukan hanya preview. Harga di atas
+-- tetap tersimpan tapi tidak dipakai (lihat migration 00019).
+UPDATE categories SET is_free = true
+WHERE series_id = 'a1000000-0000-0000-0000-000000000001' AND created_by IS NULL;

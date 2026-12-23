@@ -35,7 +35,7 @@ type Deck = {
   /** Versi pribadi deck premium — tidak boleh dibagikan atau dihadiahkan. */
   isPremiumCopy: boolean;
   /** Volume seri premium (kurasi berbayar), dengan status kepemilikannya. */
-  premium: { seriesSlug: string; owned: boolean; cardTotal: number; previewCount: number; hasPath?: boolean } | null;
+  premium: { seriesSlug: string; owned: boolean; isFree?: boolean; cardTotal: number; previewCount: number; hasPath?: boolean } | null;
   sections: { id: string; slug: string; name: string; icon: string | null; cardCount: number }[];
 };
 
@@ -84,7 +84,7 @@ export default function PlayPage() {
         premium: (() => {
           for (const series of catalog) {
             const volume = series.volumes.find((item) => item.id === category.data.id);
-            if (volume) return { seriesSlug: series.slug, owned: volume.owned, cardTotal: volume.cardTotal, previewCount: volume.previewCount, hasPath: series.hasPath };
+            if (volume) return { seriesSlug: series.slug, owned: volume.owned, isFree: volume.isFree, cardTotal: volume.cardTotal, previewCount: volume.previewCount, hasPath: series.hasPath };
           }
           return null;
         })(),
@@ -128,7 +128,7 @@ export default function PlayPage() {
             <PremiumLockedBanner previewCount={current.deck.premium.previewCount} cardTotal={current.deck.premium.cardTotal} seriesSlug={current.deck.premium.seriesSlug} />
           )}
           {current.deck.premium?.hasPath && <PathLink seriesSlug={current.deck.premium.seriesSlug} className="mb-6" />}
-          {current.deck.premium?.owned && <PersonalizePanel categoryId={current.deck.id} />}
+          {current.deck.premium?.owned && !current.deck.premium.isFree && <PersonalizePanel categoryId={current.deck.id} />}
           {current.deck.isOwn && !current.deck.isPremiumCopy && <DeckSharePanel deckId={current.deck.id} deckName={current.deck.name} />}
           {current.deck.isOwn && !current.deck.isAi && (
             <AddCardForm sections={current.deck.sections} onAdded={() => setRetry((value) => value + 1)} />
