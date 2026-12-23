@@ -1,6 +1,6 @@
 import { GoogleGenAI, ThinkingLevel, type ThinkingConfig } from "@google/genai";
-import { CARD_TYPES, DECK_THEMES } from "@flipcard/types";
-import { generatedDeckSchema, type GenerateDeckInput } from "../deck-schema";
+import { generatedDeckSchema, isKnowledgeMix, type GenerateDeckInput } from "../deck-schema";
+import { reportWarning } from "@/lib/observability";
 import { SYSTEM_PROMPT, buildPrompt } from "../prompt";
 import {
   GenerationFailed,
@@ -9,15 +9,21 @@ import {
   type GenerateOptions,
   type ProviderResult,
 } from "../provider";
-
-const DEFAULT_MODEL = "gemini-3.5-flash";
+import { LOOSE_RESPONSE_SCHEMA, strictResponseSchema } from "./gemini-schema";
 
 /**
- * Model cadangan saat model utama penuh. Generasi sebelumnya punya kapasitas
- * dan kuota sendiri, jadi biasanya masih tersedia ketika model terbaru sedang
- * ramai. Bisa diganti (atau dimatikan dengan "none") lewat env.
+ * Nama lama `gemini-3.5-flash` sekarang diteruskan Google ke model ini, dan
+ * `gemini-2.5-flash` ke 3.5 Flash-Lite. Namanya dikunci di sini supaya model
+ * yang menjawab tidak berganti lagi tanpa perubahan kode.
  */
-const DEFAULT_FALLBACK_MODEL = "gemini-2.5-flash";
+const DEFAULT_MODEL = "gemini-3.6-flash";
+
+/**
+ * Model cadangan saat model utama penuh. Flash-Lite punya kapasitas dan kuota
+ * sendiri, jadi biasanya masih tersedia ketika model utama sedang ramai. Bisa
+ * diganti (atau dimatikan dengan "none") lewat env.
+ */
+const DEFAULT_FALLBACK_MODEL = "gemini-3.5-flash-lite";
 
 /**
  * Status yang berarti "server sedang penuh/sibuk", bukan salah permintaan:
@@ -28,135 +34,17 @@ const RETRY_STATUSES = new Set([429, 500, 503, 504]);
 const RETRY_DELAYS_MS = [1500, 4000];
 
 /**
- * Skema JSON untuk `responseJsonSchema` Gemini. Ditulis manual (bukan hasil
- * konversi dari zod) karena Gemini hanya menerima sebagian keyword JSON Schema
- * — `null` type dan `$schema` termasuk yang tidak didukung. Validasi sebenarnya
- * tetap dilakukan zod setelah respons di-parse.
+ * Thinking ditekan supaya generate cepat. Gemini 2.x bisa dimatikan penuh
+ * lewat budget 0; Gemini 3+ paling rendah MINIMAL. Deck kuis dan mendengar
+ * tetap LOW karena jawabannya harus benar. LOW juga dipakai untuk model yang
+ * menolak MINIMAL (3.7/3.8 Flash, seri Pro).
  */
-const RESPONSE_SCHEMA = {
-  type: "object",
-  properties: {
-    name: { type: "string", description: "Nama deck, maksimal 5 kata" },
-    description: {
-      type: "string",
-      description: "1-2 kalimat: deck ini untuk siapa dan isinya apa",
-    },
-    theme: {
-      type: "string",
-      enum: [...DECK_THEMES],
-      description: "Tema warna deck, dipilih dari daftar di prompt",
-    },
-    sections: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          name: { type: "string", description: "Nama section, maksimal 4 kata" },
-          description: {
-            type: "string",
-            description: "Satu kalimat penjelasan isi section",
-          },
-          icon: { type: "string", description: "Satu emoji" },
-          cards: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: {
-                content: {
-                  type: "string",
-                  description:
-                    "Isi kartu: pertanyaan, pernyataan, atau teks yang dibacakan (listening)",
-                },
-                cardType: {
-                  type: "string",
-                  enum: [...CARD_TYPES],
-                },
-                difficulty: {
-                  type: "string",
-                  enum: ["easy", "medium", "hard"],
-                },
-                specialKind: {
-                  type: "string",
-                  enum: ["free_pass", "switch", "double"],
-                  description:
-                    "Isi hanya jika cardType = special. Untuk tipe lain, hilangkan field ini.",
-                },
-                // Field kartu kuis — semuanya opsional; isi hanya yang dipakai
-                // format kartunya (lihat aturan di prompt sistem).
-                level: { type: "integer", description: "Kartu kuis/listening: 1-5" },
-                answer: { type: "string", description: "quiz & clue: jawaban" },
-                explanation: { type: "string", description: "Penjelasan singkat" },
-                options: {
-                  type: "array",
-                  items: { type: "string" },
-                  description: "multiple_choice: 3-4 pilihan",
-                },
-                correctIndex: {
-                  type: "integer",
-                  description: "multiple_choice: indeks pilihan benar, mulai 0",
-                },
-                isTrue: { type: "boolean", description: "true_false: fakta?" },
-                clues: {
-                  type: "array",
-                  items: { type: "string" },
-                  description: "clue: 3 clue dari samar ke jelas",
-                },
-                items: {
-                  type: "array",
-                  items: { type: "string" },
-                  description: "ordering: langkah dalam urutan benar",
-                },
-                questions: {
-                  type: "array",
-                  description: "listening: pertanyaan & jawabannya",
-                  items: {
-                    type: "object",
-                    properties: {
-                      question: { type: "string" },
-                      answer: { type: "string" },
-                    },
-                    required: ["question", "answer"],
-                  },
-                },
-              },
-              required: ["content", "cardType", "difficulty"],
-              propertyOrdering: [
-                "content",
-                "cardType",
-                "difficulty",
-                "specialKind",
-                "level",
-                "answer",
-                "explanation",
-                "options",
-                "correctIndex",
-                "isTrue",
-                "clues",
-                "items",
-                "questions",
-              ],
-            },
-          },
-        },
-        required: ["name", "description", "icon", "cards"],
-        propertyOrdering: ["name", "description", "icon", "cards"],
-      },
-    },
-  },
-  required: ["name", "description", "theme", "sections"],
-  propertyOrdering: ["name", "description", "theme", "sections"],
-};
-
-/**
- * Thinking dimatikan supaya generate lebih cepat dan lebih jarang ditolak
- * saat server ramai. Gemini 2.x bisa dimatikan penuh lewat budget 0. Gemini
- * 3+ tidak bisa dimatikan; LOW dipakai karena didukung semua model Gemini 3
- * (MINIMAL tidak). Model lain dibiarkan memakai default-nya.
- */
-function thinkingFor(model: string): ThinkingConfig | undefined {
+function thinkingFor(model: string, input: GenerateDeckInput): ThinkingConfig | undefined {
   if (/^gemini-2\./.test(model)) return { thinkingBudget: 0 };
-  if (/^gemini-[3-9]/.test(model)) return { thinkingLevel: ThinkingLevel.LOW };
-  return undefined;
+  if (!/^gemini-([3-9]|helium)/.test(model)) return undefined;
+  const minimal =
+    !isKnowledgeMix(input.cardMix) && /^gemini-(3\.6-flash|3\.\d+-flash-lite|helium)/.test(model);
+  return { thinkingLevel: minimal ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW };
 }
 
 let client: GoogleGenAI | null = null;
@@ -190,17 +78,20 @@ export function createGeminiProvider(): DeckProvider {
         config: {
           systemInstruction: SYSTEM_PROMPT,
           responseMimeType: "application/json",
-          responseJsonSchema: RESPONSE_SCHEMA,
-          maxOutputTokens: 16000,
+          // Token thinking ikut dihitung di batas ini.
+          maxOutputTokens: 32000,
         },
       };
 
       const { response, model: usedModel } = await withFallback(models, (m) =>
-        getClient().models.generateContent({
-          ...request,
-          model: m,
-          config: { ...request.config, thinkingConfig: thinkingFor(m) },
-        })
+        withLooseSchema((responseJsonSchema) =>
+          getClient().models.generateContent({
+            ...request,
+            model: m,
+            config: { ...request.config, responseJsonSchema, thinkingConfig: thinkingFor(m, input) },
+          }),
+          input
+        )
       );
 
       const blockReason = response.promptFeedback?.blockReason;
@@ -244,14 +135,37 @@ export function createGeminiProvider(): DeckProvider {
 
       return {
         deck: parsed.data,
-        model: usedModel,
+        // Nama model yang benar-benar menjawab; Google bisa meneruskan nama lama.
+        model: response.modelVersion || usedModel,
         usage: {
           inputTokens: response.usageMetadata?.promptTokenCount ?? 0,
-          outputTokens: response.usageMetadata?.candidatesTokenCount ?? 0,
+          outputTokens:
+            (response.usageMetadata?.candidatesTokenCount ?? 0) +
+            (response.usageMetadata?.thoughtsTokenCount ?? 0),
         },
       };
     },
   };
+}
+
+/**
+ * Coba skema ketat dulu. Kalau Gemini menolak permintaannya (400, biasanya
+ * skema dianggap terlalu rumit), ulangi sekali dengan skema longgar.
+ */
+async function withLooseSchema<T>(
+  call: (schema: object) => Promise<T>,
+  input: GenerateDeckInput
+): Promise<T> {
+  try {
+    return await call(strictResponseSchema(input));
+  } catch (error) {
+    if ((error as { status?: number })?.status !== 400) throw error;
+    reportWarning("generate.skema-ketat-ditolak", {
+      cardMix: input.cardMix,
+      message: error instanceof Error ? error.message : String(error),
+    });
+    return call(LOOSE_RESPONSE_SCHEMA);
+  }
 }
 
 function isBusy(error: unknown): boolean {
@@ -300,8 +214,10 @@ async function withFallback<T>(
   );
 }
 
-/** Field kartu yang opsional di skema Gemini tapi wajib ada (nullable) di zod. */
+/** Field kartu yang boleh tidak dikirim Gemini tapi wajib ada di zod. */
 const OPTIONAL_CARD_FIELDS = {
+  // Kartu kuis tidak mengirim difficulty; nilainya diturunkan dari level.
+  difficulty: "medium",
   specialKind: null,
   level: null,
   answer: null,
@@ -315,8 +231,8 @@ const OPTIONAL_CARD_FIELDS = {
 };
 
 /**
- * Field-field di atas sengaja dibuat opsional di skema Gemini (nullable tidak
- * didukung penuh), sementara skema zod mewajibkan key-nya ada. Isi null dulu.
+ * Skema Gemini hanya memuat field yang dipakai format kartunya, sementara
+ * skema zod mewajibkan semua key ada. Isi dulu yang tidak dikirim.
  */
 function withOptionalNulls(raw: unknown): unknown {
   if (!raw || typeof raw !== "object") return raw;

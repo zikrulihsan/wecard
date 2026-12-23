@@ -18,6 +18,7 @@ import {
   type GeneratedDeck,
   type GenerateDeckInput,
 } from "./deck-schema";
+import { composeDeck } from "./compose-deck";
 import { createAnthropicProvider } from "./providers/anthropic";
 import { createGeminiProvider } from "./providers/gemini";
 import {
@@ -86,7 +87,7 @@ export async function generateDeck(
   options?: GenerateOptions
 ): Promise<GenerateResult> {
   const provider = resolveProvider();
-  const { deck, usage, model } = await provider.generate(input, options);
+  const { deck, usage, model } = await composeDeck(provider, input, options);
 
   return {
     deck: normalizeDeck(deck, input),
