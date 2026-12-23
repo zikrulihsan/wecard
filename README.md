@@ -276,7 +276,8 @@ deploy produksi, tidak di `pnpm dev`.
 
 Pesanan baru tetap ke Midtrans sampai `PAYMENT_PROVIDER=doku` diset.
 
-1. Ambil Client ID dan Secret Key **sandbox** dari DOKU Back Office, lalu di
+1. Ambil Client ID dan Secret Key **sandbox** dari
+   [DOKU Sandbox](https://sandbox.doku.com/bo/login) (Settings → API Keys), lalu di
    deploy preview (bukan produksi) set `PAYMENT_PROVIDER=doku`,
    `DOKU_CLIENT_ID`, `DOKU_SECRET_KEY`, dan `DOKU_PRODUCTION=false`. Lakukan
    satu pembelian uji sampai pesanannya lunas, dibayar lewat
