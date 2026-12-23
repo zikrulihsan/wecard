@@ -290,6 +290,11 @@ Pesanan baru tetap ke Midtrans sampai `PAYMENT_PROVIDER=doku` diset.
    dengan `https://flipcard.id/api/payments/doku`. Kalau kosong, DOKU tidak
    mengirim notifikasi sama sekali. Checkout hanya mengganti domainnya (mis. ke
    deploy preview); path-nya harus sama.
+   Di sandbox (uji 23 Desember 2026, VA BCA dan Mandiri) notifikasi tetap tidak
+   terkirim walau URL sudah diisi; pesanan BCA lunas lewat `orders-reconcile`.
+   Di deploy preview fungsi itu tidak terjadwal, jadi jalankan lewat **Run now**
+   di halaman fungsinya di Netlify. Setelah pindah ke live, pastikan satu
+   notifikasi benar-benar masuk (Settings → HTTP Notifications di DOKU).
 4. Biarkan `MIDTRANS_SERVER_KEY` terpasang minimal 7 hari, supaya pesanan lama
    yang masih menunggu tetap bisa lunas. Untuk kembali ke Midtrans, hapus
    `PAYMENT_PROVIDER` lalu redeploy.
