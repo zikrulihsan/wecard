@@ -1,7 +1,12 @@
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 
+/**
+ * `strict`: lempar kalau layanan login sedang tidak bisa dihubungi, supaya
+ * pengguna yang sudah masuk tidak diberi tahu "belum login".
+ */
 export async function authenticatedClient(
   request: Request,
+  { strict = false }: { strict?: boolean } = {},
 ): Promise<{ supabase: SupabaseClient; user: User } | null> {
   const token = request.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return null;
@@ -15,6 +20,9 @@ export async function authenticatedClient(
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
   const { data: { user }, error } = await supabase.auth.getUser(token);
+  if (strict && error && (!error.status || error.status >= 500)) {
+    throw new Error(`layanan login tidak terjangkau: ${error.message}`, { cause: error });
+  }
   if (error || !user) return null;
   return { supabase, user };
 }

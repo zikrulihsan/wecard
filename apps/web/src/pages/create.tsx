@@ -36,12 +36,14 @@ export default function CreateDeckPage() {
 function DraftOpenNotice({ draftId, onDiscarded }: { draftId: string; onDiscarded: () => void }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   async function discard() {
     if (!confirm(t.review.discardConfirm)) return;
     setBusy(true);
+    setFailed(false);
     const { error } = await createClient().from("categories").delete().eq("id", draftId);
     setBusy(false);
-    if (error) { console.error("[create] gagal membuang draf", error); return; }
+    if (error) { console.error("[create] gagal membuang draf", error); setFailed(true); return; }
     onDiscarded();
   }
   return (
@@ -57,6 +59,7 @@ function DraftOpenNotice({ draftId, onDiscarded }: { draftId: string; onDiscarde
             {t.create.continueDraft}
           </Link>
           <Button variant="ghost" disabled={busy} onClick={discard}>{t.create.discardDraft}</Button>
+          {failed && <p className="text-sm text-destructive" role="alert">{t.create.discardFailed}</p>}
         </div>
       </CardContent>
     </Card>

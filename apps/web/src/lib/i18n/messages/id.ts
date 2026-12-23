@@ -604,6 +604,7 @@ export const id = {
       generating: "Lagi bikin kartunya…",
       generate: "Generate draf",
       waitHint: "Butuh sekitar 20–40 detik. Jangan tutup halaman ini.",
+      recovering: "Koneksi sempat terputus. Kami cek dulu apakah drafnya tetap jadi…",
       connectionError: "Koneksi bermasalah. Coba lagi.",
       genericError: "Gagal membuat deck. Coba lagi.",
       balanceUnlimited: "Akunmu bisa membuat deck tanpa batas.",
@@ -707,7 +708,10 @@ export const id = {
       empty_deck: "Deck yang dihasilkan kosong. Coba lagi.",
       busy: "Model AI sedang penuh. Coba lagi beberapa saat lagi.",
       unreachable: "Gagal menghubungi layanan AI. Coba lagi sebentar.",
-      save_failed: "Deck berhasil dibuat tapi gagal disimpan.",
+      timeout: "AI terlalu lama menjawab. Coba lagi, atau kurangi jumlah kartunya.",
+      server_error: "Server sedang bermasalah. Kreditmu tidak terpotong. Coba lagi sebentar.",
+      save_failed: "Deck berhasil dibuat tapi gagal disimpan. Kreditmu tidak terpotong. Coba lagi.",
+      revise_save_failed: "Hasil revisi gagal disimpan. Kartu lamamu aman. Coba lagi.",
       no_credits: "Kreditmu habis. Beli paket kredit untuk bikin deck lagi.",
       draft_open: "Masih ada draf yang belum disimpan. Simpan atau buang dulu.",
       daily_limit: (limit: number | null) =>
@@ -722,6 +726,7 @@ export const id = {
     draftOpenBody: "Simpan atau buang draf itu dulu sebelum bikin deck baru.",
     continueDraft: "Lanjutkan draf",
     discardDraft: "Buang draf",
+    discardFailed: "Draf belum bisa dibuang. Coba lagi.",
   },
 
   auth: {

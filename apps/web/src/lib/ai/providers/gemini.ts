@@ -1,4 +1,4 @@
-import { GoogleGenAI, ThinkingLevel, type ThinkingConfig } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel, type GenerateContentResponse, type ThinkingConfig } from "@google/genai";
 import { CARD_TYPES, DECK_THEMES } from "@flipcard/types";
 import { generatedDeckSchema, type GenerateDeckInput } from "../deck-schema";
 import { SYSTEM_PROMPT, buildPrompt } from "../prompt";
@@ -9,6 +9,7 @@ import {
   type GenerateOptions,
   type ProviderResult,
 } from "../provider";
+import { runWithRecovery } from "../resilience";
 
 const DEFAULT_MODEL = "gemini-3.5-flash";
 
@@ -18,14 +19,6 @@ const DEFAULT_MODEL = "gemini-3.5-flash";
  * ramai. Bisa diganti (atau dimatikan dengan "none") lewat env.
  */
 const DEFAULT_FALLBACK_MODEL = "gemini-2.5-flash";
-
-/**
- * Status yang berarti "server sedang penuh/sibuk", bukan salah permintaan:
- * 429 kuota/rate limit, 500/503/504 overload di sisi Google.
- */
-const RETRY_STATUSES = new Set([429, 500, 503, 504]);
-/** Jeda sebelum percobaan ke-2 dan ke-3 di model yang sama. */
-const RETRY_DELAYS_MS = [1500, 4000];
 
 /**
  * Skema JSON untuk `responseJsonSchema` Gemini. Ditulis manual (bukan hasil
@@ -195,109 +188,72 @@ export function createGeminiProvider(): DeckProvider {
         },
       };
 
-      const { response, model: usedModel } = await withFallback(models, (m) =>
-        getClient().models.generateContent({
+      const { result, model: usedModel, failures } = await runWithRecovery("gemini", models, async (m, signal) => {
+        const response = await getClient().models.generateContent({
           ...request,
           model: m,
-          config: { ...request.config, thinkingConfig: thinkingFor(m) },
-        })
-      );
+          config: { ...request.config, thinkingConfig: thinkingFor(m), abortSignal: signal },
+        });
+        const parsed = readDeck(response);
+        options?.check?.(parsed.deck, input);
+        return parsed;
+      }, options?.deadline);
 
-      const blockReason = response.promptFeedback?.blockReason;
-      if (blockReason) {
-        throw new GenerationRefused(
-          "Permintaan ini ditolak oleh filter keamanan model. Coba ubah konteks atau topiknya."
-        );
-      }
-
-      const finishReason = response.candidates?.[0]?.finishReason;
-      if (finishReason === "SAFETY" || finishReason === "PROHIBITED_CONTENT") {
-        throw new GenerationRefused(
-          "Isi kartu yang dihasilkan tertahan filter keamanan model. Coba ubah konteks atau topiknya."
-        );
-      }
-      if (finishReason === "MAX_TOKENS") {
-        throw new GenerationFailed(
-          "Hasil generate terpotong. Coba kurangi jumlah section atau kartu.",
-          "truncated"
-        );
-      }
-
-      const text = response.text;
-      if (!text) {
-        throw new GenerationFailed("Model tidak mengembalikan deck yang valid.");
-      }
-
-      let raw: unknown;
-      try {
-        raw = JSON.parse(text);
-      } catch {
-        throw new GenerationFailed("Model mengembalikan JSON yang rusak.");
-      }
-
-      const parsed = generatedDeckSchema.safeParse(withOptionalNulls(raw));
-      if (!parsed.success) {
-        throw new GenerationFailed(
-          "Bentuk deck dari model tidak sesuai skema yang diminta."
-        );
-      }
-
-      return {
-        deck: parsed.data,
-        model: usedModel,
-        usage: {
-          inputTokens: response.usageMetadata?.promptTokenCount ?? 0,
-          outputTokens: response.usageMetadata?.candidatesTokenCount ?? 0,
-        },
-      };
+      return { ...result, model: usedModel, failures };
     },
   };
 }
 
-function isBusy(error: unknown): boolean {
-  const status = (error as { status?: number })?.status;
-  return typeof status === "number" && RETRY_STATUSES.has(status);
-}
-
-const sleep = (ms: number) =>
-  new Promise((resolve) => setTimeout(resolve, ms + Math.random() * 500));
-
-/**
- * Coba model utama sampai 3 kali dengan jeda bertahap. Kalau tetap penuh,
- * pindah ke model cadangan (sekali coba ulang). Error selain "penuh"
- * (key salah, permintaan tidak valid) langsung dilempar tanpa diulang.
- */
-async function withFallback<T>(
-  models: string[],
-  call: (model: string) => Promise<T>
-): Promise<{ response: T; model: string }> {
-  let lastBusy: unknown;
-
-  for (const [index, model] of models.entries()) {
-    const delays = index === 0 ? RETRY_DELAYS_MS : RETRY_DELAYS_MS.slice(0, 1);
-    for (let attempt = 0; attempt <= delays.length; attempt++) {
-      try {
-        return { response: await call(model), model };
-      } catch (error) {
-        // Model cadangan yang tidak bisa dipakai (mis. namanya sudah tidak
-        // ada) jangan menutupi penyebab aslinya: model utama penuh.
-        if (!isBusy(error)) {
-          if (index === 0) throw error;
-          console.warn(`[gemini] model cadangan ${model} gagal`, error);
-          break;
-        }
-        lastBusy = error;
-        if (attempt < delays.length) await sleep(delays[attempt]);
-      }
-    }
+/** Ambil deck dari respons, atau lempar kegagalan yang sesuai jenisnya. */
+function readDeck(response: GenerateContentResponse): Pick<ProviderResult, "deck" | "usage"> {
+  const blockReason = response.promptFeedback?.blockReason;
+  if (blockReason) {
+    throw new GenerationRefused(
+      "Permintaan ini ditolak oleh filter keamanan model. Coba ubah konteks atau topiknya."
+    );
   }
 
-  const status = (lastBusy as { status?: number })?.status;
-  throw new GenerationFailed(
-    "Model AI sedang penuh. Coba lagi beberapa saat lagi.",
-    "busy",
-    { cause: `gemini ${models.join(" → ")} status ${status ?? "?"}` }
-  );
+  const finishReason = response.candidates?.[0]?.finishReason;
+  if (finishReason === "SAFETY" || finishReason === "PROHIBITED_CONTENT") {
+    throw new GenerationRefused(
+      "Isi kartu yang dihasilkan tertahan filter keamanan model. Coba ubah konteks atau topiknya."
+    );
+  }
+  if (finishReason === "MAX_TOKENS") {
+    throw new GenerationFailed(
+      "Hasil generate terpotong. Coba kurangi jumlah section atau kartu.",
+      "truncated"
+    );
+  }
+
+  const text = response.text;
+  if (!text) {
+    throw new GenerationFailed("Model tidak mengembalikan deck yang valid.");
+  }
+
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new GenerationFailed("Model mengembalikan JSON yang rusak.");
+  }
+
+  const parsed = generatedDeckSchema.safeParse(withOptionalNulls(raw));
+  if (!parsed.success) {
+    throw new GenerationFailed(
+      "Bentuk deck dari model tidak sesuai skema yang diminta.",
+      "invalid_output",
+      { cause: parsed.error.issues.slice(0, 3).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") }
+    );
+  }
+
+  return {
+    deck: parsed.data,
+    usage: {
+      inputTokens: response.usageMetadata?.promptTokenCount ?? 0,
+      outputTokens: response.usageMetadata?.candidatesTokenCount ?? 0,
+    },
+  };
 }
 
 /** Field kartu yang opsional di skema Gemini tapi wajib ada (nullable) di zod. */

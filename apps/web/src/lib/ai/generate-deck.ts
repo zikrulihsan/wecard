@@ -79,6 +79,8 @@ export type GenerateResult = {
   provider: ProviderName;
   model: string;
   usage: { inputTokens: number; outputTokens: number };
+  /** Percobaan yang gagal sebelum yang ini berhasil — dicatat pemanggilnya. */
+  failures: string[];
 };
 
 export async function generateDeck(
@@ -86,13 +88,18 @@ export async function generateDeck(
   options?: GenerateOptions
 ): Promise<GenerateResult> {
   const provider = resolveProvider();
-  const { deck, usage, model } = await provider.generate(input, options);
+  const { deck, usage, model, failures } = await provider.generate(input, {
+    ...options,
+    // Deck yang kosong setelah dirapikan ikut dicoba ulang.
+    check: (candidate, requested) => { normalizeDeck(candidate, requested); },
+  });
 
   return {
     deck: normalizeDeck(deck, input),
     provider: provider.name,
     model: model ?? provider.model,
     usage,
+    failures: failures ?? [],
   };
 }
 
@@ -170,8 +177,9 @@ export async function generateReplacementCard(
     level: CardLevel | null;
     /** Isi kartu yang sudah ada di deck — penggantinya tidak boleh mirip. */
     existing: string[];
-  }
-): Promise<{ card: NormalizedCard; provider: ProviderName; model: string; usage: GenerateResult["usage"] }> {
+  },
+  options?: Pick<GenerateOptions, "deadline">
+): Promise<{ card: NormalizedCard } & Omit<GenerateResult, "deck">> {
   const single = { ...input, sectionCount: 1, cardsPerSection: 1, includeSpecial: target.cardType === "special" };
   const instruction = [
     `TUGAS KHUSUS — abaikan jumlah section dan kartu di atas:`,
@@ -183,10 +191,10 @@ export async function generateReplacementCard(
     ...target.existing.slice(0, 40).map((content) => `  • ${content.slice(0, 160)}`),
   ].filter(Boolean).join("\n");
 
-  const { deck, usage, provider, model } = await generateDeck(single, { instruction });
+  const { deck, ...rest } = await generateDeck(single, { ...options, instruction });
   const card =
     deck.sections.flatMap((section) => section.cards).find((c) => c.cardType === target.cardType) ??
     deck.sections[0]?.cards[0];
   if (!card) throw new GenerationFailed("Kartu pengganti kosong. Coba lagi.", "empty_deck");
-  return { card, usage, provider, model };
+  return { card, ...rest };
 }

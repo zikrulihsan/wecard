@@ -16,19 +16,15 @@ export interface AiAccess {
   paymentsEnabled: boolean;
 }
 
-export const NO_ACCESS: AiAccess = {
-  enabled: false,
-  unlimited: false,
-  balance: 0,
-  canGenerate: false,
-  openDraftId: null,
-  paymentsEnabled: false,
-};
-
 /** Kode PostgREST/Postgres untuk fungsi atau kolom yang belum ada. */
 const MISSING = new Set(["PGRST202", "42883", "42703"]);
 
-/** The Supabase client carries the verified user's JWT so RLS applies. */
+/**
+ * The Supabase client carries the verified user's JWT so RLS applies.
+ *
+ * Melempar kalau datanya tidak terbaca: "belum tahu" tidak boleh tampil ke
+ * pengguna sebagai "akses AI-mu dimatikan" atau "kreditmu habis".
+ */
 export async function getAiAccess(supabase: SupabaseClient, userId: string): Promise<AiAccess> {
   const paymentsEnabled = activePaymentProvider() !== null;
   const [profile, balance, draft] = await Promise.all([
@@ -39,10 +35,13 @@ export async function getAiAccess(supabase: SupabaseClient, userId: string): Pro
   ]);
 
   if (profile.error) {
-    console.error("[ai-access] gagal membaca profiles", { userId, code: profile.error.code, message: profile.error.message });
-    return NO_ACCESS;
+    throw new Error(`profiles tidak terbaca: ${profile.error.message}`, { cause: profile.error });
   }
   if (!profile.data) console.warn("[ai-access] profil tidak terlihat", { userId });
+
+  if (draft.error && !MISSING.has(draft.error.code ?? "")) {
+    throw new Error(`draf terbuka tidak terbaca: ${draft.error.message}`, { cause: draft.error });
+  }
 
   const enabled = profile.data ? profile.data.ai_enabled === true : true;
   const unlimited = profile.data?.ai_unlimited === true;
@@ -53,8 +52,7 @@ export async function getAiAccess(supabase: SupabaseClient, userId: string): Pro
     // jatah lama supaya pengguna tidak tiba-tiba kehilangan aksesnya.
     credits = await legacyRemaining(supabase, userId);
   } else if (balance.error) {
-    console.error("[ai-access] gagal membaca saldo kredit", { userId, message: balance.error.message });
-    return NO_ACCESS;
+    throw new Error(`saldo kredit tidak terbaca: ${balance.error.message}`, { cause: balance.error });
   } else {
     credits = Number(balance.data ?? 0);
   }
@@ -72,6 +70,6 @@ export async function getAiAccess(supabase: SupabaseClient, userId: string): Pro
 async function legacyRemaining(supabase: SupabaseClient, userId: string): Promise<number> {
   const { count, error } = await supabase.from("ai_generations").select("id", { count: "exact", head: true })
     .eq("user_id", userId).eq("status", "success");
-  if (error) return 0;
+  if (error) throw new Error(`jatah lama tidak terbaca: ${error.message}`, { cause: error });
   return Math.max(AI_GENERATION_LIMIT - (count ?? 0), 0);
 }
