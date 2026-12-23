@@ -25,20 +25,28 @@ export function readGuestEmail(): string | null {
 }
 
 /**
- * Kirim link masuk sekali pakai ke email pembeli. Akun dibuat kalau belum
- * ada. Link mendarat di `/callback` (yang sudah terdaftar di Redirect URLs
- * Supabase), lalu kembali ke Toko. Link harus dibuka di browser yang sama
- * (alur PKCE), sama seperti konfirmasi pendaftaran.
+ * Kirim link masuk sekali pakai, untuk pembeli tamu dan halaman masuk/daftar.
+ * Akun dibuat kalau belum ada (`name` hanya dipakai untuk akun baru). Link
+ * mendarat di `/callback` (yang sudah terdaftar di Redirect URLs Supabase),
+ * lalu ke `redirect`. Link harus dibuka di browser yang sama (alur PKCE), dan
+ * hanya link terbaru yang berlaku.
  */
-export async function sendSignInLink(email: string): Promise<boolean> {
+export async function sendSignInLink(
+  email: string,
+  { redirect = "/store", name }: { redirect?: string; name?: string } = {}
+): Promise<boolean> {
   try {
-    localStorage.setItem(SIGNUP_REDIRECT_KEY, "/store");
+    localStorage.setItem(SIGNUP_REDIRECT_KEY, redirect);
   } catch { /* tetap kirim */ }
   const { error } = await createClient().auth.signInWithOtp({
     email: email.trim().toLowerCase(),
-    options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/callback` },
+    options: {
+      shouldCreateUser: true,
+      emailRedirectTo: `${window.location.origin}/callback`,
+      ...(name?.trim() ? { data: { name: name.trim() } } : {}),
+    },
   });
-  if (error) console.error("[tamu] link masuk gagal dikirim", error);
+  if (error) console.error("[masuk] link masuk gagal dikirim", error);
   return !error;
 }
 
