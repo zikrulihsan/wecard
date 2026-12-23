@@ -9,6 +9,10 @@ import type { ThemeLanding } from "./types";
  * Kartu demo dikutip dari seed itu, satu per materi, supaya pengunjung bisa
  * mencoba sebelum diminta apa pun. Teksnya hanya bahasa Indonesia: tema ini
  * untuk calon ASN di Indonesia.
+ *
+ * Jumlah soal gratis dan harga di FAQ ditulis tetap karena halaman ini tidak
+ * memuat katalog. Sumbernya `premium_catalog()` (kolom `is_free_preview` dan
+ * `price_idr`); ubah juga di sini kalau datanya berubah.
  */
 
 function demoCard(id: string, sectionName: string, card: Omit<GameCard, "id" | "specialKind" | "sectionName" | "sectionSlug">): GameCard {
@@ -153,11 +157,11 @@ export const CPNS_LANDING: ThemeLanding = {
       },
       {
         question: "Apakah harus daftar dulu?",
-        answer: "Untuk mencoba, tidak. 4 soal di tiap materi bisa langsung dimainkan. Akun dibutuhkan saat kamu ingin membuka semua soal.",
+        answer: "Untuk mencoba, tidak. Level 1 di tiap topik bisa langsung dimainkan: 50 soal TWK, 50 soal TIU, dan 40 soal TKP. Akun dibutuhkan saat kamu ingin membuka semua soal.",
       },
       {
         question: "Berapa harganya?",
-        answer: "Harga tiap materi dan paket lengkapnya tertera di halaman seri. Kalau membeli paket lengkap, materi yang terbit belakangan ikut terbuka tanpa bayar lagi.",
+        answer: "Rp\u00a010.000 per materi (TWK, TIU, atau TKP), atau Rp\u00a025.000 untuk paket lengkap ketiganya. Sekali bayar, berlaku selamanya. Kalau membeli paket lengkap, materi yang terbit belakangan ikut terbuka tanpa bayar lagi.",
       },
       {
         question: "Perlu memasang aplikasi?",

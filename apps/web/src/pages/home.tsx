@@ -181,7 +181,7 @@ export default function HomePage() {
       {recentDecks.length > 0 && !needle && (
         <section className="mb-8">
           <SectionTitle icon={History}>{t.home.recent}</SectionTitle>
-          <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+          <div className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
             {recentDecks.map((deck) => <RecentDeckTile key={deck.id} deck={deck} />)}
           </div>
         </section>
@@ -284,7 +284,7 @@ function FreeDecks() {
     <section className="mb-8" aria-labelledby="free-decks-title">
       <h2 id="free-decks-title" className="text-lg font-semibold">{t.home.freeDecks}</h2>
       <p className="mb-3 text-sm text-muted-foreground">{t.home.freeDecksHint}</p>
-      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+      <div className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
         {decks.map((deck) => (
           <Link
             key={deck.slug}

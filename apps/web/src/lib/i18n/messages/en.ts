@@ -233,7 +233,7 @@ export const en: Messages = {
           eyebrow: "Indonesian civil service test 2026",
           title: "Latihan SKD CPNS",
           body: "TWK, TIU, and TKP questions following the latest outline, with explanations on the back of each card.",
-          points: ["420 questions in a level path per topic", "Level 1 of every volume is free", "Practice 10 questions at a time while you wait"],
+          points: ["621 questions, by level or by question type", "Level 1 of every volume is free", "Practice 10 questions at a time while you wait"],
         },
         english: {
           eyebrow: "English",
