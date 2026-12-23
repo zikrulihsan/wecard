@@ -61,7 +61,7 @@ export function GoogleSignInButton({
       type="button"
       variant="outline"
       size="lg"
-      className="h-12 w-full gap-2.5 rounded-full border-[#747775] bg-white text-base text-[#1F1F1F] hover:bg-[#F2F2F2] hover:text-[#1F1F1F]"
+      className="h-12 w-full gap-2.5 rounded-full border-[#747775] bg-white text-base max-[22rem]:text-sm text-[#1F1F1F] hover:bg-[#F2F2F2] hover:text-[#1F1F1F]"
       disabled={disabled || loading}
       onClick={signIn}
     >

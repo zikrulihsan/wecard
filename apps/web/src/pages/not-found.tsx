@@ -26,10 +26,10 @@ export default function NotFound() {
         </p>
 
         <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-center">
-          <Link to="/home" className={buttonVariants()}>
+          <Link to="/home" className={buttonVariants({ size: "lg", className: "h-12 rounded-full px-8 text-base font-semibold" })}>
             {t.notFound.home}
           </Link>
-          <Link to="/" className={buttonVariants({ variant: "outline" })}>
+          <Link to="/" className={buttonVariants({ size: "lg", variant: "outline", className: "h-12 rounded-full px-8 text-base font-semibold" })}>
             {t.notFound.landing}
           </Link>
         </div>

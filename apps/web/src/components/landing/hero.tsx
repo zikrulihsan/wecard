@@ -1,10 +1,8 @@
-import { Link } from "react-router-dom";
 import { Sparkles } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
 import { AI_GENERATION_LIMIT } from "@/lib/ai/quota";
 import { useT } from "@/lib/i18n";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
-import { PrimaryCta } from "./cta";
+import { PrimaryCta, SecondaryCta } from "./cta";
 import { HeroCardStack } from "./hero-card-stack";
 
 /**
@@ -54,16 +52,7 @@ export function Hero() {
 
           <div className="flex flex-col gap-3 sm:flex-row sm:justify-center md:justify-start">
             <PrimaryCta href="/home">{hero.tryFree}</PrimaryCta>
-            <Link
-              to="/login"
-              className={buttonVariants({
-                size: "lg",
-                variant: "outline",
-                className: "h-12 rounded-full px-8 text-base",
-              })}
-            >
-              {hero.haveAccount}
-            </Link>
+            <SecondaryCta href="/login">{hero.haveAccount}</SecondaryCta>
           </div>
 
           <p className="text-sm text-neutral-500">

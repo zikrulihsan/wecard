@@ -54,17 +54,17 @@ export function AuthCard({ mode }: { mode: "login" | "register" }) {
 
   if (sent) {
     return (
-      <Card className="border-none shadow-xl">
-        <CardHeader className="text-center" role="status">
+      <Card className="gap-6 rounded-3xl py-8 shadow-xl">
+        <CardHeader className="px-6 text-center sm:px-8" role="status">
           <MailCheck aria-hidden="true" className="mx-auto mb-2 size-10 text-primary" />
-          <CardTitle className="text-2xl">{t.auth.checkEmailTitle}</CardTitle>
+          <CardTitle className="text-2xl font-bold tracking-tight">{t.auth.checkEmailTitle}</CardTitle>
           <CardDescription>
             {t.auth.checkEmailLead} <strong className="wrap-break-word">{email}</strong>
             {t.auth.checkEmailRest}
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <Button type="button" variant="outline" size="lg" className="h-11 w-full rounded-full" onClick={() => setSent(false)}>
+        <CardContent className="px-6 sm:px-8">
+          <Button type="button" variant="outline" size="lg" className="h-12 w-full rounded-full text-base font-semibold" onClick={() => setSent(false)}>
             {t.auth.changeEmail}
           </Button>
         </CardContent>
@@ -73,22 +73,22 @@ export function AuthCard({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <Card className="border-none shadow-xl">
-      <CardHeader className="text-center">
+    <Card className="gap-6 rounded-3xl py-8 shadow-xl">
+      <CardHeader className="px-6 text-center sm:px-8">
         <Link to="/" className="mx-auto mb-3 rounded-2xl">
           <img src="/icon.svg" alt="FlipCard" width={64} height={64} className="size-16" />
         </Link>
-        <CardTitle className="text-2xl">{isLogin ? t.auth.loginTitle : t.auth.registerTitle}</CardTitle>
+        <CardTitle className="text-2xl font-bold tracking-tight">{isLogin ? t.auth.loginTitle : t.auth.registerTitle}</CardTitle>
         <CardDescription className="text-balance">{isLogin ? t.auth.loginSubtitle : t.auth.registerSubtitle}</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="px-6 sm:px-8">
         {shownError && (
-          <div role="alert" className="mb-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <div role="alert" className="mb-4 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {shownError}
           </div>
         )}
         <GoogleSignInButton redirect={redirect} disabled={sending} onError={showError} />
-        <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-4 text-balance text-center text-xs leading-relaxed text-muted-foreground">
           {t.legal.registerConsentBefore}
           <Link to="/syarat" className="underline hover:text-foreground">{t.legal.terms}</Link>
           {t.legal.registerConsentAnd}
@@ -106,15 +106,16 @@ export function AuthCard({ mode }: { mode: "login" | "register" }) {
               required
               autoFocus
               autoComplete="email"
+              className="h-12 rounded-xl px-4"
             />
-            <Button type="submit" variant="outline" size="lg" className="h-11 w-full rounded-full" disabled={sending}>
+            <Button type="submit" variant="outline" size="lg" className="h-12 w-full rounded-full text-base font-semibold" disabled={sending}>
               {sending ? t.auth.sendingLink : t.auth.sendLink}
             </Button>
           </form>
         ) : (
           <button
             type="button"
-            className="mt-5 block w-full py-1 text-center text-xs text-muted-foreground underline hover:text-foreground"
+            className="mt-3 block w-full py-2 text-center text-xs text-muted-foreground underline hover:text-foreground"
             onClick={() => setEmailOpen(true)}
           >
             {t.auth.paidWithOtherEmail}
