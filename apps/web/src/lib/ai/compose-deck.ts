@@ -54,6 +54,7 @@ export async function composeDeck(
   }
 
   const usage = { ...first.usage };
+  const failures = [...(first.failures ?? [])];
   const gaps = sections.filter((section) => section.cards.length < cardsPerSection);
   const fills = await Promise.allSettled(
     gaps.map((section) => {
@@ -74,12 +75,15 @@ export async function composeDeck(
   fills.forEach((fill, index) => {
     if (fill.status === "rejected") {
       failure ??= fill.reason;
+      const { message, cause } = fill.reason as Error;
+      failures.push(`isi section: ${String(cause ?? message)}`);
       return;
     }
     const section = gaps[index];
     const written = fill.value.deck.sections[0];
     usage.inputTokens += fill.value.usage.inputTokens;
     usage.outputTokens += fill.value.usage.outputTokens;
+    failures.push(...(fill.value.failures ?? []));
     if (!written) return;
     section.name ||= written.name;
     section.description ||= written.description;
@@ -105,7 +109,7 @@ export async function composeDeck(
     );
   }
 
-  return { ...first, deck: { ...first.deck, sections }, usage };
+  return { ...first, deck: { ...first.deck, sections }, usage, failures };
 }
 
 function fillInstruction(
