@@ -279,7 +279,9 @@ Pesanan baru tetap ke Midtrans sampai `PAYMENT_PROVIDER=doku` diset.
 1. Ambil Client ID dan Secret Key **sandbox** dari DOKU Back Office, lalu di
    deploy preview (bukan produksi) set `PAYMENT_PROVIDER=doku`,
    `DOKU_CLIENT_ID`, `DOKU_SECRET_KEY`, dan `DOKU_PRODUCTION=false`. Lakukan
-   satu pembelian uji sampai pesanannya lunas.
+   satu pembelian uji sampai pesanannya lunas, dibayar lewat
+   [simulator DOKU](https://sandbox.doku.com/integration/simulator/).
+   Variabel baru berlaku setelah preview di-deploy ulang.
 2. Setelah akun DOKU terverifikasi, set variabel yang sama di produksi dengan
    kunci produksi dan `DOKU_PRODUCTION=true`, lalu redeploy.
 3. Isi Notification URL di DOKU Back Office dengan
