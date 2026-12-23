@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { m, useReducedMotion } from "framer-motion";
 import { Crown, Layers, Lock, Medal, Play, RotateCcw, Star, Timer, Trophy, X } from "lucide-react";
@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { CardLoader } from "@/components/ui/card-loader";
 import { LoadError } from "@/components/ui/load-error";
 import { BackLink } from "@/components/nav/back-link";
+import { PathLink } from "@/components/premium/path-link";
 import { OPTION_LETTERS } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
 import { useT } from "@/lib/i18n";
@@ -20,7 +21,6 @@ import {
   readDailyStatus,
   readPendingResults,
   recordActivity,
-  type DailyStatus,
 } from "@/lib/path/activity";
 import { useLevelTimer } from "@/lib/path/level-timer";
 import practiceIndex from "@/content/latihan-per-jenis.json";
@@ -39,7 +39,6 @@ import {
   ownsAllVolumes,
   recordPathResult,
   saveLocalResults,
-  type NextStep,
   type PathLevel,
   type PathMap,
   type PathNode,
@@ -90,9 +89,6 @@ function practiceDecks(seriesSlug: string, volume: PathVolume): PracticeDeck[] {
   return practiceIndex.volumes.find((item) => item.volume === volume.volume)?.decks ?? [];
 }
 
-/** Kira-kira 30 detik per soal di level biasa. */
-const SECONDS_PER_LEVEL_CARD = 30;
-
 /** "Latihan SKD CPNS · Vol. 1: TWK — Wawasan Kebangsaan" → "TWK". */
 function volumeTabLabel(map: PathMap, volume: PathVolume) {
   const prefix = `${map.name} · `;
@@ -122,37 +118,6 @@ function StarRow({ stars, className, size = "size-3" }: { stars: number; classNa
   );
 }
 
-/** Lingkaran target harian: berapa soal hari ini dari target. */
-function DailyRing({ status, className }: { status: DailyStatus; className?: string }) {
-  const t = useT();
-  const progress = Math.min(status.today / status.goal, 1);
-  const radius = 20;
-  const circumference = 2 * Math.PI * radius;
-  const done = status.today >= status.goal;
-  return (
-    <div className={cn("relative size-14 shrink-0", className)} role="img" aria-label={t.path.dailyGoal(status.today, status.goal)}>
-      <svg viewBox="0 0 48 48" className="size-full -rotate-90">
-        <circle cx="24" cy="24" r={radius} fill="none" strokeWidth="5" className="stroke-white/25" />
-        <m.circle
-          cx="24"
-          cy="24"
-          r={radius}
-          fill="none"
-          strokeWidth="5"
-          strokeLinecap="round"
-          className={done ? "stroke-amber-300" : "stroke-white"}
-          strokeDasharray={circumference}
-          initial={false}
-          animate={{ strokeDashoffset: circumference * (1 - progress) }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-        />
-      </svg>
-      <span className="absolute inset-0 flex flex-col items-center justify-center text-[11px] font-bold leading-none">
-        {done ? "✓" : `${Math.min(status.today, status.goal)}/${status.goal}`}
-      </span>
-    </div>
-  );
-}
 
 /**
  * Jalur level seri kuis, dibuka dari halaman seri. Tiap materi (volume) jadi
@@ -162,12 +127,30 @@ function DailyRing({ status, className }: { status: DailyStatus; className?: str
  * Tombol "Lanjutkan", target harian, dan hari beruntun membuat orang tahu
  * harus mulai dari mana dan punya alasan kembali besok.
  */
-export default function PathPage() {
+/**
+ * Dipasang di halaman detail seri (/seri/:slug): `top` (banner) dan `middle`
+ * (kartu beli) dari halaman detail, lalu tombol main, daftar level, dan per
+ * jenis soal di bawahnya. Rute lama /seri/:slug/jalur dialihkan ke sana.
+ */
+export type PathEmbed = { slug: string; top: ReactNode; middle: ReactNode; onBuy: () => void };
+
+export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
   const t = useT();
   const navigate = useNavigate();
-  const { slug = "" } = useParams();
-  const [searchParams] = useSearchParams();
+  const { slug: routeSlug = "" } = useParams();
+  const slug = embed?.slug ?? routeSlug;
+  const [searchParams, setSearchParams] = useSearchParams();
   const signedIn = useSignedIn();
+  // Dibuka dari episode di halaman detail seri (?topik=<section>&main=1):
+  // langsung main level berikutnya di topik itu, tanpa singgah di peta.
+  // Tanpa topik (?main=1 saja, dari tombol "Mulai mainkan gratis"): langkah berikutnya di seluruh jalur.
+  const autoTopic = useRef(searchParams.get("topik") || searchParams.get("main") === "1"
+    ? { id: searchParams.get("topik") ?? "", play: searchParams.get("main") === "1" }
+    : null);
+  const [autoPending, setAutoPending] = useState(() => searchParams.get("main") === "1");
+  const fromDetail = useRef(false);
+  const startRef = useRef<((map: PathMap, node: PathNode) => Promise<void>) | null>(null);
+  const openRef = useRef<((map: PathMap, request: { id: string; play: boolean }) => void) | null>(null);
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [reload, setReload] = useState(0);
   const [tab, setTab] = useState(() => Math.max(0, Number(searchParams.get("materi") ?? "1") - 1) || 0);
@@ -178,10 +161,60 @@ export default function PathPage() {
   const [practice, setPractice] = useState<Practice | null>(null);
   const [levelTimer, setLevelTimer] = useLevelTimer();
 
+  // Episode dari halaman detail: buka tab topiknya, lalu main level terbuka
+  // berikutnya (atau ujian bab kalau semua level lulus). Kalau terkunci,
+  // tampilkan petanya di topik itu dengan pesan kenapa.
+  function openFromDetail(loaded: PathMap, request: { id: string; play: boolean }) {
+    setSearchParams((params) => {
+      params.delete("topik");
+      params.delete("main");
+      return params;
+    }, { replace: true });
+    const map = signedIn !== true ? applyLocalResults(loaded, readPendingResults(slug)) : loaded;
+    if (!request.id) {
+      const step = findNextStep(map);
+      if (step.kind === "play") {
+        fromDetail.current = true;
+        startRef.current?.(map, step.node).finally(() => setAutoPending(false));
+      } else {
+        setAutoPending(false);
+      }
+      return;
+    }
+    const volume = map.volumes.find((item) => item.topics.some((topic) => topic.id === request.id));
+    const topic = volume?.topics.find((item) => item.id === request.id);
+    const scroll = () => window.setTimeout(() => document.getElementById(`topik-${request.id}`)?.scrollIntoView({ block: "center" }), 60);
+    if (!volume || !topic || !request.play) {
+      setAutoPending(false);
+      scroll();
+      return;
+    }
+    const level = topic.levels.find((item) => !item.passed && isLevelUnlocked(topic, item));
+    const node: PathNode | null = level && canAccessLevel(volume, level) ? { kind: "level", volume, topic, level }
+      : !level && volume.owned && isExamUnlocked(topic) && !topic.exam.passed ? { kind: "exam", volume, topic }
+      : null;
+    if (!node) {
+      setAutoPending(false);
+      if (level) setNotice({ text: t.path.lockedPaid, buy: true });
+      scroll();
+      return;
+    }
+    fromDetail.current = true;
+    startRef.current?.(map, node).finally(() => setAutoPending(false));
+  }
+
   useEffect(() => {
     let active = true;
     fetchPathMap(slug)
-      .then((map) => { if (active) setState({ status: "ready", map }); })
+      .then((map) => {
+        if (!active) return;
+        setState({ status: "ready", map });
+        const request = autoTopic.current;
+        if (request && map) {
+          autoTopic.current = null;
+          openRef.current?.(map, request);
+        }
+      })
       .catch((cause) => {
         console.error("[jalur] gagal memuat peta", cause);
         if (active) setState({ status: "error" });
@@ -237,6 +270,9 @@ export default function PathPage() {
     }
   }, [t, levelTimer]);
 
+  useEffect(() => { startRef.current = start; }, [start]);
+  useEffect(() => { openRef.current = openFromDetail; });
+
   const startPractice = useCallback(async (volume: PathVolume, deck: PracticeDeck) => {
     setBusy(true);
     setNotice(null);
@@ -266,8 +302,20 @@ export default function PathPage() {
 
   // Tamu: tempelkan hasil yang dititip di perangkat supaya kemajuannya terlihat.
   const map = state.map && signedIn !== true ? applyLocalResults(state.map, readPendingResults(slug)) : state.map;
-  const goBuy = () => navigate(`/seri/${slug}`);
-  const goSignIn = () => navigate(`/login?redirect=${encodeURIComponent(`/seri/${slug}/jalur`)}`);
+  const pagePath = embed ? `/seri/${slug}` : `/seri/${slug}/jalur`;
+  // Di halaman detail kartu beli ada di halaman yang sama: tutup layar main lalu gulir ke sana.
+  const goBuy = embed
+    ? () => {
+      setPlaying(null);
+      setPractice(null);
+      setNotice(null);
+      window.setTimeout(embed.onBuy, 80);
+    }
+    : () => navigate(`/seri/${slug}`);
+  const goSignIn = () => navigate(`/login?redirect=${encodeURIComponent(pagePath)}`);
+  const buyLink = (className: string, children: ReactNode) => embed
+    ? <button type="button" onClick={goBuy} className={cn("w-full text-left", className)}>{children}</button>
+    : <Link to={`/seri/${slug}`} className={className}>{children}</Link>;
 
   if (practice && map) {
     const { volume, deck, cards, attempt, sample, review } = practice;
@@ -311,7 +359,17 @@ export default function PathPage() {
         badge={label}
         timer={timer}
         quiz
-        onExit={() => setPlaying(null)}
+        onExit={() => {
+          // Dimulai dari episode di halaman detail: keluar kembali ke sana.
+          if (fromDetail.current && !embed) {
+            fromDetail.current = false;
+            if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
+            else navigate(`/seri/${slug}`, { replace: true });
+            return;
+          }
+          fromDetail.current = false;
+          setPlaying(null);
+        }}
         renderDone={(results) => review ? (
           <ReviewDone
             seriesSlug={slug}
@@ -346,6 +404,10 @@ export default function PathPage() {
     );
   }
 
+  if (autoPending) {
+    return <div className="flex min-h-dvh items-center justify-center bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-6"><CardLoader label={t.path.opening} /></div>;
+  }
+
   const volumeIndex = Math.min(tab, (map?.volumes.length ?? 1) - 1);
   const volume = map?.volumes[volumeIndex];
   const theme = map ? deckThemeStyle(map.theme) : null;
@@ -353,6 +415,8 @@ export default function PathPage() {
   const daily = readDailyStatus(slug);
   const nextStep = map ? findNextStep(map, volumeIndex) : null;
   const decks = volume ? practiceDecks(slug, volume) : [];
+  // Ringkasan bintang/beruntun dan ajakan masuk baru berarti setelah main sekali.
+  const played = Boolean(stars && stars.earned > 0) || daily.streak > 0 || daily.today > 0;
 
   function openLevel(map: PathMap, volume: PathVolume, topic: PathTopic, level: PathLevel) {
     if (!canAccessLevel(volume, level)) {
@@ -396,44 +460,65 @@ export default function PathPage() {
       className="relative min-h-dvh bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-4 py-8 pb-28"
     >
       <div className="mx-auto max-w-screen-sm space-y-5">
-        <BackLink href={`/seri/${slug}`} right={<LanguageSwitcher />}>{map?.name ?? "FlipCard"}</BackLink>
+        {embed ? embed.top : <BackLink href={`/seri/${slug}`} right={<LanguageSwitcher />}>{map?.name ?? "FlipCard"}</BackLink>}
         {state.status === "loading" ? <CardLoader label={t.path.loading} /> :
           state.status === "error" || !map || !theme || !volume || !stars || !nextStep ? (
             <LoadError title={t.path.notFound} onRetry={() => { setState({ status: "loading" }); refresh(); }} />
           ) : (
             <>
-              <header className={cn("space-y-4 rounded-3xl bg-gradient-to-br p-5 text-white shadow-xl", theme.card)}>
-                <div className="flex items-start gap-3">
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <p className="text-xs font-semibold uppercase tracking-widest text-white/80">{t.path.title}</p>
-                    <h1 className="text-2xl font-bold leading-tight">{map.name}</h1>
-                    <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-                      <span className={cn("rounded-full px-2.5 py-0.5", daily.streak > 0 ? "bg-orange-500/90" : "bg-white/20")}>
-                        🔥 {daily.streak > 0 ? t.path.streak(daily.streak) : t.path.streakStart}
-                      </span>
-                      <span className="flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5">
-                        <Star className="size-3.5 fill-amber-300 text-amber-300" />{stars.earned}/{stars.max}
-                      </span>
-                    </div>
-                  </div>
-                  <DailyRing status={daily} />
-                </div>
-                <p className="text-sm leading-snug text-white/90">
-                  {daily.atRisk ? t.path.streakAtRisk(daily.streak)
-                    : daily.today >= daily.goal ? t.path.dailyDone
-                    : t.path.dailyLeft(daily.goal - daily.today)}
-                </p>
-                <ContinueButton step={nextStep} fresh={stars.earned === 0} disabled={busy} onPlay={(node) => start(map, node)} onBuy={goBuy} />
-              </header>
+              {embed && (
+                <>
+                  <PlayNext map={map} disabled={busy} onStart={(node) => start(map, node)} />
+                  {embed.middle}
+                </>
+              )}
 
-              {signedIn === false && (
+              {/* Ringkasan satu baris: hari beruntun, bintang, target harian, dan
+                  tombol lanjut. Penjelasan seri sudah ada di halaman detail. */}
+              {(!embed || played) && <header className="flex items-center gap-1.5 rounded-2xl bg-white p-2 pl-2.5 shadow-sm">
+                {!embed && <h1 className="sr-only">{map.name}</h1>}
+                <span
+                  title={daily.atRisk ? t.path.streakAtRisk(daily.streak) : undefined}
+                  className={cn("shrink-0 rounded-full px-2 py-1 text-xs font-semibold", daily.streak > 0 ? "bg-orange-100 text-orange-700" : "bg-neutral-100 text-neutral-600")}
+                >
+                  🔥 {daily.streak > 0 ? t.path.streak(daily.streak) : t.path.streakStart}
+                </span>
+                <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-800">
+                  <Star className="size-3.5 fill-amber-400 text-amber-400" />{stars.earned}/{stars.max}
+                </span>
+                <span
+                  aria-label={t.path.dailyGoal(daily.today, daily.goal)}
+                  className={cn("shrink-0 rounded-full px-2 py-1 text-xs font-semibold", daily.today >= daily.goal ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-600")}
+                >
+                  🎯 {Math.min(daily.today, daily.goal)}/{daily.goal}
+                </span>
+                <span className="flex-1" />
+                {embed ? null : nextStep.kind === "play" ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => start(map, nextStep.node)}
+                    className="flex shrink-0 items-center gap-1 rounded-full bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white active:scale-95 disabled:opacity-60"
+                  >
+                    <Play className="size-3.5 fill-white" />{stars.earned === 0 ? t.path.startShort : t.path.continue}
+                  </button>
+                ) : nextStep.kind === "buy" ? (
+                  <button type="button" onClick={goBuy} className="flex shrink-0 items-center gap-1 rounded-full bg-amber-400 px-3 py-1.5 text-xs font-semibold text-neutral-900">
+                    <Crown className="size-3.5" />{t.path.buyShort}
+                  </button>
+                ) : null}
+              </header>}
+
+              {signedIn === false && (!embed || played) && (
                 <Link
-                  to={`/login?redirect=${encodeURIComponent(`/seri/${slug}/jalur`)}`}
+                  to={`/login?redirect=${encodeURIComponent(pagePath)}`}
                   className="block rounded-2xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
                 >
                   {t.path.guestNote}
                 </Link>
               )}
+
+              {embed && <h2 id="pilih-topik" className="scroll-mt-4 pt-2 text-lg font-semibold">{t.path.pickTopicTitle}</h2>}
 
               <nav className="flex gap-2 overflow-x-auto" aria-label={t.premium.volumes}>
                 {map.volumes.map((item, index) => {
@@ -480,25 +565,6 @@ export default function PathPage() {
                 </div>
               )}
 
-              <button
-                type="button"
-                role="switch"
-                aria-checked={levelTimer}
-                onClick={() => setLevelTimer(!levelTimer)}
-                className="flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left shadow-sm"
-              >
-                <Timer className="size-5 shrink-0 text-neutral-500" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">{t.path.timerTitle}</span>
-                  <span className="block text-xs text-muted-foreground">{t.path.timerHint(TRYOUT_SECONDS_PER_CARD)}</span>
-                </span>
-                <span
-                  aria-hidden
-                  className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors", levelTimer ? "bg-emerald-500" : "bg-neutral-200")}
-                >
-                  <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-all", levelTimer ? "left-[1.375rem]" : "left-0.5")} />
-                </span>
-              </button>
 
               {mode === "type" && decks.length > 0 ? (
                 <section className="space-y-3">
@@ -527,11 +593,11 @@ export default function PathPage() {
                     ))}
                   </ul>
                   {!volume.owned && (
-                    <Link to={`/seri/${slug}`} className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-sm shadow-sm">
+                    buyLink("flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-sm shadow-sm", <>
                       <Crown className="size-5 shrink-0 text-amber-500" />
                       <span className="flex-1 text-muted-foreground">{t.path.typePaidNote}</span>
                       <span className="shrink-0 font-semibold text-primary">{t.path.buy}</span>
-                    </Link>
+                    </>)
                   )}
                 </section>
               ) : (
@@ -551,16 +617,36 @@ export default function PathPage() {
                 </section>
 
                 {!volume.owned && (
-                  <Link to={`/seri/${slug}`} className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-sm shadow-sm">
+                  buyLink("flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-sm shadow-sm", <>
                     <Crown className="size-5 shrink-0 text-amber-500" />
                     <span className="flex-1 text-muted-foreground">{t.path.paidNote}</span>
                     <span className="shrink-0 font-semibold text-primary">{t.path.buy}</span>
-                  </Link>
+                  </>)
                 )}
 
                 <TryoutCard map={map} disabled={busy} onOpen={() => openTryout(map)} />
                 </>
               )}
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={levelTimer}
+                onClick={() => setLevelTimer(!levelTimer)}
+                className="flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left shadow-sm"
+              >
+                <Timer className="size-5 shrink-0 text-neutral-500" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">{t.path.timerTitle}</span>
+                  <span className="block text-xs text-muted-foreground">{t.path.timerHint(TRYOUT_SECONDS_PER_CARD)}</span>
+                </span>
+                <span
+                  aria-hidden
+                  className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors", levelTimer ? "bg-emerald-500" : "bg-neutral-200")}
+                >
+                  <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-all", levelTimer ? "left-[1.375rem]" : "left-0.5")} />
+                </span>
+              </button>
 
               <p className="text-center text-xs text-muted-foreground">{t.path.rules(PASS_PERCENT)}</p>
             </>
@@ -579,7 +665,9 @@ export default function PathPage() {
               <>
                 <span className="flex-1">{notice?.text}</span>
                 {notice?.buy && (
-                  <Link to={`/seri/${slug}`} className="shrink-0 font-semibold text-amber-300">{t.path.buy}</Link>
+                  embed
+                    ? <button type="button" onClick={goBuy} className="shrink-0 font-semibold text-amber-300">{t.path.buy}</button>
+                    : <Link to={`/seri/${slug}`} className="shrink-0 font-semibold text-amber-300">{t.path.buy}</Link>
                 )}
                 <button type="button" onClick={() => setNotice(null)} aria-label={t.path.close} className="shrink-0">
                   <X className="size-4" />
@@ -593,67 +681,35 @@ export default function PathPage() {
   );
 }
 
-/** Tombol utama di peta: langsung ke langkah berikutnya, tanpa mencari. */
-function ContinueButton({
-  step,
-  fresh,
-  disabled,
-  onPlay,
-  onBuy,
-}: {
-  step: NextStep;
-  /** Belum pernah lulus level apa pun: tombolnya "Mulai dari sini". */
-  fresh: boolean;
-  disabled: boolean;
-  onPlay: (node: PathNode) => void;
-  onBuy: () => void;
-}) {
+
+/**
+ * Tombol utama di halaman detail: langsung memutar langkah berikutnya dan
+ * menyebut levelnya ("Lanjut Level 2", nama topik di bawahnya). Tidak tampil
+ * kalau tidak ada yang bisa dimainkan (perlu beli / semua lulus).
+ */
+function PlayNext({ map, disabled, onStart }: { map: PathMap; disabled: boolean; onStart: (node: PathNode) => void }) {
   const t = useT();
-  if (step.kind === "done") {
-    return <p className="rounded-2xl bg-white/20 px-4 py-3 text-center font-semibold">{t.path.allDone}</p>;
-  }
-  if (step.kind === "buy") {
+  // Pemain baru memilih topik sendiri (tiap topik punya Level 1 gratis);
+  // yang sudah pernah main tinggal lanjut, dengan nama topik sebagai judul.
+  if (countStars(map).earned === 0) {
+    const owned = map.volumes.every((volume) => volume.owned);
     return (
-      <button
-        type="button"
-        onClick={onBuy}
-        className="flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left text-neutral-900 shadow-lg active:scale-[0.98]"
-      >
-        <Crown className="size-6 shrink-0 text-amber-500" />
-        <span className="min-w-0 flex-1">
-          <span className="block font-bold">{t.path.freeDoneTitle}</span>
-          <span className="block text-xs text-neutral-500">{t.path.freeDoneHint}</span>
-        </span>
-      </button>
+      <PathLink
+        seriesSlug={map.slug}
+        title={owned ? t.path.pickTopicOwned : t.path.pickTopic}
+        hint={owned ? "" : t.path.pickTopicHint}
+        onClick={() => document.getElementById("pilih-topik")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+      />
     );
   }
-  const { node } = step;
-  const title = node.kind === "level" ? `${node.topic.name} · ${t.path.level(node.level.stage)}`
-    : node.kind === "exam" ? `${node.topic.name} · ${t.path.exam}` : t.path.tryout;
-  const meta = node.kind === "level"
-    ? t.path.levelMeta(node.level.cardTotal, Math.max(1, Math.round((node.level.cardTotal * SECONDS_PER_LEVEL_CARD) / 60)))
-    : node.kind === "exam" ? t.path.examHint(Math.min(node.topic.exam.cardTotal, 15)) : "";
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={() => onPlay(node)}
-      className="flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left text-neutral-900 shadow-lg transition-transform active:scale-[0.98] disabled:opacity-70"
-    >
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-white">
-        <Play className="size-5 fill-white" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-xs font-semibold uppercase tracking-wider text-neutral-500">
-          {fresh ? t.path.startHere : t.path.continue}
-        </span>
-        <span className="block truncate font-bold">
-          {node.kind === "level" && <span aria-hidden>{node.topic.icon ?? "📘"} </span>}{title}
-        </span>
-        {meta && <span className="block text-xs text-neutral-500">{meta}</span>}
-      </span>
-    </button>
-  );
+  const step = findNextStep(map);
+  if (step.kind !== "play") return null;
+  const node = step.node;
+  const title = node.kind === "tryout" ? t.path.tryout : node.topic.name;
+  const hint = node.kind === "tryout" ? ""
+    : node.kind === "exam" ? t.path.playExam
+    : t.path.playNextLevel(node.level.stage);
+  return <PathLink seriesSlug={map.slug} title={title} hint={hint} disabled={disabled} onClick={() => onStart(node)} />;
 }
 
 function TopicPath({
@@ -678,7 +734,7 @@ function TopicPath({
   const passedCount = topic.levels.filter((level) => level.passed).length;
   const reduceMotion = useReducedMotion();
   return (
-    <article className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
+    <article id={`topik-${topic.id}`} className="scroll-mt-4 space-y-3 rounded-2xl bg-white p-4 shadow-sm">
       <header className="flex items-center gap-2">
         <span className="text-xl" aria-hidden>{topic.icon ?? "📘"}</span>
         <h2 className="flex-1 font-semibold leading-snug">{topic.name}</h2>

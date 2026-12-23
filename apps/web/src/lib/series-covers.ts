@@ -1,0 +1,40 @@
+/**
+ * Sampul seri untuk Toko dan halaman detail seri, seperti di aplikasi
+ * streaming: poster tegak 3:4 (mis. 600×800) di Toko, banner lebar 16:9
+ * (mis. 1200×675) di halaman detail. Seri baru cukup: taruh gambarnya di
+ * `public/covers/<slug>.svg|webp|jpg` (banner: `<slug>-banner.*`), lalu
+ * daftarkan di sini. Di banner, sisi kiri bawah dibiarkan polos untuk judul. Tanpa entri,
+ * seri tetap tampil dengan sampul gradien dari tema dan emoji-nya.
+ *
+ * Judul seri tidak ditulis di gambar: Toko menuliskannya di atas sampul,
+ * jadi satu gambar bisa dipakai untuk semua bahasa.
+ */
+export type SeriesCover = {
+  /** Poster 3:4 untuk Toko, alamat di folder public. */
+  image?: string;
+  /** Banner lebar 16:9 untuk halaman detail. Tanpa ini, poster diburamkan jadi latar. */
+  banner?: string;
+  /** Emoji sampul cadangan bila gambar belum ada. */
+  emoji?: string;
+  /** Kelompok di Toko, mis. "Persiapan ujian". */
+  category: { id: string; en: string };
+};
+
+const COVERS: Record<string, SeriesCover> = {
+  "latihan-skd-cpns": {
+    image: "/covers/latihan-skd-cpns.svg",
+    banner: "/covers/latihan-skd-cpns-banner.svg",
+    emoji: "🎯",
+    category: { id: "Persiapan ujian", en: "Exam prep" },
+  },
+  "english-speaking-practice": {
+    image: "/covers/english-speaking-practice.svg",
+    banner: "/covers/english-speaking-practice-banner.svg",
+    emoji: "🗣️",
+    category: { id: "Bahasa", en: "Languages" },
+  },
+};
+
+export function seriesCover(slug: string): SeriesCover | undefined {
+  return COVERS[slug];
+}

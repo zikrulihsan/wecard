@@ -1,30 +1,30 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Check, ChevronRight, Gift, Loader2, Play } from "lucide-react";
+import { Gift } from "lucide-react";
 import { ShareActions } from "@/components/share/share-actions";
 import { SupportContact } from "@/components/legal/site-footer";
 import { OrderNotice, useOrderStatus } from "@/components/store/order-notice";
-import { GuestCheckout } from "@/components/store/guest-checkout";
 import { Input } from "@/components/ui/input";
-import { startCheckout } from "@/lib/checkout";
-import { deckThemeStyle } from "@/lib/deck-theme";
 import { fetchPremiumCatalog, giftUrl, type PremiumSeries } from "@/lib/premium";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LoadError } from "@/components/ui/load-error";
 import { formatIdr } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/client";
-import { useSignedIn } from "@/lib/supabase/use-signed-in";
 import { useI18n, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { SeriesPoster } from "@/components/store/series-poster";
+import { seriesCover } from "@/lib/series-covers";
 
 /**
- * Toko: hanya menjual paket deck (seri premium). Kredit AI untuk membuat
- * deck sendiri ada di halaman terpisah, `/kredit`.
+ * Toko: katalog seri (paket deck) bersampul seperti daftar acara di aplikasi
+ * streaming. Ketuk sampul untuk membuka halaman detail seri (`/seri/:slug`)
+ * berisi penjelasan, chapter dan episodenya, serta tombol beli. Seri baru
+ * otomatis jadi kartu baru; sampulnya didaftarkan di `lib/series-covers`.
+ * Kredit AI ada di halaman terpisah, `/kredit`.
  *
- * Pembelian paket langsung dari kartunya: `/api/credits/checkout` → halaman
- * bayar Midtrans → kembali ke `/store?order=<id>`, lalu halaman ini menunggu
- * webhook menandai pesanannya lunas.
+ * Pembayaran kembali ke `/store?order=<id>` (atau halaman seri), lalu halaman
+ * ini menunggu webhook menandai pesanannya lunas.
  */
 export default function StorePage() {
   const { t } = useI18n();
@@ -67,7 +67,7 @@ function sortCatalog(catalog: PremiumSeries[]) {
 }
 
 function Catalog({ refresh }: { refresh: number }) {
-  const t = useT();
+  const { t, language } = useI18n();
   const [catalog, setCatalog] = useState<PremiumSeries[] | null | "error">(null);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -81,118 +81,46 @@ function Catalog({ refresh }: { refresh: number }) {
     return () => { active = false; };
   }, [refresh, retry]);
 
-  if (catalog === null) return <div className="space-y-4"><Skeleton className="h-64 w-full rounded-3xl" /><Skeleton className="h-64 w-full rounded-3xl" /></div>;
+  if (catalog === null) {
+    return (
+      <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3">
+        {[0, 1].map((key) => <Skeleton key={key} className="aspect-[3/4] w-full rounded-2xl" />)}
+      </div>
+    );
+  }
   if (catalog === "error") return <LoadError title={t.store.catalogError} onRetry={() => { setCatalog(null); setRetry((v) => v + 1); }} />;
   if (catalog.length === 0) return <p className="text-center text-sm text-muted-foreground">🛍️ {t.store.premiumSoon}</p>;
   return (
-    <section className="space-y-4">
-      {catalog.map((series) => <PackageCard key={series.id} series={series} />)}
+    <section aria-labelledby="catalog-title" className="space-y-3">
+      <h2 id="catalog-title" className="text-lg font-semibold">{t.store.allSeries}</h2>
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3">
+        {catalog.map((series) => <li key={series.id}><SeriesTile series={series} language={language} /></li>)}
+      </ul>
     </section>
   );
 }
 
-function PackageCard({ series }: { series: PremiumSeries }) {
-  const t = useT();
-  const s = t.store;
-  const signedIn = useSignedIn();
-  const [guestForm, setGuestForm] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const volumeCount = series.volumes.length;
-  const ownedCount = series.volumes.filter((volume) => volume.owned).length;
+/** Satu seri di katalog: sampul poster, lalu jumlah isi dan harganya. Ketuk = halaman detail. */
+function SeriesTile({ series, language }: { series: PremiumSeries; language: "id" | "en" }) {
+  const s = useT().store;
+  const cover = seriesCover(series.slug);
   const itemTotal = series.volumes.reduce((sum, volume) => sum + volume.cardTotal, 0);
-  const previewTotal = series.volumes.reduce((sum, volume) => sum + volume.previewCount, 0);
-  const volumePrices = series.volumes.map((volume) => volume.priceIdr).filter((price) => price > 0);
-  const volumePrice = volumePrices.length ? Math.min(...volumePrices) : 0;
-  const separateTotal = volumePrices.reduce((sum, price) => sum + price, 0);
-  const saving = volumePrices.length === volumeCount ? separateTotal - series.priceIdr : 0;
   const unit = series.hasPath ? s.unitQuestions : s.unitCards;
-  const playHref = series.hasPath ? `/seri/${series.slug}/jalur` : `/seri/${series.slug}`;
-
-  const features = [
-    s.pkgItems(volumeCount, itemTotal, unit),
-    series.hasPath ? s.pkgPath : null,
-    series.hasPath ? s.pkgTryPath : previewTotal > 0 ? s.pkgTryCards(previewTotal) : null,
-    s.pkgForever,
-  ].filter((value): value is string => Boolean(value));
-
-  async function buySeries() {
-    // Tamu: beli cukup dengan email (formnya muncul di bawah tombol).
-    if (!signedIn) {
-      setGuestForm(true);
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    const result = await startCheckout({ product: "series", seriesId: series.id });
-    if (result.error) {
-      setBusy(false);
-      setError(result.error === "already_owned" ? t.premium.alreadyOwned
-        : result.error === "payments_unavailable" ? t.premium.paymentsSoon
-        : t.premium.buyError);
-    }
-  }
-
+  const ownedAll = series.owned || (series.volumes.length > 0 && series.volumes.every((volume) => volume.owned));
+  const badge = "rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold shadow-sm";
   return (
-    <article className="overflow-hidden rounded-3xl bg-white shadow-md ring-1 ring-neutral-200">
-      <div className={cn("space-y-2 bg-gradient-to-br p-5 text-white", deckThemeStyle(series.theme).card)}>
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="text-2xl font-bold leading-tight">{series.name}</h2>
-          {series.owned && (
-            <span className="shrink-0 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-emerald-700">{s.pkgOwned}</span>
-          )}
-        </div>
-        {series.description && <p className="text-sm leading-relaxed text-white/90">{series.description}</p>}
+    <Link to={`/seri/${series.slug}`} className="group block space-y-2" aria-label={series.name}>
+      <SeriesPoster slug={series.slug} name={series.name} theme={series.theme} className="transition-transform duration-200 group-hover:-translate-y-1 group-active:scale-[0.98]">
+        {ownedAll
+          ? <span className={cn(badge, "text-emerald-700")}>{s.pkgOwned}</span>
+          : <span className={cn(badge, "text-neutral-800")}>{s.tileFree}</span>}
+      </SeriesPoster>
+      <div className="space-y-0.5 px-0.5">
+        {cover && <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{cover.category[language]}</p>}
+        <p className="text-sm text-muted-foreground">{s.tileMeta(series.volumes.length, itemTotal, unit)}</p>
+        <p className="text-sm font-semibold">{ownedAll ? s.tilePlay : `Rp ${formatIdr(series.priceIdr)}`}</p>
       </div>
-
-      <div className="space-y-4 p-5">
-        <ul className="space-y-1.5 text-sm">
-          {features.map((feature) => (
-            <li key={feature} className="flex gap-2">
-              <Check className="mt-0.5 size-4 shrink-0 text-emerald-600" />
-              <span>{feature}</span>
-            </li>
-          ))}
-        </ul>
-
-        {series.owned ? (
-          <Link to={playHref} className={buttonVariants({ size: "lg", className: "w-full rounded-full" })}>
-            <Play className="size-4" />{s.pkgPlay}
-          </Link>
-        ) : (
-          <>
-            <div>
-              <p className="flex flex-wrap items-baseline gap-x-2">
-                <span className="text-2xl font-bold">Rp {formatIdr(series.priceIdr)}</span>
-                <span className="text-sm text-muted-foreground">{s.pkgAllVolumes}</span>
-                {saving > 0 && (
-                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">{s.pkgSave(formatIdr(saving))}</span>
-                )}
-              </p>
-              {volumePrice > 0 && <p className="text-sm text-muted-foreground">{s.pkgOrPerVolume(formatIdr(volumePrice))}</p>}
-              {ownedCount > 0 && <p className="text-sm text-muted-foreground">{s.pkgOwnedSome(ownedCount, volumeCount)}</p>}
-            </div>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Link to={playHref} className={cn(buttonVariants({ size: "lg", variant: "outline" }), "w-full rounded-full sm:w-auto sm:flex-1 border-neutral-300 bg-white")}>
-                {s.pkgTryFree}
-              </Link>
-              <Button size="lg" className="w-full rounded-full sm:w-auto sm:flex-1" disabled={busy} onClick={buySeries}>
-                {busy ? <><Loader2 className="size-4 animate-spin" />{s.buying}</> : s.pkgBuy(formatIdr(series.priceIdr))}
-              </Button>
-            </div>
-            {error && <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
-            {guestForm && signedIn === false && (
-              <GuestCheckout product={{ product: "series", seriesId: series.id }} priceIdr={series.priceIdr} />
-            )}
-          </>
-        )}
-
-        <Link to={`/seri/${series.slug}`} className="flex items-center justify-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
-          {s.pkgDetails}<ChevronRight className="size-4" />
-        </Link>
-      </div>
-    </article>
+    </Link>
   );
 }
 

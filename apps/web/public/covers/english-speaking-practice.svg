@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0ea5e9"/>
+      <stop offset="0.6" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#6366f1"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.2" cy="0.15" r="0.6">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#1e3a8a" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect width="600" height="800" fill="url(#bg)"/>
+  <rect width="600" height="800" fill="url(#glow)"/>
+  <circle cx="520" cy="680" r="180" fill="#fff" opacity="0.07"/>
+  <circle cx="70" cy="140" r="70" fill="#fff" opacity="0.08"/>
+  <g font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="700">
+    <!-- left person -->
+    <g transform="translate(120 520)">
+      <circle cx="0" cy="-70" r="46" fill="#fde68a"/>
+      <path d="M-70 40 q0 -70 70 -70 q70 0 70 70 z" fill="#f472b6"/>
+    </g>
+    <!-- right person -->
+    <g transform="translate(480 470)">
+      <circle cx="0" cy="-70" r="46" fill="#fed7aa"/>
+      <path d="M-70 40 q0 -70 70 -70 q70 0 70 70 z" fill="#34d399"/>
+    </g>
+    <!-- bubble 1 -->
+    <g filter="url(#shadow)">
+      <path d="M60 150 h300 a28 28 0 0 1 28 28 v84 a28 28 0 0 1 -28 28 h-200 l-50 46 v-46 h-50 a28 28 0 0 1 -28 -28 v-84 a28 28 0 0 1 28 -28z" fill="#fff"/>
+    </g>
+    <text x="210" y="205" text-anchor="middle" font-size="34" fill="#1e3a8a">Hi! How was</text>
+    <text x="210" y="250" text-anchor="middle" font-size="34" fill="#1e3a8a">your day?</text>
+    <!-- bubble 2 -->
+    <g filter="url(#shadow)">
+      <path d="M240 380 h300 a28 28 0 0 1 28 28 v84 a28 28 0 0 1 -28 28 h-50 v46 l-50 -46 h-200 a28 28 0 0 1 -28 -28 v-84 a28 28 0 0 1 28 -28z" fill="#fef3c7"/>
+    </g>
+    <text x="390" y="435" text-anchor="middle" font-size="32" fill="#92400e">Pretty good,</text>
+    <text x="390" y="478" text-anchor="middle" font-size="32" fill="#92400e">thanks!</text>
+  </g>
+</svg>

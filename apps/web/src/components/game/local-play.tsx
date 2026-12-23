@@ -183,7 +183,10 @@ export function LocalPlay({
         {!dealt && !reduceMotion ? (
           <DeckShuffle label={quiz ? t.path.levelCards(cards.length) : t.game.deckCards(cards.length)} cardClass={style.card} onDone={() => setDealt(true)} />
         ) : (
-        <AnimatePresence initial custom={direction}>
+        // initial={false}: kartu pertama sudah "dibagikan" oleh animasi kocok
+        // (kartu teratas dibalik dan membesar ke ukurannya), jadi muncul tanpa
+        // animasi masuk lagi.
+        <AnimatePresence initial={false} custom={direction}>
           <m.div
             key={card.id}
             custom={direction}

@@ -58,7 +58,7 @@ export default function CpnsSamplesPage() {
   return (
     <div className="min-h-dvh bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-4 py-8">
       <div className="mx-auto max-w-screen-sm space-y-5">
-        <BackLink href={`/seri/${slug}/jalur`}>{t.samples.toPath}</BackLink>
+        <BackLink href={`/seri/${slug}`}>{t.samples.toPath}</BackLink>
         <header className="space-y-2">
           <h1 className="text-2xl font-bold">{t.samples.title}</h1>
           <p className="text-sm leading-relaxed text-muted-foreground">{t.samples.intro}</p>

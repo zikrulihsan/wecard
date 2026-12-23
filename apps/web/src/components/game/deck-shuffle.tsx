@@ -13,12 +13,17 @@ const CUTS: { from: number; take: number; side: 1 | -1 }[] = [
 const PULL_MS = 240;
 const LIFT_MS = 170;
 const BACK_MS = 190;
+const DEAL_MS = 560;
+
+type Rect = { left: number; top: number; width: number; height: number };
 
 /**
  * Pembuka mode latihan: kocokan potong seperti bandar kartu. Tumpukan
  * terlihat dari depan; segepok kartu dari bawah ditarik ke samping, naik ke
  * atas tumpukan, lalu dirapikan lagi, tiga kali bergantian kiri-kanan.
- * Setelah itu kartu teratas diangkat dan dibalik jadi soal pertama. Bisa
+ * Setelah itu kartu teratas dibalik sambil membesar sampai seukuran kartu
+ * soal (lebar dan tinggi area kartu di layar main), lalu soal pertama muncul
+ * tepat di tempatnya. Bisa
  * dilewati dengan mengetuk; dilewati otomatis kalau pemain memilih gerak
  * minimal.
  */
@@ -27,7 +32,9 @@ export function DeckShuffle({ label, cardClass, onDone }: { label: string; cardC
   const [order, setOrder] = useState(() => Array.from({ length: DECK_CARDS }, (_, i) => i));
   const orderRef = useRef(order);
   const [pulled, setPulled] = useState<{ ids: number[]; side: 1 | -1 } | null>(null);
-  const [dealing, setDealing] = useState(false);
+  const [dealing, setDealing] = useState<{ from: Rect; to: Rect } | null>(null);
+  const areaRef = useRef<HTMLButtonElement>(null);
+  const deckRef = useRef<HTMLDivElement>(null);
   const done = useRef(onDone);
   useEffect(() => {
     done.current = onDone;
@@ -52,8 +59,23 @@ export function DeckShuffle({ label, cardClass, onDone }: { label: string; cardC
       timers.push(setTimeout(() => setPulled(null), at));
       at += BACK_MS;
     }
-    timers.push(setTimeout(() => setDealing(true), at + 120));
-    timers.push(setTimeout(() => done.current(), at + 120 + 420));
+    timers.push(setTimeout(() => {
+      const area = areaRef.current?.getBoundingClientRect();
+      const deck = deckRef.current?.getBoundingClientRect();
+      if (!area || !deck) {
+        done.current();
+        return;
+      }
+      // Sama dengan kartu soal di layar main: px-6 py-2, lebar maks. 28rem.
+      const width = Math.min(area.width - 48, 448);
+      const height = area.height - 16;
+      setDealing({
+        from: { left: deck.left - area.left, top: deck.top - area.top - (DECK_CARDS - 1) * 2.5, width: deck.width, height: deck.height },
+        to: { left: (area.width - width) / 2, top: 8, width, height },
+      });
+    }, at + 120));
+    // Cadangan kalau animasi selesai tidak terpanggil (tab di latar belakang).
+    timers.push(setTimeout(() => done.current(), at + 120 + DEAL_MS + 400));
     return () => timers.forEach(clearTimeout);
   }, []);
 
@@ -62,10 +84,11 @@ export function DeckShuffle({ label, cardClass, onDone }: { label: string; cardC
       type="button"
       onClick={onDone}
       aria-label={t.game.skipShuffle}
+      ref={areaRef}
       className="absolute inset-0 flex flex-col items-center justify-center gap-8 px-6"
       style={{ perspective: 900 }}
     >
-      <div className="relative aspect-[3/4] w-[min(52vw,12.5rem)]" aria-hidden>
+      <div ref={deckRef} className="relative aspect-[3/4] w-[min(52vw,12.5rem)]" aria-hidden>
         {order.map((id, position) => {
           const out = pulled?.ids.includes(id) ?? false;
           const side = pulled?.side ?? 1;
@@ -82,7 +105,7 @@ export function DeckShuffle({ label, cardClass, onDone }: { label: string; cardC
               animate={
                 dealing
                   ? top
-                    ? { x: 0, y: -24, scale: 1.12, rotateY: 90, opacity: 0, rotate: 0 }
+                    ? { x: 0, y: -position * 2.5, rotate: 0, opacity: 0, transition: { duration: 0 } }
                     : { x: 0, y: 30, opacity: 0, rotate: 0 }
                   : {
                       x: out ? `${side * 64}%` : "0%",
@@ -95,7 +118,7 @@ export function DeckShuffle({ label, cardClass, onDone }: { label: string; cardC
               }
               transition={
                 dealing
-                  ? { duration: 0.4, ease: "easeIn" }
+                  ? { duration: 0.3, ease: "easeIn" }
                   : { type: "spring", stiffness: 520, damping: 34, mass: 0.8 }
               }
             >
@@ -112,6 +135,36 @@ export function DeckShuffle({ label, cardClass, onDone }: { label: string; cardC
           );
         })}
       </div>
+      {dealing && (
+        // Kartu teratas: dibalik (punggung → muka putih) sambil membesar ke
+        // ukuran kartu soal. Ukurannya dianimasikan langsung, bukan scale,
+        // supaya sudut membulat dan bayangan tidak ikut melar.
+        <m.div
+          aria-hidden
+          className="absolute"
+          style={{ transformStyle: "preserve-3d", zIndex: DECK_CARDS + 1 }}
+          initial={{ ...dealing.from, rotateY: 0 }}
+          animate={{ ...dealing.to, rotateY: 180 }}
+          transition={{ duration: DEAL_MS / 1000, ease: [0.4, 0, 0.2, 1] }}
+          onAnimationComplete={() => done.current()}
+        >
+          <span
+            className={cn("absolute inset-0 overflow-hidden rounded-2xl border-[3px] border-white bg-gradient-to-br shadow-xl", cardClass)}
+            style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
+          >
+            <span className="absolute inset-2 rounded-xl border border-white/50" />
+            <span
+              className="absolute inset-2 rounded-xl opacity-25"
+              style={{ backgroundImage: "radial-gradient(circle, white 1px, transparent 1.5px)", backgroundSize: "12px 12px" }}
+            />
+            <span className="absolute inset-0 flex items-center justify-center text-sm font-extrabold tracking-wide text-white/90">FlipCard</span>
+          </span>
+          <span
+            className="absolute inset-0 rounded-3xl bg-white shadow-2xl"
+            style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
+          />
+        </m.div>
+      )}
       <m.span className="flex flex-col items-center gap-0.5" animate={{ opacity: dealing ? 0 : 1 }}>
         <span className="text-lg font-bold text-neutral-800">{label}</span>
         <span className="text-sm font-medium text-muted-foreground">{t.game.shuffling}…</span>
