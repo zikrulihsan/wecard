@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { m, useReducedMotion } from "framer-motion";
-import { Crown, Layers, Lock, Medal, Play, RotateCcw, Shuffle, Star, Timer, X } from "lucide-react";
+import { ChevronRight, Crown, Layers, Lock, Medal, Play, RotateCcw, Shuffle, Star, Timer, X } from "lucide-react";
 import type { CardTimerSettings, GameCard } from "@flipcard/types";
 import { LocalPlay } from "@/components/game/local-play";
 import { scoreQuiz } from "@/components/game/quiz-score";
@@ -470,7 +470,16 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
             <>
               {embed && (
                 <>
-                  <PlayNext map={map} disabled={busy} onStart={(node) => start(map, node)} />
+                  <div className="space-y-2">
+                    <PathLink
+                      seriesSlug={map.slug}
+                      title={t.path.playNow}
+                      hint={t.path.playNowHint(MIXED_MAX_CARDS, map.volumes.every((item) => item.owned))}
+                      disabled={busy}
+                      onClick={() => startMixed(map)}
+                    />
+                    <PlayNext map={map} disabled={busy} onStart={(node) => start(map, node)} />
+                  </div>
                   {embed.middle}
                 </>
               )}
@@ -520,7 +529,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                 </Link>
               )}
 
-              {embed && <h2 id="pilih-topik" className="scroll-mt-4 pt-2 text-lg font-semibold">{t.path.pickTopicTitle}</h2>}
+              {embed && <h2 className="pt-2 text-lg font-semibold">{t.path.pickTopicTitle}</h2>}
 
               <nav className="flex gap-2 overflow-x-auto" aria-label={t.premium.volumes}>
                 {map.volumes.map((item, index) => {
@@ -645,21 +654,6 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                   </>)
                 )}
 
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => startMixed(map)}
-                  className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm transition-transform active:scale-[0.99] disabled:opacity-60"
-                >
-                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-neutral-900">
-                    <Shuffle className="size-5" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{t.path.mixed}</span>
-                    <span className="block text-xs leading-relaxed text-muted-foreground">{t.path.mixedHint(MIXED_MAX_CARDS)}</span>
-                  </span>
-                  <Play className="size-5 shrink-0 text-primary" />
-                </button>
                 </>
               )}
 
@@ -698,32 +692,29 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
 
 
 /**
- * Tombol utama di halaman detail: langsung memutar langkah berikutnya dan
- * menyebut levelnya ("Lanjut Level 2", nama topik di bawahnya). Tidak tampil
- * kalau tidak ada yang bisa dimainkan (perlu beli / semua lulus).
+ * Lanjutan jalur level di bawah tombol "Main sekarang", untuk yang sudah
+ * pernah lulus level: langsung memutar level atau ujian bab berikutnya.
  */
 function PlayNext({ map, disabled, onStart }: { map: PathMap; disabled: boolean; onStart: (node: PathNode) => void }) {
   const t = useT();
-  // Pemain baru memilih topik sendiri (tiap topik punya Level 1 gratis);
-  // yang sudah pernah main tinggal lanjut, dengan nama topik sebagai judul.
-  if (countStars(map).earned === 0) {
-    const owned = map.volumes.every((volume) => volume.owned);
-    return (
-      <PathLink
-        seriesSlug={map.slug}
-        title={owned ? t.path.pickTopicOwned : t.path.pickTopic}
-        hint={owned ? "" : t.path.pickTopicHint}
-        onClick={() => document.getElementById("pilih-topik")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-      />
-    );
-  }
+  if (countStars(map).earned === 0) return null;
   const step = findNextStep(map);
   if (step.kind !== "play") return null;
   const node = step.node;
-  const title = node.topic.name;
-  const hint = node.kind === "exam" ? t.path.playExam
-    : t.path.playNextLevel(node.level.stage);
-  return <PathLink seriesSlug={map.slug} title={title} hint={hint} disabled={disabled} onClick={() => onStart(node)} />;
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={() => onStart(node)}
+      className="flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left shadow-sm transition-transform active:scale-[0.99] disabled:opacity-60"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold">{node.kind === "exam" ? t.path.playExam : t.path.playNextLevel(node.level.stage)}</span>
+        <span className="block truncate text-xs text-muted-foreground">{node.topic.name}</span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-neutral-400" />
+    </button>
+  );
 }
 
 function TopicPath({
