@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { CardLoader } from "@/components/ui/card-loader";
+import { takeGoogleIdToken } from "@/lib/google-oauth";
 import { safePath } from "@/lib/safe-path";
 import { createClient } from "@/lib/supabase/client";
 import { OAUTH_REDIRECT_KEY, SIGNUP_REDIRECT_KEY } from "@/lib/oauth";
@@ -22,13 +23,19 @@ export default function CallbackPage() {
       query.get("redirect") || sessionStorage.getItem(OAUTH_REDIRECT_KEY) || readSignupRedirect()
     );
     sessionStorage.removeItem(OAUTH_REDIRECT_KEY);
-    if (!code || query.has("error") || fragment.has("error")) {
-      navigate("/login?error=oauth", { replace: true });
-      return;
-    }
 
     try {
-      createClient().auth.exchangeCodeForSession(code).then(({ error }) => {
+      const google = takeGoogleIdToken(fragment);
+      if ((!code && !google) || query.has("error") || fragment.has("error")) {
+        navigate("/login?error=oauth", { replace: true });
+        return;
+      }
+
+      const { auth } = createClient();
+      const signIn = google
+        ? auth.signInWithIdToken({ provider: "google", token: google.token, nonce: google.nonce })
+        : auth.exchangeCodeForSession(code!);
+      signIn.then(({ error }) => {
         navigate(error ? "/login?error=oauth" : destination, { replace: true });
       }).catch(() => navigate("/login?error=oauth", { replace: true }));
     } catch {

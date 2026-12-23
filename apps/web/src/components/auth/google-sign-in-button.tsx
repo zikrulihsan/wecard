@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { DEFAULT_REDIRECT, safePath } from "@/lib/safe-path";
+import { createGoogleSignInUrl, usesDirectGoogleSignIn } from "@/lib/google-oauth";
 import { OAUTH_REDIRECT_KEY } from "@/lib/oauth";
 import { useT } from "@/lib/i18n";
 
@@ -27,6 +28,10 @@ export function GoogleSignInButton({
 
     try {
       sessionStorage.setItem(OAUTH_REDIRECT_KEY, safePath(redirect, DEFAULT_REDIRECT));
+      if (usesDirectGoogleSignIn()) {
+        window.location.assign(await createGoogleSignInUrl());
+        return;
+      }
       const { error } = await createClient().auth.signInWithOAuth({
         provider: "google",
         options: { redirectTo: callback.toString() },
