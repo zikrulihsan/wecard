@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * Tombol utama seri kuis. Tanpa `to`: "Mulai mainkan gratis" membuka daftar level.
  * Dengan `to`/`title`/`hint`: langsung memutar level berikutnya (mis. "Lanjut Level 2").
  */
-export function PathLink({ seriesSlug, className, to, title, hint, onClick, disabled, light = false, icon, arrow }: {
+export function PathLink({ seriesSlug, className, to, title, hint, onClick, disabled, light = false, icon }: {
   seriesSlug: string;
   className?: string;
   to?: string;
@@ -20,7 +20,6 @@ export function PathLink({ seriesSlug, className, to, title, hint, onClick, disa
   /** Pilihan kedua di bawah tombol utama: bentuk sama, warna putih. */
   light?: boolean;
   icon?: ReactNode;
-  arrow?: ReactNode;
 }) {
   const t = useT();
   const playing = Boolean(to || onClick);
@@ -35,8 +34,8 @@ export function PathLink({ seriesSlug, className, to, title, hint, onClick, disa
         <span className="block truncate font-semibold">{title ?? t.path.open}</span>
         {(hint ?? t.path.openHint) && <span className={cn("block truncate text-sm", light ? "text-muted-foreground" : "text-white/70")}>{hint ?? t.path.openHint}</span>}
       </span>
-      <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full text-neutral-900 transition", light ? "bg-neutral-100" : "bg-white", !arrow && "group-hover:translate-x-0.5")} aria-hidden>
-        {arrow ?? <ChevronRight className="size-5" />}
+      <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full text-neutral-900 transition group-hover:translate-x-0.5", light ? "bg-neutral-100" : "bg-white")} aria-hidden>
+        <ChevronRight className="size-5" />
       </span>
     </>
   );

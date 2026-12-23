@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { m, useReducedMotion } from "framer-motion";
-import { ChevronDown, Crown, Layers, Lock, Medal, Play, RotateCcw, Shuffle, Star, Timer, X } from "lucide-react";
+import { Crown, Layers, Lock, Medal, Play, RotateCcw, Shuffle, Star, Timer, X } from "lucide-react";
 import type { CardTimerSettings, GameCard } from "@flipcard/types";
 import { LocalPlay } from "@/components/game/local-play";
 import { scoreQuiz } from "@/components/game/quiz-score";
@@ -723,7 +723,6 @@ function PlayNext({ map, disabled, onStart }: { map: PathMap; disabled: boolean;
         title={node ? t.path.pickTopicOther : t.path.pickTopicSelf}
         hint={map.volumes.map((volume) => volumeTabLabel(map, volume)).join(" · ")}
         icon={<Layers className="size-5" />}
-        arrow={<ChevronDown className="size-5" />}
         onClick={toTopics}
       />
     </>
