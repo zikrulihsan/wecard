@@ -212,7 +212,7 @@ Rencana bisnisnya ada di [`docs/monetisasi.md`](docs/monetisasi.md).
 | Syarat generate | Akses aktif, saldo ≥ 1 (atau `ai_unlimited`), tidak ada draf lain yang masih terbuka, maksimal 5 draf per 24 jam. |
 | Revisi gratis | Per deck: 3x generate ulang penuh + 5x ganti kartu satuan (`/api/decks/revise`). Jatah dicatat setelah revisinya berhasil (`use_revision()`), jadi revisi gagal tidak memakan jatah. |
 | Lewat batas | 1 kredit membuka jatah revisi baru (hitungan mulai dari revisi itu). |
-| Paket kredit | 5 kredit Rp 15.000, 10 kredit Rp 25.000, dibayar lewat Midtrans Snap. |
+| Paket kredit | 5 kredit Rp 15.000, 10 kredit Rp 25.000, dibayar lewat Midtrans atau DOKU. |
 
 Angka aturannya ada di dua tempat dan harus diubah bersamaan:
 fungsi `signup_credits()`, `free_regenerations()`, `free_card_swaps()` di
@@ -271,6 +271,25 @@ tidak pernah punya transaksi di Midtrans ditutup `expired` setelah 24 jam.
 Kalau log Netlify menampilkan `reconcile.webhook-terlewat`, periksa Payment
 Notification URL di dashboard Midtrans. Scheduled function hanya berjalan di
 deploy produksi, tidak di `pnpm dev`.
+
+### Pindah ke DOKU
+
+Pesanan baru tetap ke Midtrans sampai `PAYMENT_PROVIDER=doku` diset.
+
+1. Ambil Client ID dan Secret Key **sandbox** dari DOKU Back Office, lalu di
+   deploy preview (bukan produksi) set `PAYMENT_PROVIDER=doku`,
+   `DOKU_CLIENT_ID`, `DOKU_SECRET_KEY`, dan `DOKU_PRODUCTION=false`. Lakukan
+   satu pembelian uji sampai pesanannya lunas.
+2. Setelah akun DOKU terverifikasi, set variabel yang sama di produksi dengan
+   kunci produksi dan `DOKU_PRODUCTION=true`, lalu redeploy.
+3. Isi Notification URL di DOKU Back Office dengan
+   `https://flipcard.id/api/payments/doku`. Checkout juga mengirim URL ini di
+   tiap transaksi.
+4. Biarkan `MIDTRANS_SERVER_KEY` terpasang minimal 7 hari, supaya pesanan lama
+   yang masih menunggu tetap bisa lunas. Untuk kembali ke Midtrans, hapus
+   `PAYMENT_PROVIDER` lalu redeploy.
+
+Pesanan DOKU dicari lewat `credit_orders.provider_ref` (nomor invoice `FC…`).
 
 **Field input:**
 
@@ -375,7 +394,7 @@ Deck custom ikut mendapat dua aturan yang tersisa dari rencana:
 | Duplikat ke akun lain | Pemain yang masuk bisa menyimpan deck dari link main ke akunnya, 1 kredit (`copy_shared_deck`). |
 | Hadiah | Pemilik membuat kode hadiah seharga 1 kredit (`gift_custom_deck`); penerima mendapat salinannya. |
 
-Pembelian volume/seri memakai checkout & webhook Midtrans yang sama dengan
+Pembelian volume/seri memakai checkout pembayaran yang sama dengan
 paket kredit (`credit_orders.product_type`), dan `fulfill_order()` memberi
 akses atau kode hadiah sekali saja per pesanan.
 

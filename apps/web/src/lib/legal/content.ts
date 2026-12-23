@@ -84,7 +84,7 @@ export const LEGAL_PAGES: Record<LegalDoc, LegalPage> = {
       {
         heading: "7. Pembayaran",
         paragraphs: [
-          "Pembayaran diproses oleh Midtrans. Harga tercantum dalam Rupiah dan sudah final saat kamu membayar. Kredit atau akses masuk setelah pembayaran dikonfirmasi. Pengembalian dana diatur di Kebijakan Refund.",
+          "Pembayaran diproses oleh Midtrans atau DOKU, sesuai halaman bayar yang terbuka. Harga tercantum dalam Rupiah dan sudah final saat kamu membayar. Kredit atau akses masuk setelah pembayaran dikonfirmasi. Pengembalian dana diatur di Kebijakan Refund.",
         ],
       },
       {
@@ -117,7 +117,7 @@ export const LEGAL_PAGES: Record<LegalDoc, LegalPage> = {
           "Deck dan permainan: deck yang kamu buat, kartu, pengaturan, dan riwayat main.",
           "Isian formulir AI: pilihan pemain, nuansa, kedalaman, topik, nama deck, konteks tambahan, dan topik yang dihindari.",
           "Link main: nama yang diisi pemain tamu dan skornya, supaya papan skor grup bisa tampil.",
-          "Pembelian: nomor pesanan, produk, nominal, metode dan status pembayaran. Nomor kartu atau rekening tidak pernah sampai ke kami, karena diproses langsung oleh Midtrans.",
+          "Pembelian: nomor pesanan, produk, nominal, metode dan status pembayaran. Nomor kartu atau rekening tidak pernah sampai ke kami, karena diproses langsung oleh Midtrans atau DOKU.",
           "Catatan teknis: log kesalahan yang memuat ID akun, untuk memperbaiki masalah.",
         ],
       },
@@ -138,7 +138,7 @@ export const LEGAL_PAGES: Record<LegalDoc, LegalPage> = {
           "Supabase: database dan autentikasi.",
           "Netlify: hosting aplikasi dan server.",
           "Google Gemini dan/atau Anthropic Claude: isian formulir AI dikirim ke penyedia ini untuk membuat kartu.",
-          "Midtrans: pemrosesan pembayaran.",
+          "Midtrans dan DOKU: pemrosesan pembayaran.",
           "Google: masuk dengan akun Google (kalau kamu memilihnya).",
         ],
         paragraphs: ["Sebagian penyedia ini menyimpan data di luar Indonesia. Kami hanya memakai penyedia yang punya standar pelindungan data yang memadai."],
@@ -206,7 +206,7 @@ export const LEGAL_PAGES: Record<LegalDoc, LegalPage> = {
       {
         heading: "3. Cara mengajukan",
         paragraphs: [
-          `Kirim ke ${contact}: email akunmu, nomor pesanan (tampil di halaman Toko dan di email dari Midtrans), dan alasannya.`,
+          `Kirim ke ${contact}: email akunmu, nomor pesanan (tampil di halaman Toko dan di email bukti pembayaran, kalau ada), dan alasannya.`,
           "Kami menanggapi paling lambat 2 hari kerja. Kalau disetujui, dana dikembalikan ke metode pembayaran asal atau ke rekening yang kamu berikan, paling lambat 7 hari kerja. Kredit atau akses dari pesanan itu akan dicabut.",
         ],
       },

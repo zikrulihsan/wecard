@@ -105,7 +105,7 @@ penjagaannya ada di README, bagian "Kredit, draf & revisi".
 | Saldo kredit | `credit_ledger`, `credit_balance()` | Akun baru +2 (trigger). Akun lama: sisa jatah lama jadi kredit. Saldo = jumlah semua baris. |
 | Kredit terpotong saat disimpan | `categories.status` (`draft`/`saved`), `save_deck()`, halaman `/create/:deckId` | Generate menghasilkan draf. Tombol "Simpan & main · 1 kredit" memotong kredit dan langsung membuka deck. Draf tidak bisa dimainkan atau dibagikan. |
 | Revisi gratis | `/api/decks/revise`, `use_revision()` | 3x generate ulang + 5x ganti kartu per deck. Lewat batas: 1 kredit membuka jatah baru. Bisa juga dari deck yang sudah tersimpan ("Revisi kartu" di halaman deck). |
-| Paket kredit | `/store`, `/api/credits/checkout`, `/api/payments/midtrans`, `credit_orders` | 5 kredit Rp 15.000 · 10 kredit Rp 25.000 lewat Midtrans Snap. Tertutup ("segera hadir") sampai kunci Midtrans diset. |
+| Paket kredit | `/store`, `/api/credits/checkout`, `/api/payments/midtrans`, `/api/payments/doku`, `credit_orders` | 5 kredit Rp 15.000 · 10 kredit Rp 25.000 lewat Midtrans atau DOKU (`PAYMENT_PROVIDER`). Tertutup ("segera hadir") sampai kuncinya diset. |
 | Riwayat kredit | `/store` | 10 perubahan saldo terakhir. |
 
 Keputusan yang diambil saat menerapkan (silakan diubah):
@@ -128,7 +128,7 @@ dan cara menguji ada di README, bagian "Deck Premium".
 | --- | --- | --- |
 | Seri English Speaking Practice | `seed_english_speaking.sql` | Vol. 1 Everyday English · Vol. 2 Stories & Opinions · Vol. 3 Speak with Confidence. 24 kartu per volume, 4 preview. |
 | Halaman seri publik | `/seri/english-speaking-practice` | Bisa dibagikan ke grup; tamu bisa mencoba kartu preview tanpa akun. |
-| Beli volume / seri / hadiah | `/api/credits/checkout`, `fulfill_order()` | Satu jalur Midtrans untuk semua produk. |
+| Beli volume / seri / hadiah | `/api/credits/checkout`, `fulfill_order()` | Satu jalur pembayaran untuk semua produk. |
 | Tukar hadiah | `/hadiah/<kode>`, Toko | |
 | Versi pribadi premium | halaman deck, `personalize_premium()` | 1 kredit, lalu tambah kartu sendiri. |
 | Duplikat & hadiah deck custom | layar selesai link main, halaman deck | 1 kredit masing-masing. |

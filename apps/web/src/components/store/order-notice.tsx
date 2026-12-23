@@ -27,7 +27,7 @@ async function readOrder(orderId: string): Promise<OrderRow | null> {
 }
 
 /**
- * Status pesanan setelah kembali dari Midtrans (`?order=<id>`): tanyakan
+ * Status pesanan setelah kembali dari halaman bayar (`?order=<id>`): tanyakan
  * sampai lunas/gagal. Webhook biasanya datang dalam hitungan detik; setelah
  * ±2 menit berhenti bertanya dan biarkan statusnya "menunggu". `refresh`
  * naik sekali saat lunas, supaya halaman memuat ulang saldo/katalog.
