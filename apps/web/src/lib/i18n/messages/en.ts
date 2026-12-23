@@ -794,7 +794,7 @@ export const en: Messages = {
     premiumSoon: "Premium decks (curated series) are coming soon.",
     loadError: "Your balance couldn't be loaded.",
     guestGoogleFirst: "Want to be sure the email is right? Sign in first, then pay.",
-    guestLinkBackup: "Not a Google account? Open the sign-in link we sent to that email.",
+    guestLinkBackup: "Not a Google account? Open the sign-in link we sent to that email. Check your spam folder too.",
   },
 
   legal: {

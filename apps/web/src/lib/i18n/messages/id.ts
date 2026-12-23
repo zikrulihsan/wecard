@@ -828,7 +828,7 @@ export const id = {
     premiumSoon: "Deck premium (seri kurasi) segera hadir.",
     loadError: "Saldo belum bisa dimuat.",
     guestGoogleFirst: "Mau pastikan emailnya benar? Masuk dulu, lalu bayar.",
-    guestLinkBackup: "Bukan akun Google? Buka link masuk yang kami kirim ke email itu.",
+    guestLinkBackup: "Bukan akun Google? Buka link masuk yang kami kirim ke email itu. Cek juga folder spam.",
   },
 
   legal: {
