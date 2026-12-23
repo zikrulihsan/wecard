@@ -181,7 +181,7 @@ export function LocalPlay({
 
       <div className="relative min-h-0 flex-1 overflow-hidden">
         {!dealt && !reduceMotion ? (
-          <DeckShuffle label={quiz ? t.path.levelCards(cards.length) : t.game.deckCards(cards.length)} cardClass={style.card} onDone={() => setDealt(true)} />
+          <DeckShuffle label={quiz ? t.path.levelCards(cards.length) : t.game.deckCards(cards.length)} cardClass={style.card} quizMode={quiz} onDone={() => setDealt(true)} />
         ) : (
         // initial={false}: kartu pertama sudah "dibagikan" oleh animasi kocok
         // (kartu teratas dibalik dan membesar ke ukurannya), jadi muncul tanpa
