@@ -722,7 +722,9 @@ function PlayNext({ map, disabled, onStart }: { map: PathMap; disabled: boolean;
       className="flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left shadow-sm transition-transform active:scale-[0.99] disabled:opacity-60"
     >
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold">{node.kind === "exam" ? t.path.playExam : t.path.playNextLevel(node.level.stage)}</span>
+        <span className="block text-sm font-semibold">{node.kind === "exam" ? t.path.playExam
+          // Level 1 berarti topik baru, bukan lanjutan dari yang terakhir dimainkan.
+          : node.level.stage === 1 ? t.path.playStart(1) : t.path.playNextLevel(node.level.stage)}</span>
         <span className="block truncate text-xs text-muted-foreground">{node.topic.name}</span>
       </span>
       <ChevronRight className="size-5 shrink-0 text-neutral-400" />
