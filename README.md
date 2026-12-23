@@ -93,7 +93,21 @@ Catatan penting:
 3. Pastikan `https://flipcard.id/callback` ada di **Redirect URLs** Supabase.
    Untuk dev, tambahkan `http://localhost:5173/callback`.
 
-Callback Google memakai alur PKCE di browser. Client Secret hanya disimpan di
+Supaya layar Google menampilkan `flipcard.id`, bukan `<project-ref>.supabase.co`:
+
+1. Di OAuth client yang sama, tambahkan `https://flipcard.id/callback` ke
+   **Authorized redirect URIs**. Jangan hapus URI Supabase: Deploy Preview dan
+   dev masih memakainya.
+2. Setelah itu, isi `VITE_GOOGLE_CLIENT_ID` di Netlify dengan Client ID yang
+   sama seperti di Supabase, lalu deploy ulang. Kalau urutannya dibalik, login
+   Google di produksi gagal dengan `redirect_uri_mismatch`.
+3. Untuk menampilkan nama dan logo FlipCard, verifikasi branding di Google
+   Cloud **Google Auth Platform → Branding**.
+
+Mengosongkan `VITE_GOOGLE_CLIENT_ID` dan deploy ulang mengembalikan alur lama.
+Kodenya di `apps/web/src/lib/google-oauth.ts`.
+
+Tanpa variabel itu, callback Google memakai alur PKCE di browser. Client Secret hanya disimpan di
 dashboard Supabase, tidak di repo atau variabel `VITE_`.
 
 Variabel produksi `NEXT_PUBLIC_SUPABASE_URL` dan
