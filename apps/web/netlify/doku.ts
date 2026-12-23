@@ -121,13 +121,17 @@ export type DokuTransaction = {
 
 /**
  * Status transaksi dari API DOKU; `null` kalau DOKU belum punya transaksi
- * dengan invoice itu (404).
+ * dengan invoice itu. Akun lama menjawab "Not Found" selama pembeli belum
+ * memilih metode bayar; akun sejak Desember 2024 menjawab PENDING.
  */
 export async function findDokuTransaction(invoice: string): Promise<DokuTransaction | null> {
   const target = `/orders/v1/status/${encodeURIComponent(invoice)}`;
   const response = await fetch(`${baseUrl()}${target}`, { headers: signedHeaders(target) });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`DOKU status ${response.status}: ${await response.text()}`);
+  if (!response.ok) {
+    const text = await response.text();
+    if (response.status === 404 || /"code"\s*:\s*"[a-z_]*not_found"/i.test(text)) return null;
+    throw new Error(`DOKU status ${response.status}: ${text}`);
+  }
   return (await response.json()) as DokuTransaction;
 }
 
