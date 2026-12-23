@@ -46,7 +46,7 @@ export default function CallbackPage() {
   return <div className="mx-auto max-w-screen-sm px-4 py-8"><CardLoader label={t.auth.finishing} /></div>;
 }
 
-/** Diambil sekali: tujuan dari pendaftaran email (lihat `SIGNUP_REDIRECT_KEY`). */
+/** Diambil sekali: tujuan dari link masuk email (lihat `SIGNUP_REDIRECT_KEY`). */
 function readSignupRedirect(): string | null {
   try {
     const value = localStorage.getItem(SIGNUP_REDIRECT_KEY);

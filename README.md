@@ -63,9 +63,13 @@ SUPABASE_URL=https://xxx.supabase.co
 SUPABASE_ANON_KEY=xxx
 ```
 
-### 2a. Setup URL konfirmasi email
+### 2a. Setup link masuk lewat email
 
-Tautan di email konfirmasi dibentuk Supabase. Setel **Authentication → URL
+Login memakai Google. Pembeli tamu yang emailnya bukan akun Google masuk lewat
+link sekali pakai (`signInWithOtp`), tanpa password. Pengirim bawaan Supabase hanya melayani email anggota tim, jadi
+produksi butuh **Authentication → Emails → SMTP Settings** dengan SMTP sendiri.
+
+Tautan di email dibentuk Supabase. Setel **Authentication → URL
 Configuration** pada project produksi agar kembali ke origin aplikasi.
 
 Isi di dashboard Supabase project produksi:
@@ -78,7 +82,7 @@ Isi di dashboard Supabase project produksi:
 Catatan penting:
 
 - `emailRedirectTo` dari aplikasi menunjuk `/callback` pada origin tempat
-  pengguna mendaftar. URL itu harus ada di daftar **Redirect URLs**.
+  pengguna meminta link. URL itu harus ada di daftar **Redirect URLs**.
 - Tautan lama berbentuk `/?code=...` masih diarahkan oleh React Router ke
   `/callback`; host yang salah pada tautan email perlu diperbaiki di dashboard.
 
@@ -196,7 +200,7 @@ packages/
 
 ## Fitur MVP (Phase 1)
 
-- [x] Auth (email/password dan Google OAuth)
+- [x] Auth (Google OAuth; link email sebagai cadangan pembeli tamu, tanpa password)
 - [x] Browse categories
 - [x] Section picker (pilih level yang mau dimainkan)
 - [x] Card game session:
