@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { m, useReducedMotion } from "framer-motion";
-import { ChevronRight, Crown, Layers, Lock, Medal, Play, RotateCcw, Shuffle, Star, Timer, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Crown, Layers, Lock, Medal, Play, RotateCcw, Shuffle, Star, Timer, X } from "lucide-react";
 import type { CardTimerSettings, GameCard } from "@flipcard/types";
 import { LocalPlay } from "@/components/game/local-play";
 import { scoreQuiz } from "@/components/game/quiz-score";
@@ -529,7 +529,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                 </Link>
               )}
 
-              {embed && <h2 className="pt-2 text-lg font-semibold">{t.path.pickTopicTitle}</h2>}
+              {embed && <h2 id="pilih-topik" className="scroll-mt-4 pt-2 text-lg font-semibold">{t.path.pickTopicTitle}</h2>}
 
               <nav className="flex gap-2 overflow-x-auto" aria-label={t.premium.volumes}>
                 {map.volumes.map((item, index) => {
@@ -694,14 +694,27 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
 /**
  * Lanjutan jalur level di bawah tombol "Main sekarang", untuk yang sudah
  * pernah lulus level: langsung memutar level atau ujian bab berikutnya.
+ * Di bawahnya selalu ada jalan ke daftar topik, karena daftarnya sendiri
+ * baru terlihat setelah kartu beli.
  */
 function PlayNext({ map, disabled, onStart }: { map: PathMap; disabled: boolean; onStart: (node: PathNode) => void }) {
   const t = useT();
-  if (countStars(map).earned === 0) return null;
-  const step = findNextStep(map);
-  if (step.kind !== "play") return null;
+  const toTopics = () => document.getElementById("pilih-topik")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const step = countStars(map).earned > 0 ? findNextStep(map) : null;
+  if (step?.kind !== "play") {
+    return (
+      <button
+        type="button"
+        onClick={toTopics}
+        className="flex w-full items-center justify-center gap-1.5 rounded-2xl bg-white px-4 py-3 text-sm font-semibold shadow-sm transition-transform active:scale-[0.99]"
+      >
+        {t.path.pickTopicSelf}<ChevronDown className="size-4 text-neutral-400" />
+      </button>
+    );
+  }
   const node = step.node;
   return (
+    <>
     <button
       type="button"
       disabled={disabled}
@@ -714,6 +727,14 @@ function PlayNext({ map, disabled, onStart }: { map: PathMap; disabled: boolean;
       </span>
       <ChevronRight className="size-5 shrink-0 text-neutral-400" />
     </button>
+    <button
+      type="button"
+      onClick={toTopics}
+      className="flex w-full items-center justify-center gap-1 py-2 text-sm font-medium text-muted-foreground"
+    >
+      {t.path.pickTopicOther}<ChevronDown className="size-4" />
+    </button>
+    </>
   );
 }
 

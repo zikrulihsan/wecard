@@ -1133,6 +1133,8 @@ export const en: Messages = {
     playContinue: (stage: number) => `Continue Level ${stage}`,
     playExam: "Start the chapter exam",
     playFree: "free",
+    pickTopicSelf: "Pick a topic yourself",
+    pickTopicOther: "Pick another topic",
     pickTopicTitle: "Pick a topic",
     playNextLevel: (stage: number) => `Continue Level ${stage}`,
     allLevels: "See all levels",

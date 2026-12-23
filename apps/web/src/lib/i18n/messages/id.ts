@@ -1167,6 +1167,8 @@ export const id = {
     playContinue: (stage: number) => `Lanjut Level ${stage}`,
     playExam: "Mulai ujian bab",
     playFree: "gratis",
+    pickTopicSelf: "Pilih topik sendiri",
+    pickTopicOther: "Pilih topik lain",
     pickTopicTitle: "Pilih topik",
     playNextLevel: (stage: number) => `Lanjut Level ${stage}`,
     allLevels: "Lihat semua level",
