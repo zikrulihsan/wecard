@@ -5,20 +5,21 @@ import { DAILY_DRAFT_LIMIT } from "../../src/lib/credits";
 import { reportError, supabaseError } from "../../src/lib/observability";
 import { getAiAccess } from "../../src/lib/ai/access";
 import { generateDeckInputSchema, modeForCardMix } from "../../src/lib/ai/deck-schema";
-import {
-  GenerationFailed,
-  GenerationRefused,
-  generateDeck,
-  resolveProvider,
-} from "../../src/lib/ai/generate-deck";
+import { generateDeck } from "../../src/lib/ai/generate-deck";
+import { GENERATION_BUDGET_MS } from "../../src/lib/ai/resilience";
+import { generationFailed, generationSucceeded, guarded } from "../generation";
+import { writeOnce } from "../write-once";
 
 export const config: Config = { path: "/api/decks/generate" };
 
-export default async function handler(request: Request): Promise<Response> {
+export default guarded("generate.error-tak-terduga", handler);
+
+async function handler(request: Request): Promise<Response> {
+  const startedAt = Date.now();
   if (request.method !== "POST") {
     return Response.json({ error: "Metode tidak diizinkan", code: "method_not_allowed" }, { status: 405 });
   }
-  const auth = await authenticatedClient(request);
+  const auth = await authenticatedClient(request, { strict: true });
   if (!auth) return Response.json({ error: "Belum login", code: "unauthenticated" }, { status: 401 });
   const { supabase, user } = auth;
 
@@ -82,67 +83,21 @@ export default async function handler(request: Request): Promise<Response> {
 
   const input = parsed.data;
 
+  const context = { userId: user.id, kind: "deck" as const, input, startedAt };
   let result;
   try {
-    result = await generateDeck(input);
+    result = await generateDeck(input, { deadline: startedAt + GENERATION_BUDGET_MS });
   } catch (error) {
-    const known =
-      error instanceof GenerationRefused || error instanceof GenerationFailed;
-    const message = known
-      ? error.message
-      : "Gagal menghubungi layanan AI. Coba lagi sebentar.";
-    const code = known ? error.code : "unreachable";
-
-    // Provider bisa gagal di-resolve (key hilang) — jangan bikin log gagal juga.
-    let provider = "unknown";
-    let model = "unknown";
-    try {
-      const resolved = resolveProvider();
-      provider = resolved.name;
-      model = resolved.model;
-    } catch {
-      // biarkan "unknown"
-    }
-
-    const { error: logError } = await supabase
-      .from("ai_generations")
-      .insert({
-        user_id: user.id,
-        input,
-        provider,
-        model,
-        status: "error",
-        error_message: message,
-        kind: "deck",
-      });
-
-    if (logError) {
-      reportError("generate.log-gagal-tidak-tersimpan", {
-        userId: user.id,
-        provider,
-        model,
-        ...supabaseError(logError),
-      });
-    }
-
-    reportError("generate.gagal", {
-      userId: user.id,
-      provider,
-      model,
-      message,
-      cause: error instanceof Error ? [error.message, error.cause].filter(Boolean).map(String).join(" | ") : String(error),
-    });
-    return Response.json(
-      { error: message, code },
-      { status: error instanceof GenerationRefused ? 422 : 502 }
-    );
+    return generationFailed(supabase, context, error);
   }
 
-  const { deck, usage, provider, model } = result;
+  const { deck } = result;
+  const categoryId = crypto.randomUUID();
 
-  const { data: category, error: categoryError } = await supabase
+  const { error: categoryError } = await writeOnce(() => supabase
     .from("categories")
     .insert({
+      id: categoryId,
       slug: buildSlug(deck.name),
       name: deck.name,
       description: deck.description,
@@ -157,48 +112,28 @@ export default async function handler(request: Request): Promise<Response> {
       is_ai_generated: true,
       // Draf: kreditnya baru terpotong saat disimpan (save_deck).
       status: "draft",
-    })
-    .select("id")
-    .single();
+    }));
 
-  if (categoryError || !category) {
+  if (categoryError) {
     return saveFailed("category", categoryError);
   }
 
-  const content = await insertDeckContent(supabase, category.id, deck);
+  const content = await insertDeckContent(supabase, categoryId, deck);
   if (content.step) {
-    await supabase.from("categories").delete().eq("id", category.id);
+    // Draf kosong yang tertinggal akan menghalangi generate berikutnya.
+    const { error: rollbackError } = await writeOnce(() => supabase.from("categories").delete().eq("id", categoryId));
+    if (rollbackError) {
+      reportError("generate.draf-kosong-tertinggal", { userId: user.id, categoryId, ...supabaseError(rollbackError) });
+    }
     return saveFailed(content.step, content.error);
   }
 
   // Catatan generate: sumber input untuk generate ulang & ganti kartu, dan
   // bahan metrik biaya AI per deck. Gagal dicatat tidak membatalkan draf.
-  const { error: recordError } = await supabase.from("ai_generations").insert({
-    user_id: user.id,
-    category_id: category.id,
-    input,
-    provider,
-    model,
-    input_tokens: usage.inputTokens,
-    output_tokens: usage.outputTokens,
-    status: "success",
-    kind: "deck",
-  });
-
-  if (recordError) {
-    reportError("generate.log-tidak-tersimpan", {
-      userId: user.id,
-      categoryId: category.id,
-      provider,
-      model,
-      inputTokens: usage.inputTokens,
-      outputTokens: usage.outputTokens,
-      ...supabaseError(recordError),
-    });
-  }
+  await generationSucceeded(supabase, { ...context, categoryId }, result);
 
   return Response.json({
-    categoryId: category.id,
+    categoryId,
     name: deck.name,
     theme: deck.theme,
     sectionCount: deck.sections.length,
@@ -207,7 +142,7 @@ export default async function handler(request: Request): Promise<Response> {
 }
 
 /**
- * Detail error Postgres dimunculkan di luar production supaya masalah skema
+ * Detail error Postgres dimunculkan saat dijalankan lokal supaya masalah skema
  * (migration belum jalan, RLS menolak) langsung kelihatan, bukan tertutup
  * pesan generik.
  */
@@ -220,18 +155,20 @@ function saveFailed(step: string, error: unknown) {
     message: detail?.message,
   });
 
-  const isProduction = process.env.NODE_ENV === "production";
+  // Netlify tidak selalu mengisi NODE_ENV, jadi yang dicek mode lokalnya:
+  // pengguna tidak boleh melihat petunjuk SQL.
+  const isLocal = process.env.NODE_ENV === "development";
 
   return Response.json(
     {
       error: "Deck berhasil dibuat tapi gagal disimpan.",
       code: "save_failed",
-      ...(isProduction
+      ...(!isLocal
         ? {}
         : {
             step,
             detail: detail?.message,
-            code: detail?.code,
+            dbCode: detail?.code,
             hint:
               detail?.code === "42703" ||
               detail?.code === "22P02" ||
