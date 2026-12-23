@@ -263,7 +263,10 @@ Midtrans memanggil webhook → tanda tangan diperiksa, status diambil ulang dari
 API Midtrans, nominal dicocokkan → `fulfill_credit_order()` menambah saldo
 sekali saja per pesanan.
 
-**Pesanan yang webhook-nya terlewat.** Function terjadwal
+**Pesanan yang webhook-nya terlewat.** Kalau pesanan masih `pending` sekitar
+satu menit setelah pembeli kembali, halamannya memanggil `/api/orders/check`:
+server menanyakan statusnya ke Midtrans atau DOKU (paling sering sekali per
+20 detik per pesanan). Untuk pembeli yang tidak kembali ke situs, function terjadwal
 `orders-reconcile` berjalan tiap 15 menit: setiap pesanan `pending` berumur
 5 menit–7 hari ditanyakan langsung ke API Midtrans dan diterapkan dengan
 aturan yang sama dengan webhook (`apps/web/netlify/orders.ts`). Pesanan yang
@@ -292,7 +295,7 @@ Pesanan baru tetap ke Midtrans sampai `PAYMENT_PROVIDER=doku` diset.
    deploy preview); path-nya harus sama.
    Di sandbox (uji 23 Desember 2026, VA BCA dan Mandiri) notifikasi tetap tidak
    terkirim walau URL sudah diisi; pesanan BCA lunas lewat `orders-reconcile`.
-   Di deploy preview fungsi itu tidak terjadwal, jadi jalankan lewat **Run now**
+   Di deploy preview `orders-reconcile` tidak terjadwal, jadi jalankan lewat **Run now**
    di halaman fungsinya di Netlify. Setelah pindah ke live, pastikan satu
    notifikasi benar-benar masuk (Settings → HTTP Notifications di DOKU).
 4. Biarkan `MIDTRANS_SERVER_KEY` terpasang minimal 7 hari, supaya pesanan lama

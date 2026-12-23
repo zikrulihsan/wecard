@@ -26,9 +26,26 @@ async function readOrder(orderId: string): Promise<OrderRow | null> {
   return data ?? null;
 }
 
+const POLL_MS = 3000;
+const MAX_ATTEMPTS = 40;
+/**
+ * Giliran bertanya yang juga meminta server mengecek ke penyedia pembayaran:
+ * ±1 menit setelah halaman dibuka (DOKU meminta jeda 60 detik), lalu dua kali lagi.
+ */
+const PROVIDER_CHECKS = new Set([21, 30, 38]);
+
+async function checkWithProvider(orderId: string): Promise<void> {
+  await fetch("/api/orders/check", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ orderId }),
+  }).catch(() => undefined);
+}
+
 /**
  * Status pesanan setelah kembali dari halaman bayar (`?order=<id>`): tanyakan
- * sampai lunas/gagal. Webhook biasanya datang dalam hitungan detik; setelah
+ * sampai lunas/gagal. Webhook biasanya datang dalam hitungan detik; kalau
+ * tidak, server menanyakannya ke penyedia (`/api/orders/check`). Setelah
  * ±2 menit berhenti bertanya dan biarkan statusnya "menunggu". `refresh`
  * naik sekali saat lunas, supaya halaman memuat ulang saldo/katalog.
  */
@@ -42,6 +59,8 @@ export function useOrderStatus(orderId: string | null) {
     let attempts = 0;
     let timer: ReturnType<typeof setTimeout>;
     const check = async () => {
+      if (PROVIDER_CHECKS.has(attempts)) await checkWithProvider(orderId);
+      if (!active) return;
       const data = await readOrder(orderId);
       if (!active) return;
       if (data?.status === "paid") {
@@ -56,7 +75,7 @@ export function useOrderStatus(orderId: string | null) {
       }
       setOrder({ state: "pending" });
       attempts += 1;
-      if (attempts < 40) timer = setTimeout(check, 3000);
+      if (attempts < MAX_ATTEMPTS) timer = setTimeout(check, POLL_MS);
     };
     check();
     return () => { active = false; clearTimeout(timer); };
