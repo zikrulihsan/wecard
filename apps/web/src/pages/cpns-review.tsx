@@ -98,6 +98,7 @@ export default function CpnsReviewPage() {
         theme="pink"
         language="id"
         cards={playing.cards}
+        play={{ source: "samples", deck: "cpns-pratinjau-soal" }}
         badge={t.cpnsReview.badge}
         timer={timerOn ? { seconds: TRYOUT_SECONDS_PER_CARD, autoAdvance: false } : undefined}
         quiz

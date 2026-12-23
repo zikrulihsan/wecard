@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { invalidateAiAccess } from "@/lib/ai/access-client";
 import { DECK_MODES, type DeckMode } from "@flipcard/types";
+import { stopwatch, track } from "@/lib/analytics";
 import { DECK_MODE_META } from "@/lib/deck-mode";
 import { cn } from "@/lib/utils";
 import {
@@ -101,6 +102,12 @@ export function CreateForm({ balance }: CreateFormProps) {
     event.preventDefault();
     setIsGenerating(true);
     setError(null);
+    // Hanya pilihan umum; topik, nama deck, dan konteks tidak ikut.
+    const stats = { deck_mode: mode, audience, deck_language: language, card_count: sectionCount * cardsPerSection };
+    const seconds = stopwatch();
+    const trackResult = (event: string, errorCode?: string) =>
+      track(event, { ...stats, error_code: errorCode, duration_s: seconds() });
+    track("generate_deck_start", stats);
 
     try {
       const { data: { session } } = await createClient().auth.getSession();
@@ -133,6 +140,7 @@ export function CreateForm({ balance }: CreateFormProps) {
       }
 
       if (!response.ok) {
+        trackResult("generate_deck_error", typeof data.code === "string" ? data.code : `http_${response.status}`);
         // `hint`/`detail` hanya dikirim server di luar production.
         setError(
           [errorMessage(t, data), data.hint, data.detail]
@@ -143,9 +151,11 @@ export function CreateForm({ balance }: CreateFormProps) {
       }
 
       // Ada draf terbuka sekarang; beranda & nav ikut diperbarui.
+      trackResult("generate_deck_success");
       invalidateAiAccess();
       navigate(`/create/${data.categoryId}`);
     } catch {
+      trackResult("generate_deck_error", "connection");
       setError(t.form.connectionError);
     } finally {
       setIsGenerating(false);

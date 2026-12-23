@@ -19,6 +19,7 @@ import { QuizScore, scoreQuiz } from "@/components/game/quiz-score";
 import { SessionSkeleton } from "@/components/game/session-skeleton";
 import { ExitConfirm } from "@/components/game/exit-confirm";
 import { Button } from "@/components/ui/button";
+import { trackPlayComplete } from "@/lib/analytics";
 import { hasBackSide, skipsCover } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
 import { cn } from "@/lib/utils";
@@ -412,6 +413,7 @@ function CompletionScreen({
 }) {
   const t = useT();
   const score = scoreQuiz(cards, results);
+  useEffect(() => { trackPlayComplete(); }, []);
 
   const navigate = useNavigate();
 

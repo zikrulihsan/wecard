@@ -3,6 +3,7 @@ import { Check, Copy, Link2, Timer, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ShareActions } from "@/components/share/share-actions";
 import { TimerFields } from "@/components/game/timer-fields";
+import { track } from "@/lib/analytics";
 import { parseTimerSettings, readStoredTimer } from "@/lib/game/timer-settings";
 import {
   countSharedPlays,
@@ -57,6 +58,7 @@ export function DeckSharePanel({ deckId, deckName }: { deckId: string; deckName:
     setError(false);
     try {
       setShare(await setDeckShare(deckId, enabled, parseTimerSettings(readStoredTimer())));
+      if (enabled) track("share_link_on");
     } catch (err) {
       console.error("[share] gagal mengubah link main", err);
       setError(true);
@@ -87,6 +89,7 @@ export function DeckSharePanel({ deckId, deckName }: { deckId: string; deckName:
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
+      track("share", { method: "copy" });
       setTimeout(() => setCopied(false), 2000);
     } catch {
       window.prompt(t.linkLabel, url);

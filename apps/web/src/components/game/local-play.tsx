@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, m, useReducedMotion, type Variants } from "framer-motion";
 import { ChevronLeft, X } from "lucide-react";
 import { CardDisplay } from "@/components/cards/card-display";
@@ -7,6 +7,7 @@ import { GameProgressBar } from "@/components/game/progress-bar";
 import { DeckShuffle } from "@/components/game/deck-shuffle";
 import { ExitConfirm } from "@/components/game/exit-confirm";
 import { Button } from "@/components/ui/button";
+import { trackPlayComplete, trackPlayStart, type PlayInfo } from "@/lib/analytics";
 import { hasBackSide, skipsCover } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
 import { useT } from "@/lib/i18n";
@@ -41,6 +42,7 @@ export function LocalPlay({
   badge,
   timer,
   quiz = false,
+  play,
   onExit,
   renderDone,
 }: {
@@ -57,6 +59,8 @@ export function LocalPlay({
    * ada tombol mundur.
    */
   quiz?: boolean;
+  /** Asal permainan, untuk statistik. */
+  play: PlayInfo;
   onExit: () => void;
   renderDone: (results: Record<string, boolean>) => ReactNode;
 }) {
@@ -78,7 +82,13 @@ export function LocalPlay({
   const lastAdvanceRef = useRef(0);
   const style = deckThemeStyle(theme);
 
-  if (index >= cards.length) return <>{renderDone(results)}</>;
+  // Sekali per permainan: komponen ini dipasang ulang (key) tiap main lagi.
+  const playRef = useRef(play);
+  useEffect(() => { trackPlayStart(playRef.current, cards.length); }, [cards]);
+  const finished = index >= cards.length;
+  useEffect(() => { if (finished) trackPlayComplete(); }, [finished]);
+
+  if (finished) return <>{renderDone(results)}</>;
 
   const card = cards[index];
   // Kartu berjawaban tidak bersampul — soalnya langsung tampil.

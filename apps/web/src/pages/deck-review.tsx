@@ -14,6 +14,7 @@ import type { AiAccess } from "@/lib/ai/access";
 import { CARD_FORMAT_EMOJI, OPTION_LETTERS, isCardType, parseCardDetails } from "@/lib/cards/formats";
 import { FREE_CARD_SWAPS, FREE_REGENERATIONS } from "@/lib/credits";
 import { deckThemeStyle, resolveDeckTheme } from "@/lib/deck-theme";
+import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n";
 import type { Messages } from "@/lib/i18n/messages/id";
@@ -147,11 +148,13 @@ export default function DeckReviewPage() {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
+      track("revise_deck_error", { revision_kind: body.kind, error_code: typeof data.code === "string" ? data.code : `http_${response.status}` });
       const code = data.code as keyof Messages["create"]["errors"] | undefined;
       const known = code && code in t.create.errors ? t.create.errors[code] : undefined;
       setMessage({ text: typeof known === "string" ? known : data.error ?? t.review.reviseFailed, buy: code === "no_credits" });
       return null;
     }
+    track("revise_deck", { revision_kind: body.kind });
     invalidateAiAccess();
     fetchAiAccessDetails().then(setAccess).catch(() => {});
     return data as {
@@ -268,6 +271,7 @@ export default function DeckReviewPage() {
         : { text: t.review.saveFailed });
       return;
     }
+    track("save_deck", { card_count: visibleCount });
     invalidateAiAccess();
     navigate(`/play/${deck.id}`);
   }

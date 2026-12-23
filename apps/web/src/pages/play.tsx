@@ -134,7 +134,7 @@ export default function PlayPage() {
             <AddCardForm sections={current.deck.sections} onAdded={() => setRetry((value) => value + 1)} />
           )}
           {current.deck.isOwn && !current.deck.isPremiumCopy && <GiftDeckPanel deckId={current.deck.id} deckName={current.deck.name} />}
-          <SectionPicker deckId={current.deck.id} deckName={current.deck.name} deckTheme={current.deck.theme} deckLanguage={current.deck.language} sections={current.deck.sections} />
+          <SectionPicker deckId={current.deck.id} deckName={current.deck.name} deckTheme={current.deck.theme} deckLanguage={current.deck.language} isOwn={current.deck.isOwn} sections={current.deck.sections} />
         </div>}
     </div>
   );

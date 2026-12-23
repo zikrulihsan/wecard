@@ -325,6 +325,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
         theme={volume.theme}
         language={map.language}
         cards={cards}
+        play={{ source: "series_practice", deck: `${slug}/${deck.slug}` }}
         badge={review ? t.path.reviewBadge : sample ? t.path.typeSampleBadge : deck.name}
         timer={levelTimer ? { seconds: TRYOUT_SECONDS_PER_CARD, autoAdvance: false } : undefined}
         quiz
@@ -356,6 +357,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
         theme={theme}
         language={map.language}
         cards={cards}
+        play={{ source: `series_${node.kind}`, deck: slug }}
         badge={label}
         timer={timer}
         quiz

@@ -212,6 +212,7 @@ function PlayRound({
       theme={deck.theme}
       language={deck.language}
       cards={cards}
+      play={{ source: "shared_link", deck: "custom" }}
       badge={playerName}
       timer={deck.timer}
       onExit={onExit}

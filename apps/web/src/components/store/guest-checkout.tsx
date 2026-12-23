@@ -12,7 +12,7 @@ import { useT } from "@/lib/i18n";
  * Beli tanpa akun: isi email, lalu ke halaman bayar. Akun dibuat
  * otomatis dengan email itu; link masuknya dikirim setelah pembayaran lunas.
  */
-export function GuestCheckout({ product, priceIdr }: { product: CheckoutProduct; priceIdr: number }) {
+export function GuestCheckout({ product, name, priceIdr }: { product: CheckoutProduct; name: string; priceIdr: number }) {
   const t = useT();
   const s = t.store;
   const { pathname } = useLocation();
@@ -28,7 +28,7 @@ export function GuestCheckout({ product, priceIdr }: { product: CheckoutProduct;
     setBusy(true);
     setError(null);
     saveGuestEmail(email);
-    const result = await startCheckout(product, email.trim().toLowerCase());
+    const result = await startCheckout(product, { name, priceIdr }, email.trim().toLowerCase());
     if (result.error) {
       setBusy(false);
       setError(result.error === "payments_unavailable" ? t.premium.paymentsSoon : t.premium.buyError);

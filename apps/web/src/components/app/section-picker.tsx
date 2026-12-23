@@ -10,6 +10,7 @@ import { toGameCards } from "@/lib/cards/to-game-cards";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card } from "@/components/ui/card";
+import { trackPlayStart } from "@/lib/analytics";
 import { markDeckPlayed } from "@/lib/recent-decks";
 import { useT } from "@/lib/i18n";
 import { TimerFields } from "@/components/game/timer-fields";
@@ -42,12 +43,14 @@ export function SectionPicker({
   deckName,
   deckTheme,
   deckLanguage,
+  isOwn,
   sections,
 }: {
   deckId: string;
   deckName: string;
   deckTheme: DeckTheme;
   deckLanguage: DeckLanguage;
+  isOwn: boolean;
   sections: Section[];
 }) {
   const t = useT();
@@ -152,6 +155,7 @@ export function SectionPicker({
     saveTimerSettings(timer);
     startSession(deckId, deckName, deckTheme, deckLanguage, selectedSlugs, shuffled, timer);
     markDeckPlayed(deckId);
+    trackPlayStart({ source: "deck", deck: isOwn ? "custom" : deckName }, shuffled.length);
     navigate(`/play/${deckId}/session`);
   }
 

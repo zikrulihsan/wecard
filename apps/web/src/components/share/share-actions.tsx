@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 
@@ -30,6 +31,7 @@ export function ShareActions({
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({ text, url });
+        track("share", { method: "device" });
         return;
       } catch (error) {
         // Dibatalkan pemain — bukan kegagalan.
@@ -39,6 +41,7 @@ export function ShareActions({
     try {
       await navigator.clipboard.writeText(message);
       setCopied(true);
+      track("share", { method: "copy" });
       setTimeout(() => setCopied(false), 2500);
     } catch {
       window.prompt(label, message);
@@ -55,6 +58,7 @@ export function ShareActions({
         <a
           href={`https://wa.me/?text=${encodeURIComponent(message)}`}
           target="_blank"
+          onClick={() => track("share", { method: "whatsapp" })}
           rel="noopener noreferrer"
           aria-label={t.whatsApp}
           title={t.whatsApp}

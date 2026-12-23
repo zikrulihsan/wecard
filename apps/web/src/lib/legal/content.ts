@@ -119,6 +119,7 @@ export const LEGAL_PAGES: Record<LegalDoc, LegalPage> = {
           "Link main: nama yang diisi pemain tamu dan skornya, supaya papan skor grup bisa tampil.",
           "Pembelian: nomor pesanan, produk, nominal, metode dan status pembayaran. Nomor kartu atau rekening tidak pernah sampai ke kami, karena diproses langsung oleh Midtrans atau DOKU.",
           "Catatan teknis: log kesalahan yang memuat ID akun, untuk memperbaiki masalah.",
+          "Statistik pemakaian lewat Google Analytics: halaman yang dibuka, tindakan utama (misalnya mulai main, membuat deck, atau membeli), jenis perangkat dan browser, asal kunjungan, dan perkiraan lokasi (kota). Google Analytics memasang cookie dengan ID acak. Kami tidak mengirim email, nama, isian formulir, atau isi deck buatanmu ke sana.",
         ],
       },
       {
@@ -140,6 +141,7 @@ export const LEGAL_PAGES: Record<LegalDoc, LegalPage> = {
           "Google Gemini dan/atau Anthropic Claude: isian formulir AI dikirim ke penyedia ini untuk membuat kartu.",
           "Midtrans dan DOKU: pemrosesan pembayaran.",
           "Google: masuk dengan akun Google (kalau kamu memilihnya).",
+          "Google Analytics: statistik pemakaian situs, dengan fitur iklan dimatikan. Cara Google memakai data ini dijelaskan di policies.google.com/technologies/partner-sites. Kamu bisa menolaknya dengan memblokir cookie atau memasang add-on dari tools.google.com/dlpage/gaoptout.",
         ],
         paragraphs: ["Sebagian penyedia ini menyimpan data di luar Indonesia. Kami hanya memakai penyedia yang punya standar pelindungan data yang memadai."],
       },

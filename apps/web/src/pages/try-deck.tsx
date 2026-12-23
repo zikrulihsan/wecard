@@ -41,6 +41,7 @@ function TryDeck({ deck }: { deck: TrialDeck }) {
       theme={deck.theme}
       language={language}
       cards={cards}
+      play={{ source: "free_deck", deck: deck.slug }}
       onExit={() => navigate("/home")}
       renderDone={(results) => (
         <TryDone

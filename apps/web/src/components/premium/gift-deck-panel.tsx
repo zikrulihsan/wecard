@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ShareActions } from "@/components/share/share-actions";
 import { invalidateAiAccess } from "@/lib/ai/access-client";
 import { giftUrl } from "@/lib/premium";
+import { track } from "@/lib/analytics";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n";
 
@@ -29,6 +30,7 @@ export function GiftDeckPanel({ deckId, deckName }: { deckId: string; deckName: 
       return;
     }
     invalidateAiAccess();
+    track("gift_deck");
     setCode(result.code);
   }
 
