@@ -37,6 +37,7 @@ const StorePage = lazy(loadStore);
 const CreditsPage = lazy(loadCredits);
 const NotFound = lazy(() => import("@/pages/not-found"));
 const CallbackPage = lazy(() => import("@/pages/callback"));
+const ConfirmLinkPage = lazy(() => import("@/pages/confirm-link"));
 const SharedPlayPage = lazy(() => import("@/pages/shared-play"));
 const SeriesPage = lazy(() => import("@/pages/series"));
 const CpnsSamplesPage = lazy(() => import("@/pages/cpns-samples"));
@@ -135,8 +136,9 @@ function GuestOrderClaimer() {
   const { pathname } = useLocation();
   const claimed = useRef(false);
   useEffect(() => {
-    // Jangan di /callback: memuat ulang di sana memakai ulang kode masuk.
-    if (!signedIn || claimed.current || pathname === "/callback") return;
+    // Jangan di /callback dan /konfirmasi: memuat ulang di sana memakai ulang
+    // kode masuk.
+    if (!signedIn || claimed.current || pathname === "/callback" || pathname === "/konfirmasi") return;
     claimed.current = true;
     claimGuestOrders().then((count) => {
       if (count > 0) {
@@ -203,6 +205,7 @@ export default function App() {
         <Route element={<AuthLayout />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/konfirmasi" element={<ConfirmLinkPage />} />
         </Route>
         <Route path="/callback" element={<CallbackPage />} />
         {/* Coba gratis = langsung masuk aplikasi sebagai tamu. */}

@@ -713,6 +713,11 @@ export const en: Messages = {
     changeEmail: "Resend or change email",
     paidWithOtherEmail: "Paid with a non-Google email?",
     paidEmail: "The email you paid with",
+    confirmLinkBody: "Tap the button below to sign in with your email.",
+    confirmLinkButton: "Sign in",
+    linkInvalidTitle: "This link doesn't work",
+    linkInvalidBody: "It has already been used, has expired, or was replaced by a newer link. Request a new one on the sign-in page.",
+    backToLogin: "Go to sign-in",
   },
 
   profile: {
