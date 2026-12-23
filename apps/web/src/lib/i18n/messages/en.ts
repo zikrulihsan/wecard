@@ -986,7 +986,8 @@ export const en: Messages = {
   },
 
   premium: {
-    orPerVolume: "Or buy one subject:",
+    pathIncludesTitle: "Unlock all practice",
+    pathIncludes: ["Levels 2, 3 and chapter exams in every topic", "Practice by question type, every question", "A timed final tryout like the real test", "New chapters as they come out"],
     chapters: "Chapters & episodes",
     chapter: (n: number) => `Chapter ${n}`,
     episode: (n: number) => `Episode ${n}`,
@@ -1132,6 +1133,11 @@ export const en: Messages = {
     playContinue: (stage: number) => `Continue Level ${stage}`,
     playExam: "Start the chapter exam",
     playFree: "free",
+    pickTopic: "Pick a topic, start free",
+    pickTopicHint: "Level 1 of every topic is free, no sign-up",
+    pickTopicOwned: "Pick a topic to start",
+    pickTopicTitle: "Pick a topic",
+    playNextLevel: (stage: number) => `Continue Level ${stage}`,
     allLevels: "See all levels",
     buyShort: "Buy",
     opening: "Opening the level",

@@ -183,7 +183,19 @@ export default function SeriesPage() {
         </p>
       ) : (
         <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm sm:p-6">
-          <p className="text-sm text-muted-foreground">{t.premium.seriesIncludes}</p>
+          {series.hasPath ? (
+            // Seri berjalur: sebut apa yang terbuka, karena Level 1 sudah gratis.
+            <div className="space-y-2">
+              <p className="font-semibold">{t.premium.pathIncludesTitle}</p>
+              <ul className="space-y-1.5 text-sm text-neutral-700">
+                {t.premium.pathIncludes.map((line) => (
+                  <li key={line} className="flex items-start gap-2"><Check className="mt-0.5 size-4 shrink-0 text-emerald-600" />{line}</li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t.premium.seriesIncludes}</p>
+          )}
           <div className="flex gap-2">
             <Button size="lg" className="flex-1 rounded-full" disabled={busy !== null} onClick={() => buy({ product: "series", seriesId: series.id }, series.priceIdr)}>
               {t.premium.buySeries(formatIdr(series.priceIdr))}
@@ -194,17 +206,6 @@ export default function SeriesPage() {
               </Button>
             )}
           </div>
-          {series.hasPath && series.volumes.some((volume) => !volume.owned) && (
-            // Seri berjalur tidak punya daftar chapter lagi: beli per materi di sini.
-            <div className="flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-3">
-              <span className="text-xs text-muted-foreground">{t.premium.orPerVolume}</span>
-              {series.volumes.filter((volume) => !volume.owned).map((volume) => (
-                <Button key={volume.id} size="sm" variant="outline" className="rounded-full" disabled={busy !== null} onClick={() => buy({ product: "volume", categoryId: volume.id }, volume.priceIdr)}>
-                  {shortVolumeName(series, volume).replace(/^Vol\.\s*\d+\s*:\s*/, "").split(/\s+[—–-]\s+/)[0]} · Rp {formatIdr(volume.priceIdr)}
-                </Button>
-              ))}
-            </div>
-          )}
         </div>
       )}
 

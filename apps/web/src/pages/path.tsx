@@ -415,6 +415,8 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
   const daily = readDailyStatus(slug);
   const nextStep = map ? findNextStep(map, volumeIndex) : null;
   const decks = volume ? practiceDecks(slug, volume) : [];
+  // Ringkasan bintang/beruntun dan ajakan masuk baru berarti setelah main sekali.
+  const played = Boolean(stars && stars.earned > 0) || daily.streak > 0 || daily.today > 0;
 
   function openLevel(map: PathMap, volume: PathVolume, topic: PathTopic, level: PathLevel) {
     if (!canAccessLevel(volume, level)) {
@@ -473,7 +475,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
 
               {/* Ringkasan satu baris: hari beruntun, bintang, target harian, dan
                   tombol lanjut. Penjelasan seri sudah ada di halaman detail. */}
-              <header className="flex items-center gap-1.5 rounded-2xl bg-white p-2 pl-2.5 shadow-sm">
+              {(!embed || played) && <header className="flex items-center gap-1.5 rounded-2xl bg-white p-2 pl-2.5 shadow-sm">
                 {!embed && <h1 className="sr-only">{map.name}</h1>}
                 <span
                   title={daily.atRisk ? t.path.streakAtRisk(daily.streak) : undefined}
@@ -505,9 +507,9 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                     <Crown className="size-3.5" />{t.path.buyShort}
                   </button>
                 ) : null}
-              </header>
+              </header>}
 
-              {signedIn === false && (
+              {signedIn === false && (!embed || played) && (
                 <Link
                   to={`/login?redirect=${encodeURIComponent(pagePath)}`}
                   className="block rounded-2xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
@@ -515,6 +517,8 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                   {t.path.guestNote}
                 </Link>
               )}
+
+              {embed && <h2 id="pilih-topik" className="scroll-mt-4 pt-2 text-lg font-semibold">{t.path.pickTopicTitle}</h2>}
 
               <nav className="flex gap-2 overflow-x-auto" aria-label={t.premium.volumes}>
                 {map.volumes.map((item, index) => {
@@ -561,25 +565,6 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                 </div>
               )}
 
-              <button
-                type="button"
-                role="switch"
-                aria-checked={levelTimer}
-                onClick={() => setLevelTimer(!levelTimer)}
-                className="flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left shadow-sm"
-              >
-                <Timer className="size-5 shrink-0 text-neutral-500" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">{t.path.timerTitle}</span>
-                  <span className="block text-xs text-muted-foreground">{t.path.timerHint(TRYOUT_SECONDS_PER_CARD)}</span>
-                </span>
-                <span
-                  aria-hidden
-                  className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors", levelTimer ? "bg-emerald-500" : "bg-neutral-200")}
-                >
-                  <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-all", levelTimer ? "left-[1.375rem]" : "left-0.5")} />
-                </span>
-              </button>
 
               {mode === "type" && decks.length > 0 ? (
                 <section className="space-y-3">
@@ -643,6 +628,26 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                 </>
               )}
 
+              <button
+                type="button"
+                role="switch"
+                aria-checked={levelTimer}
+                onClick={() => setLevelTimer(!levelTimer)}
+                className="flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left shadow-sm"
+              >
+                <Timer className="size-5 shrink-0 text-neutral-500" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">{t.path.timerTitle}</span>
+                  <span className="block text-xs text-muted-foreground">{t.path.timerHint(TRYOUT_SECONDS_PER_CARD)}</span>
+                </span>
+                <span
+                  aria-hidden
+                  className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors", levelTimer ? "bg-emerald-500" : "bg-neutral-200")}
+                >
+                  <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-all", levelTimer ? "left-[1.375rem]" : "left-0.5")} />
+                </span>
+              </button>
+
               <p className="text-center text-xs text-muted-foreground">{t.path.rules(PASS_PERCENT)}</p>
             </>
           )}
@@ -684,16 +689,26 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
  */
 function PlayNext({ map, disabled, onStart }: { map: PathMap; disabled: boolean; onStart: (node: PathNode) => void }) {
   const t = useT();
+  // Pemain baru memilih topik sendiri (tiap topik punya Level 1 gratis);
+  // yang sudah pernah main tinggal lanjut, dengan nama topik sebagai judul.
+  if (countStars(map).earned === 0) {
+    const owned = map.volumes.every((volume) => volume.owned);
+    return (
+      <PathLink
+        seriesSlug={map.slug}
+        title={owned ? t.path.pickTopicOwned : t.path.pickTopic}
+        hint={owned ? "" : t.path.pickTopicHint}
+        onClick={() => document.getElementById("pilih-topik")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+      />
+    );
+  }
   const step = findNextStep(map);
   if (step.kind !== "play") return null;
   const node = step.node;
-  const started = countStars(map).earned > 0;
-  const title = node.kind === "tryout" ? t.path.tryout
-    : node.kind === "exam" ? t.path.playExam
-    : started ? t.path.playContinue(node.level.stage) : t.path.playStart(node.level.stage);
+  const title = node.kind === "tryout" ? t.path.tryout : node.topic.name;
   const hint = node.kind === "tryout" ? ""
-    : node.kind === "level" && node.level.free && !node.volume.owned ? `${node.topic.name} · ${t.path.playFree}`
-    : node.topic.name;
+    : node.kind === "exam" ? t.path.playExam
+    : t.path.playNextLevel(node.level.stage);
   return <PathLink seriesSlug={map.slug} title={title} hint={hint} disabled={disabled} onClick={() => onStart(node)} />;
 }
 

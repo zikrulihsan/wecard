@@ -1021,7 +1021,8 @@ export const id = {
 
   premium: {
     chapters: "Chapter & episode",
-    orPerVolume: "Atau beli per materi:",
+    pathIncludesTitle: "Buka semua latihan",
+    pathIncludes: ["Level 2, 3, dan ujian bab di semua topik", "Latihan per jenis soal, semua soal", "Tryout akhir berwaktu seperti SKD", "Chapter baru yang terbit nanti"],
     chapter: (n: number) => `Chapter ${n}`,
     episode: (n: number) => `Episode ${n}`,
     episodeDone: (stars: number, max: number) => `Semua level lulus · ★ ${stars}/${max}`,
@@ -1166,6 +1167,11 @@ export const id = {
     playContinue: (stage: number) => `Lanjut Level ${stage}`,
     playExam: "Mulai ujian bab",
     playFree: "gratis",
+    pickTopic: "Pilih topik, mulai gratis",
+    pickTopicHint: "Level 1 tiap topik gratis, tanpa daftar",
+    pickTopicOwned: "Pilih topik untuk mulai",
+    pickTopicTitle: "Pilih topik",
+    playNextLevel: (stage: number) => `Lanjut Level ${stage}`,
     allLevels: "Lihat semua level",
     buyShort: "Beli",
     opening: "Membuka level",
