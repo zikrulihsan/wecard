@@ -1135,7 +1135,7 @@ export const id = {
     typeCount: (total: number) => `${total} soal`,
     typeCountFree: (total: number, free: number) => (free > 0 ? `${total} soal · ${free} gratis` : `${total} soal · terbuka setelah dibeli`),
     typeLocked: "Dek ini terbuka setelah volumenya dibeli.",
-    typePaidNote: "Beli volume ini untuk membuka semua soal di tiap dek.",
+    typePaidNote: "Beli seri untuk membuka semua soal di tiap dek.",
     typeSampleBadge: "Contoh gratis",
     typeSampleNote: (played: number, total: number) => `Kamu baru memainkan ${played} soal gratis dari ${total} soal di dek ini.`,
     typeDoneBody: (correct: number, total: number) => `Benar ${correct} dari ${total} soal. Ulangi dek ini kapan saja untuk melatih jenis soal yang sama.`,

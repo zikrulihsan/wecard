@@ -1101,7 +1101,7 @@ export const en: Messages = {
     typeCount: (total: number) => `${total} questions`,
     typeCountFree: (total: number, free: number) => (free > 0 ? `${total} questions · ${free} free` : `${total} questions · unlocked after purchase`),
     typeLocked: "This deck unlocks after you buy its volume.",
-    typePaidNote: "Buy this volume to unlock every question in each deck.",
+    typePaidNote: "Buy the series to unlock every question in each deck.",
     typeSampleBadge: "Free sample",
     typeSampleNote: (played: number, total: number) => `You played ${played} free questions out of ${total} in this deck.`,
     typeDoneBody: (correct: number, total: number) => `${correct} of ${total} correct. Replay this deck any time to drill the same question type.`,
