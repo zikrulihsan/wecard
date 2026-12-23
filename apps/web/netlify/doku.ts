@@ -90,7 +90,7 @@ export async function createDokuCheckout(params: {
       auto_redirect: true,
       // Sebagian metode DOKU menolak simbol di nama barang.
       line_items: [{
-        name: params.itemName.replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim(),
+        name: params.itemName.replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 255),
         price: params.amountIdr,
         quantity: 1,
       }],

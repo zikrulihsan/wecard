@@ -285,9 +285,11 @@ Pesanan baru tetap ke Midtrans sampai `PAYMENT_PROVIDER=doku` diset.
    Variabel baru berlaku setelah preview di-deploy ulang.
 2. Setelah akun DOKU terverifikasi, set variabel yang sama di produksi dengan
    kunci produksi dan `DOKU_PRODUCTION=true`, lalu redeploy.
-3. Isi Notification URL di DOKU Back Office dengan
-   `https://flipcard.id/api/payments/doku`. Checkout juga mengirim URL ini di
-   tiap transaksi.
+3. Di dashboard DOKU (sandbox dan live masing-masing), buka Settings → Payment
+   Settings dan isi Notification URL **di setiap metode bayar yang aktif**
+   dengan `https://flipcard.id/api/payments/doku`. Kalau kosong, DOKU tidak
+   mengirim notifikasi sama sekali. Checkout hanya mengganti domainnya (mis. ke
+   deploy preview); path-nya harus sama.
 4. Biarkan `MIDTRANS_SERVER_KEY` terpasang minimal 7 hari, supaya pesanan lama
    yang masih menunggu tetap bisa lunas. Untuk kembali ke Midtrans, hapus
    `PAYMENT_PROVIDER` lalu redeploy.
