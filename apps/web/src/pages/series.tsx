@@ -189,7 +189,7 @@ export default function SeriesPage() {
       <>
       {series.owned ? (
         <p className="flex items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
-          <Check className="size-4" />{t.premium.seriesOwned}
+          <Check className="size-4" />{series.isFree ? t.premium.seriesFree : t.premium.seriesOwned}
         </p>
       ) : (
         <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm sm:p-6">
@@ -281,10 +281,11 @@ export default function SeriesPage() {
                         <h3 className="font-semibold leading-snug">{chapterTitle(series, volume)}</h3>
                         {volume.description && <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{volume.description}</p>}
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {series.hasPath ? t.premium.volumePathCards(volume.cardTotal, volume.previewCount) : t.premium.volumeCards(volume.cardTotal, volume.previewCount)}
+                          {volume.isFree ? `${volume.cardTotal} ${t.store.unitCards}`
+                            : series.hasPath ? t.premium.volumePathCards(volume.cardTotal, volume.previewCount) : t.premium.volumeCards(volume.cardTotal, volume.previewCount)}
                         </p>
                       </div>
-                      {volume.owned ? <Check aria-label={t.premium.owned} className="size-5 text-emerald-600" /> : <Lock aria-hidden className="size-4 text-neutral-400" />}
+                      {volume.isFree ? null : volume.owned ? <Check aria-label={t.premium.owned} className="size-5 text-emerald-600" /> : <Lock aria-hidden className="size-4 text-neutral-400" />}
                     </div>
 
                     {list.length > 0 && (

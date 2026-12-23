@@ -135,6 +135,8 @@ dan cara menguji ada di README, bagian "Deck Premium".
 
 Keputusan yang diambil saat menerapkan (silakan diubah):
 
+- **English Speaking Practice digratiskan (23 Desember 2026).** Catatan harga
+  di bawah berlaku hanya kalau seri ini dijual lagi.
 - **Harga seri Rp 35.000 untuk 3 volume lebih mahal dari 3 × Rp 10.000.**
   Supaya tetap masuk akal, beli seri membuka **semua volume termasuk yang
   terbit nanti**. Kalau tidak ingin begitu, turunkan harga seri (mis.

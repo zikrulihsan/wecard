@@ -437,13 +437,14 @@ lengkap (kredit, premium, Plan Host, cetak) dan query metriknya ada di
 
 ## Deck Premium
 
-Seri kurasi berbayar. Seri pertama: **English Speaking Practice**
+Seri kurasi. Seri pertama: **English Speaking Practice**, sekarang gratis
 (`seed_english_speaking.sql`) — 3 volume, 24 kartu per volume: prompt
 bicara, role-play, dan pola kalimat ("💡 Try: …"), dari pemula sampai
 menengah atas.
 
 | Aturan | Detail |
 | --- | --- |
+| Seri gratis | Seri gratis kalau semua volumenya `categories.is_free = true` (sekarang: English Speaking Practice). Semua kartunya terbuka tanpa akun dan tidak bisa dibeli; harganya tetap tersimpan tapi tidak dipakai. Butuh migration `00019_free_series.sql`. |
 | Harga | Rp 10.000 per volume (`categories.price_idr`), Rp 35.000 per seri (`series.price_idr`). Beli seri membuka semua volume, **termasuk volume yang terbit belakangan**. |
 | Preview | Tanpa membeli, hanya kartu `is_free_preview` (4 per volume) yang terbaca — dijaga RLS kartu, termasuk untuk tamu. Halaman publik `/seri/<slug>` menampilkan volume, preview gratis, dan tombol beli. |
 | Hadiah | Tombol hadiah di halaman seri: pembeli membayar, mendapat kode di Toko, penerima menukarnya di `/hadiah/<kode>`. Kode yang ditukar orang yang sudah punya produknya tidak terpakai. |
