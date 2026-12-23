@@ -200,7 +200,7 @@ export default function SeriesPage() {
               <span className="text-xs text-muted-foreground">{t.premium.orPerVolume}</span>
               {series.volumes.filter((volume) => !volume.owned).map((volume) => (
                 <Button key={volume.id} size="sm" variant="outline" className="rounded-full" disabled={busy !== null} onClick={() => buy({ product: "volume", categoryId: volume.id }, volume.priceIdr)}>
-                  {shortVolumeName(series, volume).replace(/^Vol\.\s*\d+\s*:\s*/, "").split(/\s+[—–-]\s+/)[0]} · {formatIdr(volume.priceIdr)}
+                  {shortVolumeName(series, volume).replace(/^Vol\.\s*\d+\s*:\s*/, "").split(/\s+[—–-]\s+/)[0]} · Rp {formatIdr(volume.priceIdr)}
                 </Button>
               ))}
             </div>
