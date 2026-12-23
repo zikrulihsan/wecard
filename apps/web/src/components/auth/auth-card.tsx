@@ -64,7 +64,7 @@ export function AuthCard({ mode }: { mode: "login" | "register" }) {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button type="button" variant="outline" size="lg" className="h-11 w-full" onClick={() => setSent(false)}>
+          <Button type="button" variant="outline" size="lg" className="h-11 w-full rounded-full" onClick={() => setSent(false)}>
             {t.auth.changeEmail}
           </Button>
         </CardContent>
@@ -75,8 +75,11 @@ export function AuthCard({ mode }: { mode: "login" | "register" }) {
   return (
     <Card className="border-none shadow-xl">
       <CardHeader className="text-center">
+        <Link to="/" className="mx-auto mb-3 rounded-2xl">
+          <img src="/icon.svg" alt="FlipCard" width={64} height={64} className="size-16" />
+        </Link>
         <CardTitle className="text-2xl">{isLogin ? t.auth.loginTitle : t.auth.registerTitle}</CardTitle>
-        <CardDescription>{isLogin ? t.auth.loginSubtitle : t.auth.registerSubtitle}</CardDescription>
+        <CardDescription className="text-balance">{isLogin ? t.auth.loginSubtitle : t.auth.registerSubtitle}</CardDescription>
       </CardHeader>
       <CardContent>
         {shownError && (
@@ -104,7 +107,7 @@ export function AuthCard({ mode }: { mode: "login" | "register" }) {
               autoFocus
               autoComplete="email"
             />
-            <Button type="submit" variant="outline" size="lg" className="h-11 w-full" disabled={sending}>
+            <Button type="submit" variant="outline" size="lg" className="h-11 w-full rounded-full" disabled={sending}>
               {sending ? t.auth.sendingLink : t.auth.sendLink}
             </Button>
           </form>
