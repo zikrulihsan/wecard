@@ -474,7 +474,8 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                     <PathLink
                       seriesSlug={map.slug}
                       title={t.path.playNow}
-                      hint={t.path.playNowHint(MIXED_MAX_CARDS, map.volumes.every((item) => item.owned))}
+                      badge={map.volumes.every((item) => item.owned) ? undefined : t.path.free}
+                      hint={t.path.playNowHint(MIXED_MAX_CARDS, levelTimer ? SECONDS_PER_CARD : null)}
                       disabled={busy}
                       onClick={() => startMixed(map)}
                     />

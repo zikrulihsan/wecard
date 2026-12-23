@@ -1169,7 +1169,7 @@ export const en: Messages = {
     examBadge: "Topic badge",
     mixed: "Mixed practice",
     playNow: "Play now",
-    playNowHint: (count: number, owned: boolean) => `${count} random questions${owned ? "" : ", free"}`,
+    playNowHint: (count: number, seconds: number | null) => `${count} random questions${seconds ? `, ${seconds}s each` : ""}`,
     mixedDoneBody: (correct: number, total: number) => `${correct} of ${total} correct. Every round draws new questions.`,
     mixedRetry: "Shuffle new questions",
     lockedPrevious: "Pass the previous level first.",

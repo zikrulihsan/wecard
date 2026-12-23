@@ -1203,7 +1203,7 @@ export const id = {
     examBadge: "Lencana topik",
     mixed: "Latihan campuran",
     playNow: "Main sekarang",
-    playNowHint: (count: number, owned: boolean) => `${count} soal acak${owned ? "" : ", gratis"}`,
+    playNowHint: (count: number, seconds: number | null) => `${count} soal acak${seconds ? `, ${seconds} detik per soal` : ""}`,
     mixedDoneBody: (correct: number, total: number) => `Benar ${correct} dari ${total} soal. Setiap putaran soalnya diacak lagi.`,
     mixedRetry: "Acak soal lagi",
     lockedPrevious: "Lulus level sebelumnya dulu.",

@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * Tombol utama seri kuis. Tanpa `to`: "Mulai mainkan gratis" membuka daftar level.
  * Dengan `to`/`title`/`hint`: langsung memutar level berikutnya (mis. "Lanjut Level 2").
  */
-export function PathLink({ seriesSlug, className, to, title, hint, onClick, disabled, light = false, icon }: {
+export function PathLink({ seriesSlug, className, to, title, hint, onClick, disabled, light = false, icon, badge }: {
   seriesSlug: string;
   className?: string;
   to?: string;
@@ -20,6 +20,8 @@ export function PathLink({ seriesSlug, className, to, title, hint, onClick, disa
   /** Pilihan kedua di bawah tombol utama: bentuk sama, warna putih. */
   light?: boolean;
   icon?: ReactNode;
+  /** Label kecil di sebelah judul, mis. "Gratis". */
+  badge?: string;
 }) {
   const t = useT();
   const playing = Boolean(to || onClick);
@@ -31,7 +33,10 @@ export function PathLink({ seriesSlug, className, to, title, hint, onClick, disa
         {icon ? icon : playing ? <Play className="size-5 fill-current" /> : <Trophy className="size-5" />}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold">{title ?? t.path.open}</span>
+        <span className="flex items-center gap-2">
+          <span className="truncate font-semibold">{title ?? t.path.open}</span>
+          {badge && <span className="shrink-0 rounded-full bg-emerald-500 px-2 text-[11px] font-semibold leading-5 text-white">{badge}</span>}
+        </span>
         {(hint ?? t.path.openHint) && <span className={cn("block truncate text-sm", light ? "text-muted-foreground" : "text-white/70")}>{hint ?? t.path.openHint}</span>}
       </span>
       <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full text-neutral-900 transition group-hover:translate-x-0.5", light ? "bg-neutral-100" : "bg-white")} aria-hidden>
