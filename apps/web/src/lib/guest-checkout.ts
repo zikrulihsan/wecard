@@ -3,8 +3,8 @@ import { SIGNUP_REDIRECT_KEY } from "@/lib/oauth";
 
 /**
  * Beli tanpa akun (migration 00017). Tamu mengisi email, membayar, lalu
- * menerima link masuk di email itu. Begitu masuk dengan email yang sama
- * (link, Google, atau daftar biasa), pesanan lunasnya dipindahkan ke akun
+ * masuk dengan Google atau link cadangan di email itu. Begitu masuk dengan email yang sama
+ * (Google atau link), pesanan lunasnya dipindahkan ke akun
  * lewat `claim_guest_orders`.
  */
 
@@ -25,26 +25,19 @@ export function readGuestEmail(): string | null {
 }
 
 /**
- * Kirim link masuk sekali pakai, untuk pembeli tamu dan halaman masuk/daftar.
- * Akun dibuat kalau belum ada (`name` hanya dipakai untuk akun baru). Link
+ * Kirim link masuk sekali pakai, untuk pembeli tamu yang emailnya bukan akun
+ * Google (setelah bayar dan di halaman masuk). Akun dibuat kalau belum ada. Link
  * mendarat di `/callback` (yang sudah terdaftar di Redirect URLs Supabase),
  * lalu ke `redirect`. Link harus dibuka di browser yang sama (alur PKCE), dan
  * hanya link terbaru yang berlaku.
  */
-export async function sendSignInLink(
-  email: string,
-  { redirect = "/store", name }: { redirect?: string; name?: string } = {}
-): Promise<boolean> {
+export async function sendSignInLink(email: string, redirect = "/store"): Promise<boolean> {
   try {
     localStorage.setItem(SIGNUP_REDIRECT_KEY, redirect);
   } catch { /* tetap kirim */ }
   const { error } = await createClient().auth.signInWithOtp({
     email: email.trim().toLowerCase(),
-    options: {
-      shouldCreateUser: true,
-      emailRedirectTo: `${window.location.origin}/callback`,
-      ...(name?.trim() ? { data: { name: name.trim() } } : {}),
-    },
+    options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/callback` },
   });
   if (error) console.error("[masuk] link masuk gagal dikirim", error);
   return !error;

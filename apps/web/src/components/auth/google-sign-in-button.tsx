@@ -8,10 +8,15 @@ import { useT } from "@/lib/i18n";
 export function GoogleSignInButton({
   redirect = DEFAULT_REDIRECT,
   disabled = false,
+  variant = "default",
+  loginHint,
   onError,
 }: {
   redirect?: string;
   disabled?: boolean;
+  variant?: "default" | "outline";
+  /** Email yang ditawarkan lebih dulu di layar Google (mis. email saat membayar). */
+  loginHint?: string;
   onError: (message: string) => void;
 }) {
   const t = useT();
@@ -29,7 +34,10 @@ export function GoogleSignInButton({
       sessionStorage.setItem(OAUTH_REDIRECT_KEY, safePath(redirect, DEFAULT_REDIRECT));
       const { error } = await createClient().auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: callback.toString() },
+        options: {
+          redirectTo: callback.toString(),
+          ...(loginHint ? { queryParams: { login_hint: loginHint } } : {}),
+        },
       });
       if (error) {
         sessionStorage.removeItem(OAUTH_REDIRECT_KEY);
@@ -47,6 +55,7 @@ export function GoogleSignInButton({
   return (
     <Button
       type="button"
+      variant={variant}
       size="lg"
       className="h-12 w-full gap-2.5 text-base"
       disabled={disabled || loading}

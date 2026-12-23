@@ -8,12 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { sendSignInLink } from "@/lib/guest-checkout";
 import { useT } from "@/lib/i18n";
-import { DEFAULT_REDIRECT, safePath } from "@/lib/safe-path";
+import { safePath } from "@/lib/safe-path";
 
 /**
- * Halaman masuk dan daftar: Google sebagai pilihan utama, link sekali pakai
- * lewat email sebagai cadangan. Tidak ada password; akun lama yang dibuat
- * dengan password terbuka lewat email yang sama.
+ * Halaman masuk dan daftar: lewat Google saja. Formulir link email tersembunyi
+ * di balik satu tautan, untuk pembeli tamu yang membayar dengan email yang
+ * bukan akun Google; tanpa itu paket yang sudah dibayar tidak bisa dibuka lagi
+ * dari perangkat lain.
  */
 export function AuthCard({ mode }: { mode: "login" | "register" }) {
   const t = useT();
@@ -22,15 +23,13 @@ export function AuthCard({ mode }: { mode: "login" | "register" }) {
   const redirect = safePath(searchParams.get("redirect"));
   const callbackFailed = searchParams.has("error");
   const isLogin = mode === "login";
-  const otherPage = isLogin ? "/register" : "/login";
-  const otherHref = redirect === DEFAULT_REDIRECT ? otherPage : `${otherPage}?redirect=${encodeURIComponent(redirect)}`;
 
-  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   // Diturunkan saat render (bukan disimpan di state) supaya ikut bahasa aktif.
   const [callbackErrorDismissed, setCallbackErrorDismissed] = useState(false);
   const shownError = error || (callbackFailed && !callbackErrorDismissed ? t.auth.oauthFailed : null);
+  const [emailOpen, setEmailOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
 
@@ -44,7 +43,7 @@ export function AuthCard({ mode }: { mode: "login" | "register" }) {
     showError(null);
     setSending(true);
     try {
-      if (await sendSignInLink(email, { redirect, name: isLogin ? undefined : name })) setSent(true);
+      if (await sendSignInLink(email, redirect)) setSent(true);
       else setError(t.auth.linkFailed);
     } catch {
       setError(t.auth.loginUnreachable);
@@ -86,42 +85,6 @@ export function AuthCard({ mode }: { mode: "login" | "register" }) {
           </div>
         )}
         <GoogleSignInButton redirect={redirect} disabled={sending} onError={showError} />
-        <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
-          <span className="h-px flex-1 bg-border" />
-          {t.auth.orEmail}
-          <span className="h-px flex-1 bg-border" />
-        </div>
-        <form onSubmit={onSubmit} className="space-y-4">
-          {!isLogin && (
-            <div className="space-y-2">
-              <Label htmlFor="name">{t.auth.name}</Label>
-              <Input
-                id="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                autoComplete="name"
-                placeholder={t.auth.namePlaceholder}
-              />
-            </div>
-          )}
-          <div className="space-y-2">
-            <Label htmlFor="email">{t.auth.email}</Label>
-            <Input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoComplete="email"
-            />
-          </div>
-          <Button type="submit" variant="outline" size="lg" className="h-11 w-full" disabled={sending}>
-            {sending ? t.auth.sendingLink : t.auth.sendLink}
-          </Button>
-          <p className="text-center text-xs text-muted-foreground">{t.auth.linkHint}</p>
-        </form>
-        {/* Di halaman masuk juga: email atau akun Google baru langsung dibuatkan akun. */}
         <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">
           {t.legal.registerConsentBefore}
           <Link to="/syarat" className="underline hover:text-foreground">{t.legal.terms}</Link>
@@ -129,12 +92,31 @@ export function AuthCard({ mode }: { mode: "login" | "register" }) {
           <Link to="/privasi" className="underline hover:text-foreground">{t.legal.privacy}</Link>
           {t.legal.registerConsentAfter}
         </p>
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          {isLogin ? t.auth.noAccount : t.auth.haveAccount}{" "}
-          <Link to={otherHref} className="font-medium text-primary hover:underline">
-            {isLogin ? t.auth.registerHere : t.auth.loginHere}
-          </Link>
-        </p>
+        {emailOpen ? (
+          <form onSubmit={onSubmit} className="mt-6 space-y-3 border-t border-border pt-5">
+            <Label htmlFor="email">{t.auth.paidEmail}</Label>
+            <Input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              autoFocus
+              autoComplete="email"
+            />
+            <Button type="submit" variant="outline" size="lg" className="h-11 w-full" disabled={sending}>
+              {sending ? t.auth.sendingLink : t.auth.sendLink}
+            </Button>
+          </form>
+        ) : (
+          <button
+            type="button"
+            className="mt-5 block w-full py-1 text-center text-xs text-muted-foreground underline hover:text-foreground"
+            onClick={() => setEmailOpen(true)}
+          >
+            {t.auth.paidWithOtherEmail}
+          </button>
+        )}
       </CardContent>
     </Card>
   );

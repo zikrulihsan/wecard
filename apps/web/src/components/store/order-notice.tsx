@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2, Clock, Loader2, Mail, XCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { invalidateAiAccess } from "@/lib/ai/access-client";
 import { linkSentFor, markLinkSent, readGuestEmail, sendSignInLink } from "@/lib/guest-checkout";
 import { createClient } from "@/lib/supabase/client";
@@ -93,13 +93,15 @@ export function OrderNotice({ state, orderId, credits, productType, gift, guest,
 }
 
 /**
- * Pesanan tamu lunas: link masuk dikirim otomatis sekali ke email pembeli
- * (yang diisi di perangkat ini), dan bisa dikirim ulang. Begitu masuk,
+ * Pesanan tamu lunas: ajak masuk dengan Google memakai email pembeli (yang
+ * diisi di perangkat ini). Link masuk juga dikirim otomatis sekali ke email
+ * itu sebagai cadangan, dan bisa dikirim ulang. Begitu masuk,
  * `claim_guest_orders` membuka paketnya.
  */
 function GuestPaidNotice({ orderId }: { orderId: string }) {
   const s = useI18n().t.store;
   const [email] = useState(readGuestEmail);
+  const [googleError, setGoogleError] = useState("");
   const [sending, setSending] = useState<"idle" | "sending" | "sent" | "failed">("idle");
 
   async function send() {
@@ -121,18 +123,20 @@ function GuestPaidNotice({ orderId }: { orderId: string }) {
   return (
     <div role="status" className="space-y-3 rounded-xl bg-emerald-50 px-4 py-4 text-sm text-emerald-900">
       <p className="flex items-center gap-2 font-semibold"><CheckCircle2 className="size-4 shrink-0" />{s.guestPaidTitle}</p>
-      <p className="flex gap-2 leading-relaxed">
-        <Mail className="mt-0.5 size-4 shrink-0" />
-        <span>{email ? s.guestPaidBody(email) : s.guestPaidNoEmail}</span>
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        {email && (
-          <Button type="button" variant="outline" size="sm" className="rounded-full bg-white" disabled={sending === "sending"} onClick={send}>
-            {sending === "sending" ? <Loader2 className="size-4 animate-spin" /> : null}{s.guestResend}
-          </Button>
-        )}
-        <Link to="/login?redirect=%2Fstore" className="font-medium underline">{s.guestSignIn}</Link>
-      </div>
+      <p className="leading-relaxed">{email ? s.guestPaidBody(email) : s.guestPaidNoEmail}</p>
+      <GoogleSignInButton redirect="/store" loginHint={email ?? undefined} onError={setGoogleError} />
+      {googleError && <p role="alert" className="text-xs text-destructive">{googleError}</p>}
+      {email && (
+        <p className="flex gap-2 text-xs leading-relaxed">
+          <Mail className="mt-0.5 size-4 shrink-0" />
+          <span>
+            {s.guestLinkBackup}{" "}
+            <button type="button" className="font-medium underline disabled:opacity-50" disabled={sending === "sending"} onClick={send}>
+              {s.guestResend}
+            </button>
+          </span>
+        </p>
+      )}
       {sending === "sent" && <p className="text-xs">{s.guestResent}</p>}
       {sending === "failed" && <p className="text-xs text-destructive">{s.guestResendFailed}</p>}
     </div>

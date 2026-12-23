@@ -65,8 +65,8 @@ SUPABASE_ANON_KEY=xxx
 
 ### 2a. Setup link masuk lewat email
 
-Halaman masuk dan daftar mengirim link sekali pakai (`signInWithOtp`), tanpa
-password. Pengirim bawaan Supabase hanya melayani email anggota tim, jadi
+Login memakai Google. Pembeli tamu yang emailnya bukan akun Google masuk lewat
+link sekali pakai (`signInWithOtp`), tanpa password. Pengirim bawaan Supabase hanya melayani email anggota tim, jadi
 produksi butuh **Authentication → Emails → SMTP Settings** dengan SMTP sendiri.
 
 Tautan di email dibentuk Supabase. Setel **Authentication → URL
@@ -186,7 +186,7 @@ packages/
 
 ## Fitur MVP (Phase 1)
 
-- [x] Auth (Google OAuth dan link masuk lewat email, tanpa password)
+- [x] Auth (Google OAuth; link email sebagai cadangan pembeli tamu, tanpa password)
 - [x] Browse categories
 - [x] Section picker (pilih level yang mau dimainkan)
 - [x] Card game session:
