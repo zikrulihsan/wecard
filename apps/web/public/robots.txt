@@ -3,6 +3,7 @@ Disallow: /api/
 Disallow: /callback
 Disallow: /create
 Disallow: /hadiah/
+Disallow: /konfirmasi
 Disallow: /kredit
 Disallow: /profile
 

@@ -85,6 +85,14 @@ Catatan penting:
   pengguna meminta link. URL itu harus ada di daftar **Redirect URLs**.
 - Tautan lama berbentuk `/?code=...` masih diarahkan oleh React Router ke
   `/callback`; host yang salah pada tautan email perlu diperbaiki di dashboard.
+- Tautan bawaan (`{{ .ConfirmationURL }}`) mengarah ke `supabase.co`. Setelah
+  halaman `/konfirmasi` tayang di produksi, ganti `href` di template **Magic
+  link** dan **Confirm sign up** menjadi
+  `https://flipcard.id/konfirmasi#token_hash={{ .TokenHash }}`. Domain link jadi
+  sama dengan domain pengirim, link bisa dibuka di browser lain, dan pemindai
+  email tidak menghabiskan token. Jangan diganti sebelum halamannya tayang:
+  tautannya akan berujung 404. Link dari Deploy Preview dan dev ikut membuka
+  situs produksi.
 
 ### 2b. Login dengan Google
 

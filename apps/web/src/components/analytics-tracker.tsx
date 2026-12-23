@@ -10,7 +10,7 @@ const isRedirect = (pathname: string, search: string) =>
 
 const NEW_ACCOUNT_MS = 2 * 60 * 1000;
 
-/** Mencatat kunjungan tiap halaman, dan login yang mendarat lewat /callback. */
+/** Mencatat kunjungan tiap halaman, dan login yang mendarat lewat /callback atau /konfirmasi. */
 export function AnalyticsTracker() {
   const { pathname, search } = useLocation();
   const signingIn = useRef(false);
@@ -25,7 +25,7 @@ export function AnalyticsTracker() {
   }, [pathname, search]);
 
   useEffect(() => {
-    if (pathname === "/callback") {
+    if (pathname === "/callback" || pathname === "/konfirmasi") {
       signingIn.current = true;
       return;
     }

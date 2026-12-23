@@ -747,6 +747,11 @@ export const id = {
     changeEmail: "Kirim ulang atau ganti email",
     paidWithOtherEmail: "Sudah bayar dengan email selain Google?",
     paidEmail: "Email yang dipakai saat membayar",
+    confirmLinkBody: "Tekan tombol di bawah untuk masuk dengan email kamu.",
+    confirmLinkButton: "Masuk",
+    linkInvalidTitle: "Link tidak berlaku",
+    linkInvalidBody: "Link ini sudah dipakai, kedaluwarsa, atau sudah diganti link yang lebih baru. Minta link baru di halaman masuk.",
+    backToLogin: "Ke halaman masuk",
   },
 
   profile: {
