@@ -5,7 +5,7 @@ import { Check, ChevronRight, Gift, Lock, Play } from "lucide-react";
 import { PathLink } from "@/components/premium/path-link";
 import { SeriesBanner } from "@/components/store/series-poster";
 import { seriesCover } from "@/lib/series-covers";
-import { applyLocalResults, fetchPathMap, type PathTopic } from "@/lib/path/api";
+import { applyLocalResults, fetchPathMap, findNextStep, type PathMap, type PathTopic } from "@/lib/path/api";
 import { readPendingResults } from "@/lib/path/activity";
 import { GuestCheckout } from "@/components/store/guest-checkout";
 import { LocalPlay } from "@/components/game/local-play";
@@ -69,6 +69,7 @@ export default function SeriesPage() {
   // Seri berjalur: progres tiap topik (episode) dari peta jalur, untuk baris
   // "Lanjut Level 2 · ★ 3/9" dan untuk tahu level berikutnya terkunci atau tidak.
   const [progress, setProgress] = useState<Map<string, { topic: PathTopic; owned: boolean }>>(new Map());
+  const [pathMap, setPathMap] = useState<PathMap | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -109,6 +110,7 @@ export default function SeriesPage() {
       .then((loaded) => {
         if (!active || !loaded) return;
         const map = signedIn !== true ? applyLocalResults(loaded, readPendingResults(slug)) : loaded;
+        setPathMap(map);
         setProgress(new Map(map.volumes.flatMap((volume) => volume.topics.map((topic) => [topic.id, { topic, owned: volume.owned }] as const))));
       })
       .catch((cause) => console.error("[seri] gagal memuat progres jalur", cause));
@@ -222,7 +224,7 @@ export default function SeriesPage() {
                 {series.description && <p className="px-4 leading-relaxed text-neutral-700 sm:px-6">{series.description}</p>}
               </header>
 
-              {series.hasPath && <PathLink seriesSlug={series.slug} />}
+              {series.hasPath && <PlayButtons slug={series.slug} map={pathMap} />}
 
               {series.owned ? (
                 <p className="flex items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
@@ -343,6 +345,35 @@ export default function SeriesPage() {
             </>
           )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Dua tombol seri berjalur, pola aplikasi streaming: tombol utama langsung
+ * memutar level berikutnya (menyebut levelnya), tombol kedua membuka daftar level.
+ * Sebelum peta jalur termuat, atau saat tidak ada level yang bisa dimainkan
+ * (perlu beli / semua lulus), hanya tombol daftar level.
+ */
+function PlayButtons({ slug, map }: { slug: string; map: PathMap | null }) {
+  const { t } = useI18n();
+  const step = map ? findNextStep(map) : null;
+  const node = step?.kind === "play" && step.node.kind !== "tryout" ? step.node : null;
+  if (!map || !node) return <PathLink seriesSlug={slug} />;
+  const started = map.volumes.some((volume) => volume.topics.some((topic) => topic.levels.some((level) => level.stars > 0 || level.passed)));
+  const to = `/seri/${slug}/jalur?materi=${node.volume.volume}&topik=${node.topic.id}&main=1`;
+  const title = node.kind === "exam"
+    ? t.path.playExam
+    : started ? t.path.playContinue(node.level.stage) : t.path.playStart(node.level.stage);
+  const hint = node.kind === "level" && node.level.free && !node.volume.owned
+    ? `${node.topic.name} · ${t.path.playFree}`
+    : node.topic.name;
+  return (
+    <div className="space-y-2">
+      <PathLink seriesSlug={slug} to={to} title={title} hint={hint} />
+      <Link to={`/seri/${slug}/jalur`} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full rounded-full border-neutral-300 bg-white")}>
+        {t.path.allLevels}
+      </Link>
     </div>
   );
 }
