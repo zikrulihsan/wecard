@@ -258,7 +258,7 @@ CHAPTERS = [
             },
             {
                 "slug": "habasyah-boikot", "icon": "⛵", "name": "Habasyah & Pemboikotan",
-                "description": "Perlindungan An-Najasyi, Islamnya Hamzah dan Umar, serta tiga tahun di Syi'b Abi Thalib.",
+                "description": "Perlindungan An-Najasyi, Islamnya Hamzah dan Umar, serta pemboikotan Quraisy.",
                 "items": [
                     (1, "Ke negeri mana kaum muslimin pertama kali berhijrah?", "Habasyah",
                      ["Madinah", "Yaman", "Syam"],
