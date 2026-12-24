@@ -126,15 +126,6 @@ export default function SeriesPage() {
   }, [volumeIds]);
 
   // Bilah harga di bawah layar, selama tombol di kartu harganya tidak terlihat.
-  const [offerButton, setOfferButton] = useState<HTMLElement | null>(null);
-  const [offerVisible, setOfferVisible] = useState(false);
-  useEffect(() => {
-    if (!offerButton) return;
-    const observer = new IntersectionObserver(([entry]) => setOfferVisible(entry.isIntersecting), { rootMargin: "0px 0px -80px 0px" });
-    observer.observe(offerButton);
-    return () => observer.disconnect();
-  }, [offerButton]);
-
   if (state.status === "ready" && !state.series) return <NotFound />;
 
   async function openPreview(volume: PremiumVolume) {
@@ -206,7 +197,7 @@ export default function SeriesPage() {
       <header className="space-y-4">
         <SeriesBanner slug={series.slug} theme={series.theme}>
           <p className="text-[11px] font-semibold uppercase tracking-widest text-white/85">
-            {seriesCover(series.slug)?.category[language] ?? t.premium.eyebrow} · {series.language.toUpperCase()}
+            {seriesCover(series.slug)?.category[language] ?? t.premium.eyebrow}
           </p>
           <h1 className="max-w-[70%] text-2xl font-extrabold leading-tight drop-shadow sm:text-4xl">{series.name}</h1>
           <p className="text-sm text-white/90">
@@ -240,17 +231,20 @@ export default function SeriesPage() {
           ) : (
             <p className="text-sm text-muted-foreground">{t.premium.seriesIncludes}</p>
           )}
-          <div ref={setOfferButton} className="flex gap-2">
-            <Button size="lg" className="h-12 flex-1 rounded-full text-base" onClick={() => openOffer("card")}>
-              {t.checkout.offerCta(formatIdr(series.priceIdr))}
-            </Button>
-            {signedIn && (
-              <Button size="lg" variant="outline" className="h-12 rounded-full" disabled={busy !== null} aria-label={t.premium.gift} onClick={() => buyGift({ product: "series", seriesId: series.id, gift: true }, series.priceIdr, series.name)}>
-                <Gift className="size-4" />
-              </Button>
-            )}
-          </div>
+          <Button size="lg" className="h-12 w-full rounded-full text-base" onClick={() => openOffer("card")}>
+            {t.checkout.offerCta(formatIdr(series.priceIdr))}
+          </Button>
           <p className="text-center text-xs text-muted-foreground">{t.checkout.onceShort}</p>
+          {signedIn && (
+            <button
+              type="button"
+              disabled={busy !== null}
+              className="mx-auto flex items-center gap-1.5 py-1 text-sm font-medium text-neutral-600 hover:text-foreground disabled:opacity-60"
+              onClick={() => buyGift({ product: "series", seriesId: series.id, gift: true }, series.priceIdr, series.name)}
+            >
+              <Gift className="size-4" />{t.premium.giftSeries}
+            </button>
+          )}
         </div>
       )}
 
@@ -261,10 +255,11 @@ export default function SeriesPage() {
 
   const itemTotal = (series: PremiumSeries) => series.volumes.reduce((sum, volume) => sum + volume.cardTotal, 0);
 
+  /** Bilah harga: diam di tempat selama digulir, tidak muncul dan hilang. */
   function buyBar(series: PremiumSeries) {
-    if (series.owned || offerVisible || order?.state === "paid") return null;
+    if (series.owned || order?.state === "paid") return null;
     return (
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-neutral-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+      <div className="bleed-bottom fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto flex max-w-screen-sm items-center gap-3">
           <p className="min-w-0 flex-1 leading-tight">
             <span className="block truncate text-sm text-muted-foreground">{t.checkout.barTitle(itemTotal(series), series.hasPath)}</span>
@@ -328,12 +323,8 @@ export default function SeriesPage() {
               {renderHeader(series)}
             </>
           ),
-          middle: (
-            <>
-              <div className="space-y-3">{renderBuy(series)}</div>
-              {buyBar(series)}
-            </>
-          ),
+          middle: <div className="space-y-3">{renderBuy(series)}</div>,
+          bar: buyBar(series),
           onBuy: () => openOffer("locked"),
           refresh,
         }}
@@ -344,7 +335,7 @@ export default function SeriesPage() {
   }
 
   return (
-    <div className="relative min-h-dvh bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-4 py-8">
+    <div className="relative min-h-dvh bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-4 pt-8 pb-32">
       <div className="mx-auto max-w-screen-sm space-y-6">
         <BackLink href="/store" right={<LanguageSwitcher />}>{t.store.title}</BackLink>
         {state.status === "loading" ? <CardLoader label={t.premium.loading} /> :
@@ -444,10 +435,10 @@ export default function SeriesPage() {
                   );
                 })}
               </section>
-              {buyBar(series)}
             </>
           )}
       </div>
+      {state.status === "ready" && series && buyBar(series)}
       {series && sheet(series)}
     </div>
   );

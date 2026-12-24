@@ -35,7 +35,7 @@ export function BottomNav() {
   const canUseAi = access ? access.canGenerate || Boolean(access.openDraftId) : null;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-neutral-200 bg-white/95 backdrop-blur safe-bottom">
+    <nav className="bleed-bottom fixed bottom-0 left-0 right-0 z-40 border-t border-neutral-200 bg-white safe-bottom">
       <div className="mx-auto flex max-w-screen-sm items-center justify-around py-2">
         {ENTRIES.map((entry) => {
           const active = activeOn(entry, pathname);
