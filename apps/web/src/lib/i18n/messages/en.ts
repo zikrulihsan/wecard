@@ -51,18 +51,19 @@ export const en: Messages = {
   },
 
   landing: {
-    hero: {
-      pillars: "Play · Learn · Have fun together",
-      titleLead: "Free Time Together,",
-      titleAccent: "Never Awkward Again",
-      bodyLead:
-        "Draw a card: chat, a quiz showdown, or listening practice. Can't find the right one?",
-      bodyStrong: "Make your own with AI",
-      bodyEnd: ".",
-      tryFree: "Try free — no sign-up",
-      haveAccount: "I have an account",
-      footnote: (limit: number) =>
-        `Sign up free and get ${limit} AI decks`,
+    storeFront: {
+      title: "What do you want to play cards for today?",
+      body: "Pick one and start playing. Free, no sign-up.",
+      storeTitle: "In the Store",
+      needs: {
+        cpns: { label: "Pass the CPNS test", hint: "Practice questions, in Indonesian" },
+        partner: { label: "Talk with my partner", hint: "From silly to serious" },
+        kids: { label: "Play with my kids", hint: "Fun questions for parents and children" },
+        english: { label: "Speak better English", hint: "Speaking practice, together or solo" },
+        sirah: { label: "Learn the sirah", hint: "A quiz on the Prophet's life, in Indonesian" },
+      },
+      signIn: "Sign in",
+      seeAll: "See everything in the Store",
     },
     heroStack: {
       animate: (name: string) =>
@@ -219,28 +220,6 @@ export const en: Messages = {
           sectionSlug: "latihan-mendengar",
         },
       ],
-    },
-    packs: {
-      eyebrow: "Deck packs",
-      title: "Ready-made decks for a specific goal.",
-      body: "Try Level 1 free with no sign-up. If it fits, buy it once and keep it forever.",
-      cta: "Try free",
-      storeHint: "See every pack and its price in the",
-      storeLink: "Store",
-      items: {
-        cpns: {
-          eyebrow: "Indonesian civil service test 2026",
-          title: "Latihan SKD CPNS",
-          body: "TWK, TIU, and TKP questions following the latest outline, with explanations on the back of each card.",
-          points: ["621 questions, by level or by question type", "Level 1 of every volume is free", "Practice 10 questions at a time while you wait"],
-        },
-        english: {
-          eyebrow: "English",
-          title: "English Speaking Practice",
-          body: "Speaking practice cards for English learners, from everyday talk to discussion.",
-          points: ["3 volumes, beginner to advanced", "Free, with every card open", "Play with a partner, a class, or a tutor"],
-        },
-      },
     },
     pricing: {
       title: "Start free",
@@ -731,6 +710,13 @@ export const en: Messages = {
     tileFree: "Free to try",
     tilePlay: "Play now",
     tileMeta: (chapters: number, total: number, unit: string) => `${chapters} chapters · ${total} ${unit}`,
+    tileMetaEditions: (editions: number, total: number, unit: string) => `${editions} editions · ${total} ${unit}`,
+    filterGroup: "Filter series",
+    shelfAll: "See all",
+    shelfBundle: (count: number, price: string) => `All ${count} editions · Rp ${price}`,
+    makeTitle: "Make your own with AI",
+    makeBody: "Any topic you like",
+    makeCta: "Start creating",
     title: "Deck Packs",
     storeSubtitle: "Ready-to-play deck collections. Try free first, buy if it fits.",
     catalogError: "Deck packs couldn't be loaded",
@@ -984,7 +970,7 @@ export const en: Messages = {
     title: (count: number, questions: boolean) => `Unlock all ${count} ${questions ? "questions" : "cards"}`,
     once: "one-time payment, yours forever",
     pathPoints: ["Levels 2, 3 and chapter exams in every topic", "An explanation for every TWK, TIU and TKP question", "New chapters unlock at no extra cost"],
-    points: ["Every chapter unlocked at once", "New chapters unlock at no extra cost"],
+    points: ["Everything in the pack unlocked at once", "New additions unlock at no extra cost"],
     email: "Your email",
     emailNote: "Used to unlock your pack after you pay.",
     suggest: "Did you mean",
@@ -1015,6 +1001,9 @@ export const en: Messages = {
     pathIncludesTitle: "Unlock all practice",
     pathIncludes: ["Levels 2, 3 and chapter exams in every topic", "Practice by question type, every question", "Mixed practice from every TWK, TIU and TKP question", "New chapters as they come out"],
     chapters: "Chapters & episodes",
+    editions: "Pick an edition",
+    edition: (n: number) => `Edition ${n}`,
+    part: (n: number) => `Part ${n}`,
     chapter: (n: number) => `Chapter ${n}`,
     episode: (n: number) => `Episode ${n}`,
     episodeDone: (stars: number, max: number) => `All levels passed · ★ ${stars}/${max}`,
@@ -1033,7 +1022,7 @@ export const en: Messages = {
     volumePathCards: (total: number, free: number) => `${total} questions · ${free} free in Level 1 of the path`,
     play: "Play",
     buyVolume: (price: string) => `Buy · Rp ${price}`,
-    seriesIncludes: "Every chapter at once, including future chapters.",
+    seriesIncludes: "Everything in the pack at once, including future additions.",
     seriesFree: "Free. Every chapter is open, no sign-up needed.",
     seriesOwned: "You own this series, so every chapter is unlocked.",
     gift: "Gift",

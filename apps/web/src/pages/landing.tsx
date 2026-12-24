@@ -1,10 +1,9 @@
 import { SecondaryCta } from "@/components/landing/cta";
 import { Faq } from "@/components/landing/faq";
 import { SiteFooter } from "@/components/legal/site-footer";
-import { Hero } from "@/components/landing/hero";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { Pricing } from "@/components/landing/pricing";
-import { DeckPacks } from "@/components/landing/deck-packs";
+import { StoreFront } from "@/components/landing/store-front";
 import { SampleCards } from "@/components/landing/sample-cards";
 import { AI_GENERATION_LIMIT } from "@/lib/ai/quota";
 import { useT } from "@/lib/i18n";
@@ -12,24 +11,22 @@ import { useT } from "@/lib/i18n";
 /**
  * Halaman marketing.
  *
- * Urutannya mengikuti pertanyaan yang muncul di kepala pengunjung: ini apa
- * (Hero) → kartunya seperti apa? (SampleCards) → ada paket untuk tujuan
- * tertentu? (DeckPacks) → kalau deck bawaannya nggak pas? (HowItWorks) → berapa harganya (Pricing) → tapi bagaimana kalau… (Faq)
+ * Urutannya mengikuti pertanyaan yang muncul di kepala pengunjung: ada apa di
+ * sini (StoreFront, isi Toko) → kartunya seperti apa? (SampleCards) → kalau deck bawaannya nggak pas? (HowItWorks) → berapa harganya (Pricing) → tapi bagaimana kalau… (Faq)
  * → ya sudah, coba (CTA).
  *
  * Latar tiap bagian sengaja berganti (terang, gelap, hangat, putih, pink) dan
  * judulnya dibuat pendek — halaman ini dibaca sambil lalu di HP.
  *
- * Semua bagiannya statis dan tanpa state, jadi rute ini tetap dirender saat
- * build — halaman pertama yang dilihat orang tidak boleh menunggu server.
+ * Selain isi Toko, semua bagiannya statis. Judul StoreFront juga statis, jadi
+ * layar pertama langsung terisi selagi katalog dimuat.
  */
 export default function LandingPage() {
   const t = useT();
   return (
     <main className="flex-1">
-      <Hero />
+      <StoreFront />
       <SampleCards />
-      <DeckPacks />
       <HowItWorks />
       <Pricing />
       <Faq />

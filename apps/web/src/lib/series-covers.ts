@@ -14,6 +14,12 @@ export type SeriesCover = {
   image?: string;
   /** Banner lebar 16:9 untuk halaman detail. Tanpa ini, poster diburamkan jadi latar. */
   banner?: string;
+  /**
+   * Poster per volume (urut nomor volume). Kalau diisi, volumenya berdiri
+   * sendiri untuk pembaca yang berbeda dan disebut "edisi": tiap edisi tampil
+   * sebagai kartu sendiri di rak Toko.
+   */
+  editions?: string[];
   /** Emoji sampul cadangan bila gambar belum ada. */
   emoji?: string;
   /** Kelompok di Toko, mis. "Persiapan ujian". */
@@ -21,19 +27,30 @@ export type SeriesCover = {
 };
 
 const COVERS: Record<string, SeriesCover> = {
+  "edisi-ngobrol": {
+    image: "/covers/edisi-ngobrol.webp",
+    banner: "/covers/edisi-ngobrol-banner.webp",
+    editions: ["pasangan", "anak", "orang-tua", "sahabat", "orang-baru", "rekan-kerja"]
+      .map((name) => `/covers/edisi-ngobrol-${name}.webp`),
+    emoji: "💬",
+    category: { id: "Kartu obrolan", en: "Conversation cards" },
+  },
   "latihan-skd-cpns": {
-    image: "/covers/latihan-skd-cpns.svg",
-    banner: "/covers/latihan-skd-cpns-banner.svg",
+    image: "/covers/latihan-skd-cpns.webp",
+    banner: "/covers/latihan-skd-cpns-banner.webp",
     emoji: "🎯",
     category: { id: "Persiapan ujian", en: "Exam prep" },
   },
   "english-speaking-practice": {
-    image: "/covers/english-speaking-practice.svg",
-    banner: "/covers/english-speaking-practice-banner.svg",
+    image: "/covers/english-speaking-practice.webp",
+    banner: "/covers/english-speaking-practice-banner.webp",
     emoji: "🗣️",
     category: { id: "Bahasa", en: "Languages" },
   },
 };
+
+/** Sampul kartu "Buat sendiri pakai AI" di Toko. */
+export const MAKE_YOUR_OWN_COVER = "/covers/buat-sendiri.webp";
 
 export function seriesCover(slug: string): SeriesCover | undefined {
   return COVERS[slug];
@@ -48,13 +65,13 @@ const prefetched: HTMLImageElement[] = [];
  */
 export function prefetchSeriesCovers() {
   if (prefetched.length > 0) return;
-  for (const cover of Object.values(COVERS)) {
-    for (const src of [cover.image, cover.banner]) {
-      if (!src) continue;
-      const image = new Image();
-      image.fetchPriority = "low";
-      image.src = src;
-      prefetched.push(image);
-    }
+  // Poster edisi tidak ikut: raknya digulir, jadi cukup dimuat saat terlihat.
+  const sources = [...Object.values(COVERS).flatMap((cover) => [cover.image, cover.banner]), MAKE_YOUR_OWN_COVER];
+  for (const src of sources) {
+    if (!src) continue;
+    const image = new Image();
+    image.fetchPriority = "low";
+    image.src = src;
+    prefetched.push(image);
   }
 }

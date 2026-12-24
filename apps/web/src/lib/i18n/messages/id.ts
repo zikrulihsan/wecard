@@ -76,20 +76,19 @@ export const id = {
   },
 
   landing: {
-    hero: {
-      pillars: "Bermain · Belajar · Seru-seruan bareng",
-      titleLead: "Waktu Luang Bareng,",
-      // U+2011 (non-breaking hyphen) di "Krik‑Krik" — hyphen biasa jadi titik
-      // putus yang sah buat perata baris, dan kata ini pernah kepotong
-      // "Krik-" / "Krik" di layar sempit.
-      titleAccent: "Nggak Krik‑Krik Lagi",
-      bodyLead:
-        "Ambil satu kartu: ngobrol, adu kuis, atau latihan mendengar. Nggak nemu yang pas?",
-      bodyStrong: "Bikin sendiri pakai AI",
-      bodyEnd: ".",
-      tryFree: "Coba gratis — tanpa daftar",
-      haveAccount: "Sudah punya akun",
-      footnote: (limit: number) => `Daftar gratis dapat ${limit} deck AI`,
+    storeFront: {
+      title: "Mau main kartu buat apa hari ini?",
+      body: "Pilih satu, langsung main. Gratis, tanpa daftar.",
+      storeTitle: "Isi Toko",
+      needs: {
+        cpns: { label: "Lolos CPNS", hint: "Latihan soal TWK, TIU, dan TKP" },
+        partner: { label: "Ngobrol sama pasangan", hint: "Dari yang lucu sampai serius" },
+        kids: { label: "Main sama anak", hint: "Pertanyaan seru buat berdua" },
+        english: { label: "Lancar bahasa Inggris", hint: "Kartu latihan bicara" },
+        sirah: { label: "Belajar sirah Nabi", hint: "Kuis kisah hidup Rasulullah ﷺ" },
+      },
+      signIn: "Masuk",
+      seeAll: "Lihat semua di Toko",
     },
     heroStack: {
       animate: (name: string) =>
@@ -249,28 +248,6 @@ export const id = {
           sectionSlug: "latihan-mendengar",
         },
       ] as GameCard[],
-    },
-    packs: {
-      eyebrow: "Paket deck",
-      title: "Deck siap pakai untuk tujuan tertentu.",
-      body: "Coba Level 1 gratis tanpa daftar. Kalau cocok, beli sekali bayar dan berlaku selamanya.",
-      cta: "Coba gratis",
-      storeHint: "Lihat semua paket dan harganya di",
-      storeLink: "Toko",
-      items: {
-        cpns: {
-          eyebrow: "Latihan SKD CPNS 2026",
-          title: "Latihan SKD CPNS",
-          body: "Soal TWK, TIU, dan TKP sesuai kisi-kisi terbaru, dengan pembahasan di balik kartu.",
-          points: ["621 soal, latihan per level atau per jenis soal", "Level 1 tiap materi gratis", "Bisa dicicil 10 soal sambil menunggu"],
-        },
-        english: {
-          eyebrow: "English",
-          title: "English Speaking Practice",
-          body: "Kartu latihan bicara bahasa Inggris, dari obrolan sehari-hari sampai diskusi.",
-          points: ["3 volume, dari pemula sampai mahir", "Gratis, semua kartu terbuka", "Main berdua, di kelas, atau dengan tutor"],
-        },
-      },
     },
     pricing: {
       title: "Mulai gratis",
@@ -765,6 +742,13 @@ export const id = {
     tileFree: "Gratis dicoba",
     tilePlay: "Main sekarang",
     tileMeta: (chapters: number, total: number, unit: string) => `${chapters} chapter · ${total} ${unit}`,
+    tileMetaEditions: (editions: number, total: number, unit: string) => `${editions} edisi · ${total} ${unit}`,
+    filterGroup: "Saring seri",
+    shelfAll: "Lihat semua",
+    shelfBundle: (count: number, price: string) => `Semua ${count} edisi · Rp ${price}`,
+    makeTitle: "Buat sendiri pakai AI",
+    makeBody: "Topik apa pun yang kamu mau",
+    makeCta: "Mulai bikin",
     title: "Paket Deck",
     storeSubtitle: "Kumpulan deck siap main. Coba gratis dulu, beli kalau cocok.",
     catalogError: "Paket deck belum bisa dimuat",
@@ -1018,7 +1002,7 @@ export const id = {
     title: (count: number, questions: boolean) => `Buka semua ${count} ${questions ? "soal" : "kartu"}`,
     once: "sekali bayar, berlaku selamanya",
     pathPoints: ["Level 2, 3, dan ujian bab di semua topik", "Pembahasan di setiap soal TWK, TIU, dan TKP", "Chapter baru ikut terbuka tanpa bayar lagi"],
-    points: ["Semua chapter terbuka sekaligus", "Chapter baru ikut terbuka tanpa bayar lagi"],
+    points: ["Semua isi paket terbuka sekaligus", "Isi baru ikut terbuka tanpa bayar lagi"],
     email: "Email kamu",
     emailNote: "Dipakai untuk membuka paketmu setelah bayar.",
     suggest: "Maksudmu",
@@ -1047,6 +1031,9 @@ export const id = {
 
   premium: {
     chapters: "Chapter & episode",
+    editions: "Pilih edisinya",
+    edition: (n: number) => `Edisi ${n}`,
+    part: (n: number) => `Bagian ${n}`,
     pathIncludesTitle: "Buka semua latihan",
     pathIncludes: ["Level 2, 3, dan ujian bab di semua topik", "Latihan per jenis soal, semua soal", "Latihan campuran dari semua soal TWK, TIU, dan TKP", "Chapter baru yang terbit nanti"],
     chapter: (n: number) => `Chapter ${n}`,
@@ -1067,7 +1054,7 @@ export const id = {
     volumePathCards: (total: number, free: number) => `${total} soal · ${free} soal gratis di Level 1 jalur`,
     play: "Main",
     buyVolume: (price: string) => `Beli · Rp ${price}`,
-    seriesIncludes: "Semua chapter sekaligus, termasuk chapter berikutnya yang terbit nanti.",
+    seriesIncludes: "Semua isi paket sekaligus, termasuk isi baru yang terbit nanti.",
     seriesFree: "Gratis. Semua chapter terbuka, langsung main tanpa daftar.",
     seriesOwned: "Kamu punya seri ini, semua chapter terbuka.",
     gift: "Hadiahkan",
