@@ -1215,7 +1215,7 @@ export const id = {
     notFound: "Jalur level tidak ditemukan",
     open: "Mulai mainkan gratis",
     openHint: "Level 1 tiap topik gratis. Naik level, kumpulkan bintang, jaga hari beruntunmu.",
-    rules: (pass: number) => `Benar minimal ${pass}% untuk naik level. Level 1 tiap topik gratis.`,
+    rules: (pass: number, allOpen: boolean) => `Benar minimal ${pass}% untuk naik level.${allOpen ? "" : " Level 1 tiap topik gratis."}`,
     level: (stage: number) => `Level ${stage}`,
     levelCards: (count: number) => `${count} soal`,
     exam: "Ujian bab",

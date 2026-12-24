@@ -753,7 +753,7 @@ function AnswerBody({
 }) {
   const t = useT();
   const explanation = details.explanation && (
-    <p className="rounded-xl bg-neutral-50 px-3 py-2.5 text-sm leading-relaxed text-neutral-600">
+    <p className="whitespace-pre-line rounded-xl bg-neutral-50 px-3 py-2.5 text-sm leading-relaxed text-neutral-600">
       💡 {details.explanation}
     </p>
   );
