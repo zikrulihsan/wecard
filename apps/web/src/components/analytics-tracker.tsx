@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 
 /** Rute yang hanya mengalihkan; tujuannya yang dihitung sebagai kunjungan. */
 const isRedirect = (pathname: string, search: string) =>
-  pathname === "/callback" || pathname === "/coba" || /^\/seri\/[^/]+\/jalur$/.test(pathname)
+  pathname === "/callback" || pathname === "/coba" || pathname === "/home" || /^\/seri\/[^/]+\/jalur$/.test(pathname)
   || (pathname === "/" && new URLSearchParams(search).has("code"));
 
 const NEW_ACCOUNT_MS = 2 * 60 * 1000;

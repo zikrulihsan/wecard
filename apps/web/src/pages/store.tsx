@@ -1,20 +1,21 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Gift } from "lucide-react";
+import { Gift, Sparkles } from "lucide-react";
 import { ShareActions } from "@/components/share/share-actions";
 import { SupportContact } from "@/components/legal/site-footer";
 import { OrderNotice, useOrderStatus } from "@/components/store/order-notice";
 import { Input } from "@/components/ui/input";
 import { cachedPremiumCatalog, fetchPremiumCatalog, giftUrl, type PremiumSeries } from "@/lib/premium";
+import { EditionShelf } from "@/components/store/edition-shelf";
+import { seriesCategory, sortCatalog } from "@/lib/store-catalog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LoadError } from "@/components/ui/load-error";
-import { formatIdr } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { SeriesPoster } from "@/components/store/series-poster";
-import { seriesCover } from "@/lib/series-covers";
+import { SeriesTile } from "@/components/store/series-tile";
+import { MAKE_YOUR_OWN_COVER, seriesCover } from "@/lib/series-covers";
 
 /**
  * Toko: katalog seri (paket deck) bersampul seperti daftar acara di aplikasi
@@ -61,11 +62,6 @@ export default function StorePage() {
   );
 }
 
-/** Seri berjalur (latihan soal) tampil lebih dulu; urutan lain mengikuti katalog. */
-function sortCatalog(catalog: PremiumSeries[]) {
-  return [...catalog].sort((a, b) => Number(b.hasPath) - Number(a.hasPath));
-}
-
 function Catalog({ refresh }: { refresh: number }) {
   const { t, language } = useI18n();
   const [catalog, setCatalog] = useState<PremiumSeries[] | null | "error">(() => {
@@ -73,6 +69,7 @@ function Catalog({ refresh }: { refresh: number }) {
     return cached ? sortCatalog(cached) : null;
   });
   const [retry, setRetry] = useState(0);
+  const [filter, setFilter] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
     fetchPremiumCatalog()
@@ -94,38 +91,59 @@ function Catalog({ refresh }: { refresh: number }) {
   }
   if (catalog === "error") return <LoadError title={t.store.catalogError} onRetry={() => { setCatalog(null); setRetry((v) => v + 1); }} />;
   if (catalog.length === 0) return <p className="text-center text-sm text-muted-foreground">🛍️ {t.store.premiumSoon}</p>;
+
+  // Pilihan filter hanya yang ada isinya. "free" bukan nama kelompok, jadi diberi awalan.
+  const categories = [...new Set(catalog.map((series) => seriesCategory(series, language)).filter((name) => name !== null))];
+  const filters = [
+    { value: null, label: t.home.all, matches: () => true },
+    ...(catalog.some((series) => series.isFree) ? [{ value: "#free", label: t.home.free, matches: (series: PremiumSeries) => series.isFree }] : []),
+    ...categories.map((name) => ({ value: name, label: name, matches: (series: PremiumSeries) => seriesCategory(series, language) === name })),
+  ];
+  const active = filters.find((item) => item.value === filter) ?? filters[0];
+  const shown = catalog.filter(active.matches);
   return (
+    <>
+    <div role="group" aria-label={t.store.filterGroup} className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+      {filters.map((item) => (
+        <button
+          key={item.label}
+          type="button"
+          aria-pressed={item === active}
+          onClick={() => setFilter(item.value)}
+          className={cn(
+            "shrink-0 rounded-full border px-3.5 py-2 text-sm transition-colors",
+            item === active ? "border-primary bg-primary text-primary-foreground" : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50",
+          )}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+    {shown.filter((series) => seriesCover(series.slug)?.editions).map((series) => <EditionShelf key={series.id} series={series} />)}
     <section aria-labelledby="catalog-title" className="space-y-3">
-      <h2 id="catalog-title" className="text-lg font-semibold">{t.store.allSeries}</h2>
+      <h2 id="catalog-title" className="text-lg font-semibold">{active.value === null ? t.store.allSeries : active.label}</h2>
       <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3">
-        {catalog.map((series) => <li key={series.id}><SeriesTile series={series} language={language} /></li>)}
+        {shown.map((series) => <li key={series.id}><SeriesTile series={series} /></li>)}
+        <li><MakeYourOwnTile /></li>
       </ul>
     </section>
+    </>
   );
 }
 
-/** Satu seri di katalog: sampul poster, lalu jumlah isi dan harganya. Ketuk = halaman detail. */
-function SeriesTile({ series, language }: { series: PremiumSeries; language: "id" | "en" }) {
-  const t = useT();
-  const s = t.store;
-  const cover = seriesCover(series.slug);
-  const itemTotal = series.volumes.reduce((sum, volume) => sum + volume.cardTotal, 0);
-  const unit = series.hasPath ? s.unitQuestions : s.unitCards;
-  const ownedAll = series.owned || (series.volumes.length > 0 && series.volumes.every((volume) => volume.owned));
-  const badge = "rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold shadow-sm";
+/** Kartu terakhir katalog: bikin deck sendiri pakai AI. */
+function MakeYourOwnTile() {
+  const s = useT().store;
   return (
-    <Link to={`/seri/${series.slug}`} className="group block space-y-2" aria-label={series.name}>
-      <SeriesPoster slug={series.slug} name={series.name} theme={series.theme} className="transition-transform duration-200 group-hover:-translate-y-1 group-active:scale-[0.98]">
-        {series.isFree
-          ? <span className={cn(badge, "text-emerald-700")}>{t.home.free}</span>
-          : ownedAll
-          ? <span className={cn(badge, "text-emerald-700")}>{s.pkgOwned}</span>
-          : <span className={cn(badge, "text-neutral-800")}>{s.tileFree}</span>}
-      </SeriesPoster>
+    <Link to="/create" className="group block space-y-2">
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-pink-600 shadow-lg transition-transform duration-200 group-hover:-translate-y-1 group-active:scale-[0.98]">
+        <img src={MAKE_YOUR_OWN_COVER} alt="" decoding="sync" className="absolute inset-0 size-full object-cover" />
+        <span className="absolute top-2.5 left-2.5 flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-pink-700 shadow-sm"><Sparkles className="size-3" />AI</span>
+        <p className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent px-3 pt-10 pb-3 text-base font-extrabold leading-tight text-white drop-shadow sm:text-lg">{s.makeTitle}</p>
+      </div>
       <div className="space-y-0.5 px-0.5">
-        {cover && <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{cover.category[language]}</p>}
-        <p className="text-sm text-muted-foreground">{s.tileMeta(series.volumes.length, itemTotal, unit)}</p>
-        <p className="text-sm font-semibold">{ownedAll ? s.tilePlay : `Rp ${formatIdr(series.priceIdr)}`}</p>
+        <p className="text-sm text-muted-foreground">{s.makeBody}</p>
+        <p className="text-sm font-semibold">{s.makeCta}</p>
       </div>
     </Link>
   );

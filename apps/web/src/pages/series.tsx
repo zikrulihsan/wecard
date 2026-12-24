@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { m } from "framer-motion";
 import { Check, ChevronRight, Gift, Lock, Play } from "lucide-react";
 import { SeriesBanner } from "@/components/store/series-poster";
@@ -130,7 +130,12 @@ export default function SeriesPage() {
   }, [volumeIds]);
 
   // Bilah harga di bawah layar, selama tombol di kartu harganya tidak terlihat.
-  if (state.status === "ready" && !state.series) return <NotFound />;
+  // Dari rak edisi di Toko (#edisi-2): langsung ke edisi yang diketuk.
+  const { hash } = useLocation();
+  const ready = Boolean(state.series);
+  useEffect(() => {
+    if (ready && /^#edisi-\d+$/.test(hash)) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [ready, hash]);
 
   async function openPreview(volume: PremiumVolume) {
     setBusy(`preview:${volume.id}`);
@@ -153,6 +158,21 @@ export default function SeriesPage() {
       .sort((a, b) => a.sectionOrder - b.sectionOrder || a.sort_order - b.sort_order);
     setPreview({ volume, cards: assignStances(toGameCards(rows)) });
   }
+
+  // ?coba=<nomor volume>: langsung main kartu gratisnya, dari tombol di halaman utama.
+  const [tryVolume, setTryVolume] = useState(() => Number(searchParams.get("coba")) || null);
+  const openPreviewRef = useRef(openPreview);
+  useEffect(() => { openPreviewRef.current = openPreview; });
+  useEffect(() => {
+    if (!tryVolume || !viewed) return;
+    const volume = viewed.volumes.find((item) => item.volume === tryVolume);
+    setSearchParams((params) => { params.delete("coba"); return params; }, { replace: true });
+    // Yang sudah membeli tidak perlu cuplikan; halaman serinya punya tombol main.
+    const opening = volume && !volume.owned && volume.previewCount > 0 ? openPreviewRef.current(volume) : Promise.resolve();
+    void opening.finally(() => setTryVolume(null));
+  }, [tryVolume, viewed, setSearchParams]);
+
+  if (state.status === "ready" && !state.series) return <NotFound />;
 
   function openOffer(from: "card" | "bar" | "locked", volumeId: string | null = null) {
     setOffer({ volumeId });
@@ -205,7 +225,7 @@ export default function SeriesPage() {
           </p>
           <h1 className="max-w-[70%] text-2xl font-extrabold leading-tight drop-shadow sm:text-4xl">{series.name}</h1>
           <p className="text-sm text-white/90">
-            {t.store.tileMeta(series.volumes.length, series.volumes.reduce((sum, volume) => sum + volume.cardTotal, 0), series.hasPath ? t.store.unitQuestions : t.store.unitCards)}
+            {(seriesCover(series.slug)?.editions ? t.store.tileMetaEditions : t.store.tileMeta)(series.volumes.length, series.volumes.reduce((sum, volume) => sum + volume.cardTotal, 0), series.hasPath ? t.store.unitQuestions : t.store.unitCards)}
           </p>
         </SeriesBanner>
         {series.description && <p className="px-4 leading-relaxed text-neutral-700 sm:px-6">{series.description}</p>}
@@ -311,6 +331,7 @@ export default function SeriesPage() {
 
   const series = state.series;
   const theme = series ? deckThemeStyle(series.theme) : null;
+  const editions = series ? seriesCover(series.slug)?.editions : undefined;
 
   // Seri berjalur (CPNS): halaman detail sekaligus daftar level dan per jenis
   // soal, seperti aplikasi streaming. Header dan kartu beli tetap dari sini.
@@ -342,7 +363,7 @@ export default function SeriesPage() {
     <div className="relative min-h-dvh bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-4 pt-8 pb-32">
       <div className="mx-auto max-w-screen-sm space-y-6">
         <BackLink href="/store" right={<LanguageSwitcher />}>{t.store.title}</BackLink>
-        {state.status === "loading" ? <CardLoader label={t.premium.loading} /> :
+        {state.status === "loading" || (tryVolume && state.status === "ready") ? <CardLoader label={t.premium.loading} /> :
           state.status === "error" || !series || !theme ? (
             <LoadError title={t.premium.notFoundTitle} onRetry={() => { setState({ status: "loading" }); setRetry((v) => v + 1); }} />
           ) : (
@@ -354,17 +375,21 @@ export default function SeriesPage() {
               <div className="space-y-3">{renderBuy(series)}</div>
 
               <section className="space-y-3">
-                <h2 className="text-lg font-semibold">{t.premium.chapters}</h2>
+                <h2 className="text-lg font-semibold">{editions ? t.premium.editions : t.premium.chapters}</h2>
                 {series.volumes.map((volume) => {
                   const list = episodes.filter((episode) => episode.categoryId === volume.id);
                   return (
-                  <article key={volume.id} className="space-y-4 rounded-2xl bg-white p-4 shadow-sm sm:p-6">
+                  <article key={volume.id} id={`edisi-${volume.volume}`} className="scroll-mt-4 space-y-4 rounded-2xl bg-white p-4 shadow-sm sm:p-6">
                     <div className="flex items-start gap-3">
-                      <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-lg font-bold text-white", deckThemeStyle(volume.theme).card)}>
-                        {volume.volume}
-                      </span>
+                      {editions?.[volume.volume - 1] ? (
+                        <img src={editions[volume.volume - 1]} alt="" loading="lazy" decoding="async" className="aspect-[3/4] w-20 shrink-0 rounded-xl object-cover" />
+                      ) : (
+                        <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-lg font-bold text-white", deckThemeStyle(volume.theme).card)}>
+                          {volume.volume}
+                        </span>
+                      )}
                       <div className="min-w-0 flex-1">
-                        <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">{t.premium.chapter(volume.volume)}</p>
+                        <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">{(editions ? t.premium.edition : t.premium.chapter)(volume.volume)}</p>
                         <h3 className="font-semibold leading-snug">{chapterTitle(series, volume)}</h3>
                         {volume.description && <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{volume.description}</p>}
                         <p className="mt-1 text-xs text-muted-foreground">
@@ -384,7 +409,7 @@ export default function SeriesPage() {
                               <span className="text-xl" aria-hidden>{episode.icon ?? "🃏"}</span>
                               <span className="min-w-0 flex-1">
                                 <span className="block text-sm font-medium leading-snug">{episode.name}</span>
-                                <span className="block text-xs text-muted-foreground">{t.premium.episode(index + 1)}</span>
+                                <span className="block text-xs text-muted-foreground">{(editions ? t.premium.part : t.premium.episode)(index + 1)}</span>
                               </span>
                               {volume.owned
                                 ? <Play aria-hidden className="size-4 shrink-0 fill-current text-neutral-400" />
