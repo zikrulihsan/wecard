@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { m, useReducedMotion } from "framer-motion";
-import { Crown, Layers, Lock, Medal, Play, RotateCcw, Shuffle, Star, Timer, X } from "lucide-react";
+import { Crown, Layers, Lock, Medal, Play, RotateCcw, Shuffle, Star, X } from "lucide-react";
 import type { CardTimerSettings, GameCard } from "@flipcard/types";
 import { LocalPlay } from "@/components/game/local-play";
 import { scoreQuiz } from "@/components/game/quiz-score";
@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { CardLoader } from "@/components/ui/card-loader";
 import { LoadError } from "@/components/ui/load-error";
 import { BackLink } from "@/components/nav/back-link";
+import { LevelTimerPicker } from "@/components/premium/level-timer-picker";
 import { PathLink } from "@/components/premium/path-link";
 import { TrialCard, TrialDone } from "@/components/premium/trial-result";
 import { OPTION_LETTERS } from "@/lib/cards/formats";
@@ -23,7 +24,7 @@ import {
   readPendingResults,
   recordActivity,
 } from "@/lib/path/activity";
-import { useLevelTimer } from "@/lib/path/level-timer";
+import { levelTimerSettings, useLevelTimer } from "@/lib/path/level-timer";
 import { buildTrial, hasTrial, isTrialing, limitFree, readTrial, saveTrial, type Trial } from "@/lib/path/trial";
 import { trackTrialResult, type OfferSource } from "@/lib/analytics";
 import practiceIndex from "@/content/latihan-per-jenis.json";
@@ -300,7 +301,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
         const cards = await fetchTopicCards(node.topic.id, node.level.stage);
         if (cards.length === 0) throw new Error("tidak ada kartu");
         // Timer level pilihan pemain; kalau habis, soal dihitung salah dan pembahasan dibuka.
-        setPlaying({ node, cards, timer: levelTimer ? { seconds: SECONDS_PER_CARD, autoAdvance: false } : undefined, attempt: Date.now() });
+        setPlaying({ node, cards, timer: levelTimerSettings(levelTimer), attempt: Date.now() });
       } else {
         const cards = pickExamCards(await fetchTopicCards(node.topic.id));
         if (cards.length === 0) throw new Error("tidak ada kartu");
@@ -404,7 +405,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
         cards={cards}
         play={source ? { source: "series_practice", deck: `${slug}/${source.deck.slug}` } : { source: "series_mixed", deck: slug }}
         badge={review ? t.path.reviewBadge : !source ? t.path.mixed : sample ? t.path.typeSampleBadge : source.deck.name}
-        timer={levelTimer ? { seconds: SECONDS_PER_CARD, autoAdvance: false } : undefined}
+        timer={levelTimerSettings(levelTimer)}
         quiz
         onExit={() => setPractice(null)}
         renderDone={(results) => practice.trial && !review && state.map ? (
@@ -573,7 +574,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                         seriesSlug={map.slug}
                         title={trialing ? t.trialTest.start : t.path.playNow}
                         badge={trialing || (!hasTrial(slug) && map.volumes.some((item) => !item.owned)) ? t.path.free : undefined}
-                        hint={trialing ? t.trialTest.startHint(MIXED_MAX_CARDS) : t.path.playNowHint(MIXED_MAX_CARDS, levelTimer ? SECONDS_PER_CARD : null)}
+                        hint={trialing ? t.trialTest.startHint(MIXED_MAX_CARDS) : t.path.playNowHint(MIXED_MAX_CARDS, levelTimer || null)}
                         disabled={busy}
                         onClick={() => startMixed(map)}
                       />
@@ -641,25 +642,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                 </div>
               )}
 
-              <button
-                type="button"
-                role="switch"
-                aria-checked={levelTimer}
-                onClick={() => setLevelTimer(!levelTimer)}
-                className="flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left shadow-sm"
-              >
-                <Timer className="size-5 shrink-0 text-neutral-500" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">{t.path.timerTitle}</span>
-                  <span className="block text-xs text-muted-foreground">{t.path.timerHint(SECONDS_PER_CARD)}</span>
-                </span>
-                <span
-                  aria-hidden
-                  className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors", levelTimer ? "bg-emerald-500" : "bg-neutral-200")}
-                >
-                  <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-all", levelTimer ? "left-[1.375rem]" : "left-0.5")} />
-                </span>
-              </button>
+              <LevelTimerPicker value={levelTimer} onChange={setLevelTimer} />
 
               {mode === "type" && decks.length > 0 ? (
                 <section className="space-y-3">
