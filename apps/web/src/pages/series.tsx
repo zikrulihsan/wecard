@@ -126,15 +126,6 @@ export default function SeriesPage() {
   }, [volumeIds]);
 
   // Bilah harga di bawah layar, selama tombol di kartu harganya tidak terlihat.
-  const [offerButton, setOfferButton] = useState<HTMLElement | null>(null);
-  const [offerVisible, setOfferVisible] = useState(false);
-  useEffect(() => {
-    if (!offerButton) return;
-    const observer = new IntersectionObserver(([entry]) => setOfferVisible(entry.isIntersecting), { rootMargin: "0px 0px -80px 0px" });
-    observer.observe(offerButton);
-    return () => observer.disconnect();
-  }, [offerButton]);
-
   if (state.status === "ready" && !state.series) return <NotFound />;
 
   async function openPreview(volume: PremiumVolume) {
@@ -240,11 +231,9 @@ export default function SeriesPage() {
           ) : (
             <p className="text-sm text-muted-foreground">{t.premium.seriesIncludes}</p>
           )}
-          <div ref={setOfferButton}>
-            <Button size="lg" className="h-12 w-full rounded-full text-base" onClick={() => openOffer("card")}>
-              {t.checkout.offerCta(formatIdr(series.priceIdr))}
-            </Button>
-          </div>
+          <Button size="lg" className="h-12 w-full rounded-full text-base" onClick={() => openOffer("card")}>
+            {t.checkout.offerCta(formatIdr(series.priceIdr))}
+          </Button>
           <p className="text-center text-xs text-muted-foreground">{t.checkout.onceShort}</p>
           {signedIn && (
             <button
@@ -266,8 +255,9 @@ export default function SeriesPage() {
 
   const itemTotal = (series: PremiumSeries) => series.volumes.reduce((sum, volume) => sum + volume.cardTotal, 0);
 
+  /** Bilah harga: diam di tempat selama digulir, tidak muncul dan hilang. */
   function buyBar(series: PremiumSeries) {
-    if (series.owned || offerVisible || order?.state === "paid") return null;
+    if (series.owned || order?.state === "paid") return null;
     return (
       <div className="bleed-bottom fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto flex max-w-screen-sm items-center gap-3">
