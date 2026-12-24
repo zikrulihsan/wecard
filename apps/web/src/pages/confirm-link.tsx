@@ -46,10 +46,10 @@ export default function ConfirmLinkPage() {
   }
 
   return (
-    <Card className="border-none shadow-xl">
+    <Card className="rounded-3xl px-2 py-8 shadow-xl sm:px-6 sm:py-10">
       <CardHeader className="text-center">
         <img src="/icon.svg" alt="FlipCard" width={64} height={64} className="mx-auto mb-3 size-16" />
-        <CardTitle className="text-2xl">{invalid ? t.auth.linkInvalidTitle : t.auth.loginTitle}</CardTitle>
+        <CardTitle className="text-2xl font-bold tracking-tight">{invalid ? t.auth.linkInvalidTitle : t.auth.loginTitle}</CardTitle>
         <CardDescription className="text-balance" role={invalid ? "alert" : undefined}>
           {invalid ? t.auth.linkInvalidBody : t.auth.confirmLinkBody}
         </CardDescription>

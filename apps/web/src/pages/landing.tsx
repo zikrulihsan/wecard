@@ -1,5 +1,4 @@
-import { Link } from "react-router-dom";
-import { buttonVariants } from "@/components/ui/button";
+import { CtaLink } from "@/components/landing/cta";
 import { Faq } from "@/components/landing/faq";
 import { SiteFooter } from "@/components/legal/site-footer";
 import { Hero } from "@/components/landing/hero";
@@ -46,22 +45,8 @@ export default function LandingPage() {
             {t.landing.finalCta.body(AI_GENERATION_LIMIT)}
           </p>
           <div className="flex flex-col justify-center gap-3 pt-2 sm:flex-row">
-            <Link
-              to="/home"
-              className={buttonVariants({
-                size: "lg",
-                variant: "secondary",
-                className: "h-12 rounded-full px-8 text-base",
-              })}
-            >
-              {t.landing.finalCta.tryButton}
-            </Link>
-            <Link
-              to="/register"
-              className="inline-flex h-12 items-center justify-center rounded-full border border-white/60 px-8 text-base font-semibold text-white transition hover:bg-white/10"
-            >
-              {t.landing.finalCta.button}
-            </Link>
+            <CtaLink href="/home" tone="light">{t.landing.finalCta.tryButton}</CtaLink>
+            <CtaLink href="/register" tone="ghost">{t.landing.finalCta.button}</CtaLink>
           </div>
         </div>
       </section>
