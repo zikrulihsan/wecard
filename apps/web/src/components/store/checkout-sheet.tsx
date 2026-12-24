@@ -12,6 +12,7 @@ import { useBackFromPayment } from "@/lib/pending-order";
 import { formatIdr } from "@/lib/pricing";
 import { shortVolumeName, type PremiumSeries } from "@/lib/premium";
 import { useT } from "@/lib/i18n";
+import { isInAppBrowser } from "@/lib/in-app-browser";
 import { cn } from "@/lib/utils";
 
 /**
@@ -182,7 +183,7 @@ function CheckoutForm({ series, initialVolumeId, signedIn }: { series: PremiumSe
         </p>
       </div>
 
-      {!signedIn && (
+      {!signedIn && !isInAppBrowser() && (
         <div className="space-y-3">
           <p className="flex items-center gap-3 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">{s.or}</p>
           <GoogleSignInButton redirect={`/seri/${series.slug}?beli=${volume?.id ?? "1"}`} disabled={busy} onError={setError} />

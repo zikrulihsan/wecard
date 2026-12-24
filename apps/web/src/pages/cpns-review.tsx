@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Play, Timer } from "lucide-react";
+import { Play } from "lucide-react";
 import type { GameCard } from "@flipcard/types";
 import { LocalPlay } from "@/components/game/local-play";
 import { BackLink } from "@/components/nav/back-link";
@@ -9,8 +9,8 @@ import { Button } from "@/components/ui/button";
 import { CardLoader } from "@/components/ui/card-loader";
 import { toGameCards, type CardRow } from "@/lib/cards/to-game-cards";
 import { useT } from "@/lib/i18n";
-import { useLevelTimer } from "@/lib/path/level-timer";
-import { SECONDS_PER_CARD } from "@/lib/path/rules";
+import { levelTimerSettings, useLevelTimer } from "@/lib/path/level-timer";
+import { LevelTimerPicker } from "@/components/premium/level-timer-picker";
 import { cn } from "@/lib/utils";
 
 /** Baris soal di cpns-pratinjau.json (dibuat build.py dari packages/supabase/content/cpns_bank). */
@@ -37,7 +37,7 @@ export default function CpnsReviewPage() {
   const [rows, setRows] = useState<ReviewRow[] | null>(null);
   const [materi, setMateri] = useState("TWK");
   const [playing, setPlaying] = useState<{ cards: GameCard[]; title: string } | null>(null);
-  const [timerOn, setTimerOn] = useLevelTimer();
+  const [timer, setTimer] = useLevelTimer();
   const [bankRows, setBankRows] = useState<BankRow[] | null>(null);
 
   useEffect(() => {
@@ -100,7 +100,7 @@ export default function CpnsReviewPage() {
         cards={playing.cards}
         play={{ source: "samples", deck: "cpns-pratinjau-soal" }}
         badge={t.cpnsReview.badge}
-        timer={timerOn ? { seconds: SECONDS_PER_CARD, autoAdvance: false } : undefined}
+        timer={levelTimerSettings(timer)}
         quiz
         onExit={() => setPlaying(null)}
         renderDone={(results) => {
@@ -154,22 +154,7 @@ export default function CpnsReviewPage() {
                 </button>
               ))}
             </nav>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={timerOn}
-              onClick={() => setTimerOn(!timerOn)}
-              className="flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left shadow-sm"
-            >
-              <Timer className="size-5 shrink-0 text-neutral-500" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold">{t.path.timerTitle}</span>
-                <span className="block text-xs text-muted-foreground">{t.path.timerHint(SECONDS_PER_CARD)}</span>
-              </span>
-              <span aria-hidden className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors", timerOn ? "bg-emerald-500" : "bg-neutral-200")}>
-                <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-all", timerOn ? "left-[1.375rem]" : "left-0.5")} />
-              </span>
-            </button>
+            <LevelTimerPicker value={timer} onChange={setTimer} />
             {materi === BANK ? (
               !bankRows ? (
                 <CardLoader label={t.cpnsReview.loading} />
