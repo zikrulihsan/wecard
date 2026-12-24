@@ -63,16 +63,16 @@ export function LandingCardDemo() {
 
   return (
     <div className="relative mx-auto w-full max-w-[20rem]">
-      <div
-        aria-hidden="true"
-        className="absolute inset-4 translate-x-5 rotate-6 rounded-3xl bg-pink-200/70 shadow-lg"
-      />
-      <div
-        aria-hidden="true"
-        className="absolute inset-4 -translate-x-5 -rotate-6 rounded-3xl bg-orange-100/90 shadow-lg"
-      />
-
+      {/* Kartu belakang ikut kotak kartu, supaya tidak menjulur ke tombol di bawahnya. */}
       <div className="relative aspect-[3/4]">
+        <div
+          aria-hidden="true"
+          className="absolute inset-4 translate-x-5 rotate-6 rounded-3xl bg-pink-200/70 shadow-lg"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-4 -translate-x-5 -rotate-6 rounded-3xl bg-orange-100/90 shadow-lg"
+        />
         <m.div
           key={currentCard.id}
           className="absolute inset-0 cursor-grab touch-pan-y active:cursor-grabbing"
@@ -118,7 +118,7 @@ export function LandingCardDemo() {
         </m.div>
       </div>
 
-      <div className="relative mt-5 flex items-center justify-center gap-2">
+      <div className="relative mt-8 flex items-center justify-center gap-2">
         <button
           type="button"
           className="flex size-10 items-center justify-center rounded-full border border-neutral-200 bg-white/90 text-neutral-600 shadow-sm transition hover:border-pink-300 hover:text-pink-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500 focus-visible:ring-offset-2"

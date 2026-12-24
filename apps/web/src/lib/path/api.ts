@@ -4,11 +4,11 @@ import { toGameCards } from "@/lib/cards/to-game-cards";
 import { resolveDeckLanguage } from "@/lib/deck-language";
 import { resolveDeckTheme } from "@/lib/deck-theme";
 import { createClient } from "@/lib/supabase/client";
-import { pathStars } from "@/lib/path/rules";
+import { pathStars, pickMixed } from "@/lib/path/rules";
 
 /**
  * Jalur level seri kuis (migration 00016): materi → topik → level → ujian
- * bab → tryout akhir. Peta dan progres datang dari `path_map`; hasil main
+ * bab. Peta dan progres datang dari `path_map`; hasil main
  * disimpan lewat `record_path_result`.
  */
 
@@ -49,13 +49,11 @@ export type PathMap = {
   priceIdr: number;
   owned: boolean;
   volumes: PathVolume[];
-  tryout: PathExam;
 };
 
 export type PathNode =
   | { kind: "level"; volume: PathVolume; topic: PathTopic; level: PathLevel }
-  | { kind: "exam"; volume: PathVolume; topic: PathTopic }
-  | { kind: "tryout" };
+  | { kind: "exam"; volume: PathVolume; topic: PathTopic };
 
 type RawResult = { stars?: number; passed?: boolean; best_correct?: number | null; best_total?: number | null };
 
@@ -70,7 +68,6 @@ function toResult(raw: RawResult | null | undefined): PathResult {
 
 type RawMap = {
   id: string; slug: string; name: string; theme: unknown; language: unknown; price_idr: number; owned: boolean;
-  tryout: RawResult & { card_total: number };
   volumes: {
     id: string; name: string; volume: number; theme: unknown; price_idr: number | null; owned: boolean;
     topics: {
@@ -94,7 +91,6 @@ export async function fetchPathMap(slug: string): Promise<PathMap | null> {
     language: resolveDeckLanguage(raw.language),
     priceIdr: raw.price_idr,
     owned: raw.owned,
-    tryout: { ...toResult(raw.tryout), cardTotal: raw.tryout?.card_total ?? 0 },
     volumes: (raw.volumes ?? []).map((volume) => ({
       id: volume.id,
       name: volume.name,
@@ -132,18 +128,10 @@ export function isExamUnlocked(topic: PathTopic) {
   return topic.levels.length > 0 && topic.levels.every((level) => level.passed);
 }
 
-export function isTryoutUnlocked(map: PathMap) {
-  return map.volumes.every((volume) => volume.topics.every((topic) => topic.exam.passed));
-}
-
-export function ownsAllVolumes(map: PathMap) {
-  return map.volumes.every((volume) => volume.owned);
-}
-
 /**
  * Langkah yang paling masuk akal berikutnya, untuk tombol "Lanjutkan":
  * level terbuka pertama yang belum lulus (urut materi lalu topik), lalu
- * ujian bab yang sudah terbuka, lalu tryout. `buy` artinya semua yang
+ * ujian bab yang sudah terbuka. `buy` artinya semua yang
  * gratis sudah lulus dan sisanya ada di paket. `volumeIndex` membatasi
  * pencarian ke satu materi lebih dulu (tab yang sedang dibuka).
  */
@@ -169,10 +157,6 @@ export function findNextStep(map: PathMap, volumeIndex?: number): NextStep {
       if (volume.owned) return { kind: "play", node: { kind: "exam", volume, topic } };
       lockedByPaywall = true;
     }
-  }
-  if (isTryoutUnlocked(map) && !map.tryout.passed) {
-    if (ownsAllVolumes(map)) return { kind: "play", node: { kind: "tryout" } };
-    lockedByPaywall = true;
   }
   return lockedByPaywall ? { kind: "buy" } : { kind: "done" };
 }
@@ -224,17 +208,28 @@ export async function fetchTopicCards(topicId: string, stage?: number): Promise<
   return assignStances(toGameCards(toCards((data ?? []) as CardQueryRow[])));
 }
 
-/** Kartu tryout, dikelompokkan per materi sesuai urutan volume. */
-export async function fetchTryoutCards(map: PathMap): Promise<GameCard[][]> {
+/**
+ * Soal latihan campuran dari semua materi. RLS menyaring yang terkunci, jadi
+ * yang belum membeli mendapat soal gratis saja. Daftar id diambil dulu,
+ * supaya isi kartu yang diunduh hanya yang terpilih.
+ */
+export async function fetchMixedCards(map: PathMap): Promise<GameCard[]> {
   const volumeIds = map.volumes.map((volume) => volume.id);
-  const { data, error } = await createClient()
+  const { data: index, error: indexError } = await createClient()
     .from("cards")
-    .select(CARD_COLUMNS)
+    .select("id, section:sections!inner(category_id)")
     .in("section.category_id", volumeIds)
-    .not("path_level", "is", null);
+    .eq("is_hidden", false);
+  if (indexError) throw indexError;
+  const rows = (index ?? []).map((row) => {
+    const section = Array.isArray(row.section) ? row.section[0] : row.section;
+    return { id: row.id as string, categoryId: section?.category_id as string | undefined };
+  });
+  const ids = pickMixed(volumeIds.map((id) => rows.filter((row) => row.categoryId === id).map((row) => row.id)));
+  if (ids.length === 0) return [];
+  const { data, error } = await createClient().from("cards").select(CARD_COLUMNS).in("id", ids);
   if (error) throw error;
-  const rows = toCards((data ?? []) as CardQueryRow[]);
-  return volumeIds.map((id) => assignStances(toGameCards(rows.filter((row) => row.categoryId === id))));
+  return assignStances(toGameCards(toCards((data ?? []) as CardQueryRow[])));
 }
 
 /**
@@ -269,7 +264,7 @@ export async function recordPathResult(
   const { data, error } = await createClient().rpc("record_path_result", {
     p_series: map.id,
     p_kind: node.kind,
-    p_section: node.kind === "tryout" ? null : node.topic.id,
+    p_section: node.topic.id,
     p_stage: node.kind === "level" ? node.level.stage : 0,
     p_correct: correct,
     p_total: total,
