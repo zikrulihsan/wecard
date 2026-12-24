@@ -227,7 +227,7 @@ export default function SeriesPage() {
             <div className="space-y-2">
               <p className="font-semibold">{t.premium.pathIncludesTitle}</p>
               <ul className="space-y-1.5 text-sm text-neutral-700">
-                {t.premium.pathIncludes.map((line) => (
+                {(series.slug === "latihan-skd-cpns" ? [t.premium.pathIncludesByType, ...t.premium.pathIncludes] : t.premium.pathIncludes).map((line) => (
                   <li key={line} className="flex items-start gap-2"><Check className="mt-0.5 size-4 shrink-0 text-emerald-600" />{line}</li>
                 ))}
               </ul>

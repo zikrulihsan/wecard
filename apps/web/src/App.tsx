@@ -164,7 +164,7 @@ function AppLayout() {
 }
 
 /** Seri yang pemain dan soalnya Indonesia saja; teks aplikasinya dikunci ke bahasa Indonesia. */
-const INDONESIAN_SERIES = new Set(["latihan-skd-cpns"]);
+const INDONESIAN_SERIES = new Set(["latihan-skd-cpns", "sirah-nabawiyah"]);
 
 /** Daftar level kini ada di halaman detail seri; tautan lama tetap jalan (?topik&main ikut). */
 function PathRedirect() {

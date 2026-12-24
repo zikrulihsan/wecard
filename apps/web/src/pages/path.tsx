@@ -24,7 +24,7 @@ import {
   recordActivity,
 } from "@/lib/path/activity";
 import { useLevelTimer } from "@/lib/path/level-timer";
-import { buildTrial, isTrialing, limitFree, readTrial, saveTrial, type Trial } from "@/lib/path/trial";
+import { buildTrial, hasTrial, isTrialing, limitFree, readTrial, saveTrial, type Trial } from "@/lib/path/trial";
 import { trackTrialResult, type OfferSource } from "@/lib/analytics";
 import practiceIndex from "@/content/latihan-per-jenis.json";
 import {
@@ -504,6 +504,8 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
 
   const volumeIndex = Math.min(tab, (map?.volumes.length ?? 1) - 1);
   const volume = map?.volumes[volumeIndex];
+  // Tab chapter muat sebaris sampai empat; lebih dari itu digeser ke samping supaya namanya tetap terbaca.
+  const manyVolumes = (map?.volumes.length ?? 0) > 4;
   const theme = map ? deckThemeStyle(map.theme) : null;
   const stars = map ? countStars(map) : null;
   const daily = readDailyStatus(slug);
@@ -570,7 +572,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                       <PathLink
                         seriesSlug={map.slug}
                         title={trialing ? t.trialTest.start : t.path.playNow}
-                        badge={trialing ? t.path.free : undefined}
+                        badge={trialing || (!hasTrial(slug) && map.volumes.some((item) => !item.owned)) ? t.path.free : undefined}
                         hint={trialing ? t.trialTest.startHint(MIXED_MAX_CARDS) : t.path.playNowHint(MIXED_MAX_CARDS, levelTimer ? SECONDS_PER_CARD : null)}
                         disabled={busy}
                         onClick={() => startMixed(map)}
@@ -593,7 +595,12 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
 
               {embed && <h2 id="pilih-topik" className="scroll-mt-4 pt-2 text-lg font-semibold">{t.path.pickTopicTitle}</h2>}
 
-              <nav className="grid auto-cols-fr grid-flow-col gap-2" aria-label={t.premium.volumes}>
+              <nav
+                className={manyVolumes
+                  ? "-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  : "grid auto-cols-fr grid-flow-col gap-2"}
+                aria-label={t.premium.volumes}
+              >
                 {map.volumes.map((item, index) => {
                   return (
                     <button
@@ -601,7 +608,8 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                       type="button"
                       onClick={() => setTab(index)}
                       className={cn(
-                        "min-w-0 truncate rounded-full px-3 py-2.5 text-sm font-semibold transition-colors",
+                        "rounded-full py-2.5 text-sm font-semibold transition-colors",
+                        manyVolumes ? "shrink-0 px-4" : "min-w-0 truncate px-3",
                         item.id === volume.id ? "bg-neutral-900 text-white" : "bg-white text-neutral-600 shadow-sm"
                       )}
                       aria-pressed={item.id === volume.id}
@@ -657,27 +665,31 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                 <section className="space-y-3">
                   <p className="text-sm leading-relaxed text-muted-foreground">{t.path.typeIntro}</p>
                   <ul className="space-y-3">
-                    {decks.map((deck) => (
-                      <li key={deck.slug}>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => (volume.owned ? startPractice(volume, deck) : lockedTap(map))}
-                          className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm transition-transform active:scale-[0.99] disabled:opacity-60"
-                        >
-                          <span className="min-w-0 flex-1 space-y-1">
-                            <span className="block font-semibold leading-snug">{deck.name}</span>
-                            <span className="block text-xs leading-relaxed text-muted-foreground">{deck.description}</span>
-                            <span className="block text-xs font-medium text-neutral-500">
-                              {t.path.typeCount(deck.total)}
+                    {decks.map((deck) => {
+                      // Seri tanpa tes gratis: soal gratis di dek ini boleh dimainkan.
+                      const sample = !volume.owned && !hasTrial(slug) && deck.free > 0;
+                      return (
+                        <li key={deck.slug}>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => (volume.owned || sample ? startPractice(volume, deck) : lockedTap(map))}
+                            className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm transition-transform active:scale-[0.99] disabled:opacity-60"
+                          >
+                            <span className="min-w-0 flex-1 space-y-1">
+                              <span className="block font-semibold leading-snug">{deck.name}</span>
+                              <span className="block text-xs leading-relaxed text-muted-foreground">{deck.description}</span>
+                              <span className="block text-xs font-medium text-neutral-500">
+                                {sample ? t.path.typeCountFree(deck.total, deck.free) : t.path.typeCount(deck.total)}
+                              </span>
                             </span>
-                          </span>
-                          {volume.owned
-                            ? <Play className="size-5 shrink-0 text-primary" />
-                            : <Lock className="size-5 shrink-0 text-neutral-400" />}
-                        </button>
-                      </li>
-                    ))}
+                            {volume.owned || sample
+                              ? <Play className="size-5 shrink-0 text-primary" />
+                              : <Lock className="size-5 shrink-0 text-neutral-400" />}
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                   {!volume.owned && (
                     buyLink("flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-sm shadow-sm", <>
@@ -714,7 +726,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                 </>
               )}
 
-              {!trialing && <p className="text-center text-xs text-muted-foreground">{t.path.rules(PASS_PERCENT)}</p>}
+              {!trialing && <p className="text-center text-xs text-muted-foreground">{t.path.rules(PASS_PERCENT, map.volumes.every((item) => item.owned))}</p>}
             </>
           )}
       </div>

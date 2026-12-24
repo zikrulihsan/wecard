@@ -2,7 +2,7 @@ import type { GameCard } from "@flipcard/types";
 import type { PathMap, PathTopic, PathVolume } from "@/lib/path/api";
 
 /**
- * Coba gratis seri berjalur: satu tes singkat, lalu satu level gratis dari
+ * Coba gratis seri yang punya tes (sekarang hanya CPNS): satu tes singkat, lalu satu level gratis dari
  * materi terlemah di tes itu. Sisanya berbayar. Hasil tes disimpan di
  * perangkat, jadi tamu tidak perlu masuk.
  *
@@ -51,13 +51,22 @@ export function saveTrial(slug: string, trial: Trial) {
   }
 }
 
-/** Belum membeli apa pun di seri ini. */
+/**
+ * Seri yang coba gratisnya berupa tes. Seri berjalur lain (misal Sirah) tetap
+ * membuka Level 1 tiap topik; teks tesnya pun khusus SKD.
+ */
+export function hasTrial(slug: string) {
+  return slug in EXAM_START;
+}
+
+/** Seri dengan tes gratis, dan pengunjungnya belum membeli apa pun. */
 export function isTrialing(map: PathMap) {
-  return map.volumes.length > 0 && map.volumes.every((volume) => !volume.owned);
+  return hasTrial(map.slug) && map.volumes.length > 0 && map.volumes.every((volume) => !volume.owned);
 }
 
 /** Level 1 yang gratis tinggal topik pilihan tes; level yang sudah lulus tetap bisa diulang. */
 export function limitFree(map: PathMap, trial: Trial | null): PathMap {
+  if (!hasTrial(map.slug)) return map;
   return {
     ...map,
     volumes: map.volumes.map((volume) => volume.owned ? volume : {
