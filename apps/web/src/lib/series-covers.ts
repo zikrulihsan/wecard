@@ -35,6 +35,14 @@ const COVERS: Record<string, SeriesCover> = {
     emoji: "💬",
     category: { id: "Kartu obrolan", en: "Conversation cards" },
   },
+  "jago-fokus": {
+    image: "/covers/jago-fokus.webp",
+    banner: "/covers/jago-fokus-banner.webp",
+    editions: ["dengar-dan-jawab", "dengar-cerita", "logika-pertama", "detektif-cilik"]
+      .map((name) => `/covers/jago-fokus-${name}.webp`),
+    emoji: "🧩",
+    category: { id: "Belajar anak", en: "Kids' learning" },
+  },
   "latihan-skd-cpns": {
     image: "/covers/latihan-skd-cpns.webp",
     banner: "/covers/latihan-skd-cpns-banner.webp",

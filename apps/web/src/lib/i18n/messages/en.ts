@@ -59,6 +59,7 @@ export const en: Messages = {
         cpns: { label: "Pass the CPNS test", hint: "Practice questions, in Indonesian" },
         partner: { label: "Talk with my partner", hint: "From silly to serious" },
         kids: { label: "Play with my kids", hint: "Fun questions for parents and children" },
+        focus: { label: "Train my kid's focus", hint: "Listening and logic" },
         english: { label: "Speak better English", hint: "Speaking practice, together or solo" },
         sirah: { label: "Learn the sirah", hint: "A quiz on the Prophet's life, in Indonesian" },
       },

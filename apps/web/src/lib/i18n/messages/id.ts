@@ -84,6 +84,7 @@ export const id = {
         cpns: { label: "Lolos CPNS", hint: "Latihan soal TWK, TIU, dan TKP" },
         partner: { label: "Ngobrol sama pasangan", hint: "Dari yang lucu sampai serius" },
         kids: { label: "Main sama anak", hint: "Pertanyaan seru buat berdua" },
+        focus: { label: "Latih fokus anak", hint: "Mendengar dan logika" },
         english: { label: "Lancar bahasa Inggris", hint: "Kartu latihan bicara" },
         sirah: { label: "Belajar sirah Nabi", hint: "Kuis kisah hidup Rasulullah ﷺ" },
       },
