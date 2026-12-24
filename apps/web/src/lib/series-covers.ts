@@ -52,6 +52,38 @@ const COVERS: Record<string, SeriesCover> = {
     emoji: "🧭",
     category: { id: "Belajar anak", en: "Kids' learning" },
   },
+  "nongkrong-seru": {
+    image: "/covers/nongkrong-seru.svg",
+    banner: "/covers/nongkrong-seru-banner.svg",
+    editions: ["tebak-tebakan", "siapa-paling", "debat-receh", "tantangan-meja"]
+      .map((name) => `/covers/nongkrong-seru-${name}.svg`),
+    emoji: "🎲",
+    category: { id: "Main bareng", en: "Party games" },
+  },
+  "kenal-diri": {
+    image: "/covers/kenal-diri.svg",
+    banner: "/covers/kenal-diri-banner.svg",
+    editions: ["tutup-hari", "siapa-aku", "arah"]
+      .map((name) => `/covers/kenal-diri-${name}.svg`),
+    emoji: "🎈",
+    category: { id: "Refleksi diri", en: "Self-reflection" },
+  },
+  "ramadan-keluarga": {
+    image: "/covers/ramadan-keluarga.svg",
+    banner: "/covers/ramadan-keluarga-banner.svg",
+    editions: ["sahur", "buka", "kuis"]
+      .map((name) => `/covers/ramadan-keluarga-${name}.svg`),
+    emoji: "🌙",
+    category: { id: "Kartu obrolan", en: "Conversation cards" },
+  },
+  "siap-wawancara": {
+    image: "/covers/siap-wawancara.svg",
+    banner: "/covers/siap-wawancara-banner.svg",
+    editions: ["pertanyaan-hrd", "cerita-pengalaman", "simulasi"]
+      .map((name) => `/covers/siap-wawancara-${name}.svg`),
+    emoji: "💼",
+    category: { id: "Karier", en: "Career" },
+  },
   "latihan-skd-cpns": {
     image: "/covers/latihan-skd-cpns.svg",
     banner: "/covers/latihan-skd-cpns-banner.svg",
