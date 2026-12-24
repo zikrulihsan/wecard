@@ -32,7 +32,8 @@ export type ThemeSlug = keyof typeof THEMES;
 export default function ThemeLandingPage({ slug }: { slug: ThemeSlug }) {
   const theme: ThemeLanding = THEMES[slug];
   const signedIn = useSignedIn();
-  const seriesPath = `/seri/${theme.seriesSlug}`;
+  // Langsung ke soal pertama; halaman serinya muncul setelah selesai atau keluar.
+  const trialPath = `/seri/${theme.seriesSlug}?campur=1`;
 
   useEffect(() => {
     const previous = document.title;
@@ -79,7 +80,7 @@ export default function ThemeLandingPage({ slug }: { slug: ThemeSlug }) {
                 {theme.hero.body}
               </p>
               <div className="flex flex-col gap-3 sm:flex-row sm:justify-center md:justify-start">
-                <PrimaryCta href={seriesPath}>{theme.hero.primaryCta}</PrimaryCta>
+                <PrimaryCta href={trialPath}>{theme.hero.primaryCta}</PrimaryCta>
                 <a
                   href="#coba"
                   className="inline-flex min-h-12 items-center justify-center rounded-full border border-neutral-300 bg-white/80 px-8 text-base font-semibold text-neutral-800 transition hover:border-pink-300 hover:text-pink-600"
@@ -195,7 +196,7 @@ export default function ThemeLandingPage({ slug }: { slug: ThemeSlug }) {
           <h2 className="text-3xl font-bold tracking-tight md:text-5xl">{theme.finalCta.title}</h2>
           <p className="text-lg text-pink-50">{theme.finalCta.body}</p>
           <Link
-            to={seriesPath}
+            to={trialPath}
             className="inline-flex h-12 items-center justify-center rounded-full bg-white px-8 text-base font-semibold text-pink-600 shadow-lg transition hover:bg-pink-50"
           >
             {theme.finalCta.button}

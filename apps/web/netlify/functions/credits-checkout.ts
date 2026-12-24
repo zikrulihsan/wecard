@@ -70,8 +70,9 @@ export default async function handler(request: Request): Promise<Response> {
       amountIdr: product.order.amount_idr,
       itemName: product.itemName,
       email: auth ? auth.user.email : guestEmail ?? undefined,
-      // Kredit AI kembali ke halaman Kredit; paket deck kembali ke Toko.
-      finishUrl: `${origin}/${body?.product === "credits" ? "kredit" : "store"}?order=${order.id}`,
+      // Kredit AI kembali ke halaman Kredit, hadiah ke Toko (kodenya ada di
+      // sana), dan paket untuk diri sendiri ke serinya supaya bisa langsung main.
+      finishUrl: `${origin}/${product.returnPath}?order=${order.id}`,
     };
     const redirectUrl = invoice
       ? await createDokuCheckout({ ...purchase, invoice, notificationUrl: `${origin}${DOKU_NOTIFICATION_PATH}` })
@@ -99,7 +100,7 @@ type ProductOrder = {
 };
 
 type Resolved =
-  | { order: ProductOrder; itemName: string }
+  | { order: ProductOrder; itemName: string; returnPath: string }
   | { error: string; message: string; status: number };
 
 async function resolveProduct(
@@ -118,29 +119,34 @@ async function resolveProduct(
     return {
       order: { pack_id: pack.id, amount_idr: pack.priceIdr, product_type: "credits", credits: pack.credits },
       itemName: `${pack.credits} kredit FlipCard`,
+      returnPath: "kredit",
     };
   }
 
   if (kind === "volume" && typeof body?.categoryId === "string") {
     const { data: deck } = await admin
       .from("categories")
-      .select("id, name, price_idr, is_free, is_active, created_by")
+      .select("id, name, price_idr, is_free, is_active, created_by, series_id")
       .eq("id", body.categoryId)
       .maybeSingle();
     if (!deck || deck.is_free || !deck.is_active || deck.created_by || !deck.price_idr) return invalid;
     if (!gift && userId && (await ownsVolume(admin, userId, deck.id))) {
       return { error: "already_owned", message: "Kamu sudah punya deck ini.", status: 409 };
     }
+    const { data: parent } = !gift && deck.series_id
+      ? await admin.from("series").select("slug").eq("id", deck.series_id).maybeSingle()
+      : { data: null };
     return {
       order: { pack_id: `volume:${deck.id}`, amount_idr: deck.price_idr, product_type: "volume", category_id: deck.id, is_gift: gift },
       itemName: deck.name,
+      returnPath: parent?.slug ? `seri/${parent.slug}` : "store",
     };
   }
 
   if (kind === "series" && typeof body?.seriesId === "string") {
     const { data: series } = await admin
       .from("series")
-      .select("id, name, price_idr, is_active")
+      .select("id, slug, name, price_idr, is_active")
       .eq("id", body.seriesId)
       .maybeSingle();
     if (!series || !series.is_active) return invalid;
@@ -157,6 +163,7 @@ async function resolveProduct(
     return {
       order: { pack_id: `series:${series.id}`, amount_idr: series.price_idr, product_type: "series", series_id: series.id, is_gift: gift },
       itemName: `Seri ${series.name}`,
+      returnPath: gift ? "store" : `seri/${series.slug}`,
     };
   }
 

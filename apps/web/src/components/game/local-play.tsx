@@ -73,7 +73,9 @@ export function LocalPlay({
   const [index, setIndex] = useState(0);
   useLockPageBounce();
   const [coverOpened, setRevealed] = useState(false);
-  const [answerRevealed, setAnswerRevealed] = useState(false);
+  // Per kartu, bukan satu nilai: kartu yang sedang keluar layar masih bisa
+  // meminta pembahasannya dibuka, dan itu tidak boleh membuka kartu berikutnya.
+  const [openAnswers, setOpenAnswers] = useState<Record<string, true>>({});
   const [results, setResults] = useState<Record<string, boolean>>({});
   const [direction, setDirection] = useState(1);
   const [confirmingExit, setConfirmingExit] = useState(false);
@@ -93,18 +95,20 @@ export function LocalPlay({
   const card = cards[index];
   // Kartu berjawaban tidak bersampul — soalnya langsung tampil.
   const revealed = coverOpened || skipsCover(card.cardType);
+  const answerRevealed = openAnswers[card.id] === true;
+  const revealAnswer = () => setOpenAnswers((value) => ({ ...value, [card.id]: true }));
   const awaitingAnswer = revealed && hasBackSide(card.cardType) && !answerRevealed;
   const goNext = () => {
     setDirection(1);
     setRevealed(false);
-    setAnswerRevealed(false);
+    setOpenAnswers({});
     setIndex((value) => value + 1);
   };
   const goPrevious = () => {
     if (index === 0) return;
     setDirection(-1);
     setRevealed(false);
-    setAnswerRevealed(false);
+    setOpenAnswers({});
     setIndex((value) => value - 1);
   };
   // Belum ada yang dimainkan: langsung keluar tanpa bertanya.
@@ -176,7 +180,7 @@ export function LocalPlay({
               : quiz ? () => {
                   // Waktu habis tanpa jawaban: dihitung salah, pembahasan dibuka.
                   setResults((value) => ({ ...value, [card.id]: false }));
-                  setAnswerRevealed(true);
+                  revealAnswer();
                 }
               : noop
             }
@@ -229,7 +233,7 @@ export function LocalPlay({
               isRevealed={revealed}
               onFlip={() => setRevealed(true)}
               isAnswerRevealed={answerRevealed}
-              onRevealAnswer={() => setAnswerRevealed(true)}
+              onRevealAnswer={() => revealAnswer()}
               language={language}
               result={results[card.id]}
               onResult={(correct) => setResults((value) => ({ ...value, [card.id]: correct }))}
@@ -258,7 +262,7 @@ export function LocalPlay({
               )}
             </>
           ) : (
-            <Button onClick={() => setAnswerRevealed(true)} variant="ghost" size="lg" className="w-full rounded-full text-muted-foreground">
+            <Button onClick={() => revealAnswer()} variant="ghost" size="lg" className="w-full rounded-full text-muted-foreground">
               {t.game.dontKnow}
             </Button>
           )
@@ -279,7 +283,7 @@ export function LocalPlay({
               <ChevronLeft className="size-5" />
             </Button>
             {awaitingAnswer ? (
-              <Button onClick={() => setAnswerRevealed(true)} size="lg" className="flex-1 rounded-full">
+              <Button onClick={() => revealAnswer()} size="lg" className="flex-1 rounded-full">
                 {card.cardType === "opinion" ? t.game.showStance : t.game.showAnswer}
               </Button>
             ) : (
