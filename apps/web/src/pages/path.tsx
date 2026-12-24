@@ -53,6 +53,7 @@ import {
   pathStars,
   pickExamCards,
 } from "@/lib/path/rules";
+import { formatIdr } from "@/lib/pricing";
 import { useSignedIn } from "@/lib/supabase/use-signed-in";
 import { cn } from "@/lib/utils";
 import NotFound from "@/pages/not-found";
@@ -79,7 +80,16 @@ type Practice = {
   sample: boolean;
   /** Ulangi soal yang salah. */
   review?: boolean;
+  /** Latihan campuran: materi (volume) tiap kartu. */
+  volumeOf?: Record<string, string>;
 };
+
+/** Semua soal satu materi: yang ada di jalur dan yang hanya di mode per jenis soal. */
+function volumeTotal(map: PathMap, volume: PathVolume) {
+  const decks = practiceDecks(map.slug, volume).reduce((count, deck) => count + deck.total, 0);
+  const path = volume.topics.reduce((count, topic) => count + topic.exam.cardTotal, 0);
+  return Math.max(decks, path);
+}
 
 /** Dek mode "Per jenis soal" (dibuat bank_build.py) untuk satu volume seri. */
 function practiceDecks(seriesSlug: string, volume: PathVolume): PracticeDeck[] {
@@ -130,13 +140,14 @@ function StarRow({ stars, className, size = "size-3" }: { stars: number; classNa
  * (kartu beli) dari halaman detail, lalu tombol main, daftar level, dan per
  * jenis soal di bawahnya. Rute lama /seri/:slug/jalur dialihkan ke sana.
  */
-export type PathEmbed = { slug: string; top: ReactNode; middle: ReactNode; onBuy: () => void };
+export type PathEmbed = { slug: string; top: ReactNode; middle: ReactNode; onBuy: () => void; refresh: number };
 
 export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
   const t = useT();
   const navigate = useNavigate();
   const { slug: routeSlug = "" } = useParams();
   const slug = embed?.slug ?? routeSlug;
+  const embedRefresh = embed?.refresh ?? 0;
   const [searchParams, setSearchParams] = useSearchParams();
   const signedIn = useSignedIn();
   // Dibuka dari episode di halaman detail seri (?topik=<section>&main=1):
@@ -145,9 +156,12 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
   const autoTopic = useRef(searchParams.get("topik") || searchParams.get("main") === "1"
     ? { id: searchParams.get("topik") ?? "", play: searchParams.get("main") === "1" }
     : null);
-  const [autoPending, setAutoPending] = useState(() => searchParams.get("main") === "1");
+  // ?campur=1 (tombol coba gratis di landing): langsung latihan campuran.
+  const autoMixed = useRef(searchParams.get("campur") === "1");
+  const [autoPending, setAutoPending] = useState(() => searchParams.get("main") === "1" || searchParams.get("campur") === "1");
   const fromDetail = useRef(false);
   const startRef = useRef<((map: PathMap, node: PathNode) => Promise<void>) | null>(null);
+  const mixedRef = useRef<((map: PathMap) => void) | null>(null);
   const openRef = useRef<((map: PathMap, request: { id: string; play: boolean }) => void) | null>(null);
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [reload, setReload] = useState(0);
@@ -158,6 +172,14 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
   const [mode, setMode] = useState<"path" | "type">(() => (searchParams.get("mode") === "jenis" ? "type" : "path"));
   const [practice, setPractice] = useState<Practice | null>(null);
   const [levelTimer, setLevelTimer] = useLevelTimer();
+
+  // Menekan yang terkunci: tawarkan langsung kalau lembar bayarnya ada di halaman ini.
+  function askToBuy(text: string) {
+    if (embed) embed.onBuy();
+    else setNotice({ text, buy: true });
+  }
+  const buyRef = useRef(askToBuy);
+  useEffect(() => { buyRef.current = askToBuy; });
 
   // Episode dari halaman detail: buka tab topiknya, lalu main level terbuka
   // berikutnya (atau ujian bab kalau semua level lulus). Kalau terkunci,
@@ -193,7 +215,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
       : null;
     if (!node) {
       setAutoPending(false);
-      if (level) setNotice({ text: t.path.lockedPaid, buy: true });
+      if (level) askToBuy(t.path.lockedPaid);
       scroll();
       return;
     }
@@ -207,6 +229,12 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
       .then((map) => {
         if (!active) return;
         setState({ status: "ready", map });
+        if (autoMixed.current) {
+          autoMixed.current = false;
+          if (map) mixedRef.current?.(map);
+          else setAutoPending(false);
+          return;
+        }
         const request = autoTopic.current;
         if (request && map) {
           autoTopic.current = null;
@@ -218,8 +246,9 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
         if (active) setState({ status: "error" });
       });
     return () => { active = false; };
-    // signedIn ikut dependensi: progres dan kepemilikan berubah setelah masuk.
-  }, [slug, reload, signedIn]);
+    // signedIn dan embedRefresh ikut dependensi: progres dan kepemilikan
+    // berubah setelah masuk atau setelah pembayaran lunas.
+  }, [slug, reload, signedIn, embedRefresh]);
 
   const refresh = useCallback(() => setReload((value) => value + 1), []);
 
@@ -273,7 +302,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
     try {
       const cards = await fetchDeckCards(volume.id, deck.slug);
       if (cards.length === 0) {
-        setNotice({ text: t.path.typeLocked, buy: true });
+        buyRef.current(t.path.typeLocked);
         return;
       }
       setPractice({
@@ -295,9 +324,9 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
     setBusy(true);
     setNotice(null);
     try {
-      const cards = await fetchMixedCards(map);
+      const { cards, volumeOf } = await fetchMixedCards(map);
       if (cards.length === 0) throw new Error("tidak ada kartu");
-      setPractice({ cards, deckCards: cards, attempt: Date.now(), sample: false });
+      setPractice({ cards, deckCards: cards, attempt: Date.now(), sample: false, volumeOf });
     } catch (cause) {
       console.error("[jalur] gagal membuka latihan campuran", cause);
       // Dari layar selesai ("Acak lagi"): kembali ke peta supaya pesannya terlihat.
@@ -308,18 +337,26 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
     }
   }, [t]);
 
+  useEffect(() => {
+    mixedRef.current = (map) => {
+      setSearchParams((params) => {
+        params.delete("campur");
+        return params;
+      }, { replace: true });
+      startMixed(map).finally(() => setAutoPending(false));
+    };
+  });
+
   if (state.status === "ready" && !state.map) return <NotFound />;
 
   // Tamu: tempelkan hasil yang dititip di perangkat supaya kemajuannya terlihat.
   const map = state.map && signedIn !== true ? applyLocalResults(state.map, readPendingResults(slug)) : state.map;
   const pagePath = embed ? `/seri/${slug}` : `/seri/${slug}/jalur`;
-  // Di halaman detail kartu beli ada di halaman yang sama: tutup layar main lalu gulir ke sana.
+  // Di halaman detail lembar bayar muncul di atas layar yang sedang dibuka.
   const goBuy = embed
     ? () => {
-      setPlaying(null);
-      setPractice(null);
       setNotice(null);
-      window.setTimeout(embed.onBuy, 80);
+      embed.onBuy();
     }
     : () => navigate(`/seri/${slug}`);
   const goSignIn = () => navigate(`/login?redirect=${encodeURIComponent(pagePath)}`);
@@ -350,6 +387,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
             onRetry={() => !source ? startMixed(map) : setPractice({ ...practice, cards: practice.deckCards, attempt: Date.now(), review: false })}
             onReview={(wrong) => setPractice({ ...practice, cards: wrong, attempt: Date.now(), review: true })}
             onBack={() => setPractice(null)}
+            map={map}
             onBuy={goBuy}
           />
         )}
@@ -434,7 +472,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
 
   function openLevel(map: PathMap, volume: PathVolume, topic: PathTopic, level: PathLevel) {
     if (!canAccessLevel(volume, level)) {
-      setNotice({ text: t.path.lockedPaid, buy: true });
+      askToBuy(t.path.lockedPaid);
       return;
     }
     if (!isLevelUnlocked(topic, level)) {
@@ -446,7 +484,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
 
   function openExam(map: PathMap, volume: PathVolume, topic: PathTopic) {
     if (!volume.owned) {
-      setNotice({ text: t.path.lockedPaid, buy: true });
+      askToBuy(t.path.lockedPaid);
       return;
     }
     if (!isExamUnlocked(topic)) {
@@ -727,6 +765,23 @@ function PlayNext({ map, disabled, onStart }: { map: PathMap; disabled: boolean;
         onClick={toTopics}
       />
     </>
+  );
+}
+
+/** Tawaran di layar selesai: satu alasan, harga, satu tombol. */
+function OfferCard({ title, body, priceIdr, onBuy }: { title: string; body: string; priceIdr: number; onBuy: () => void }) {
+  const t = useT();
+  return (
+    <section className="space-y-3 rounded-2xl bg-white p-4 text-left shadow-md ring-1 ring-pink-200">
+      <div className="space-y-1">
+        <h2 className="font-semibold leading-snug">{title}</h2>
+        <p className="text-sm leading-relaxed text-muted-foreground">{body}</p>
+      </div>
+      <Button size="lg" className="h-12 w-full rounded-full text-base font-semibold" onClick={onBuy}>
+        {t.checkout.offerCta(formatIdr(priceIdr))}
+      </Button>
+      <p className="text-center text-xs text-muted-foreground">{t.checkout.onceShort}</p>
+    </section>
   );
 }
 
@@ -1023,6 +1078,11 @@ function PathDone({
   const improved = node.kind === "level" && node.level.bestTotal !== null && stars > node.level.stars;
 
   const next = passed ? nextAfterPass(map, node) : null;
+  // Level berikutnya di topik ini berbayar: tawarkan saat semangatnya masih ada,
+  // di atas topik gratis berikutnya.
+  const lockedNext = passed && node.kind === "level"
+    ? node.topic.levels.find((level) => level.stage === node.level.stage + 1 && !canAccessLevel(node.volume, level)) ?? null
+    : null;
   const nextLabel = !next ? "" : next.buy ? t.path.unlockMore
     : next.node?.kind === "level" && node.kind === "level" && next.node.topic.id === node.topic.id ? t.path.nextLevel(next.node.level.stage)
     : next.node?.kind === "level" ? t.path.nextTopic(next.node.topic.name)
@@ -1061,21 +1121,29 @@ function PathDone({
           </p>
         )}
 
-        <DailyProgress outcome={activity} />
-
         {saved === "saving" && <p className="text-xs text-muted-foreground">{t.path.saving}</p>}
         {saved && saved !== "saving" && !saved.ok && (
           <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{t.path.notSaved}</p>
+        )}
+
+        {lockedNext && (
+          <OfferCard
+            title={t.checkout.levelTitle(lockedNext.stage)}
+            body={t.checkout.levelBody(node.topic.name)}
+            priceIdr={map.priceIdr}
+            onBuy={onBuy}
+          />
         )}
 
         <div className="space-y-2">
           {!passed && (
             <Button size="lg" className="w-full rounded-full" onClick={onRetry}>{t.path.retry}</Button>
           )}
-          {next && (
+          {next && !(lockedNext && next.buy) && (
             <Button
               size="lg"
-              className="w-full rounded-full"
+              variant={lockedNext ? "outline" : "default"}
+              className="h-auto min-h-11 w-full whitespace-normal rounded-full py-2 leading-snug"
               disabled={saved === "saving"}
               onClick={() => (next.node ? onStart(next.node) : onBuy())}
             >
@@ -1088,6 +1156,8 @@ function PathDone({
         </div>
 
         {wrong.length > 0 && <WrongList wrong={wrong} onReview={() => onReview(wrong)} />}
+
+        <DailyProgress outcome={activity} />
 
         {!signedIn && (
           <button
@@ -1166,6 +1236,7 @@ function PracticeDone({
   onRetry,
   onReview,
   onBack,
+  map,
   onBuy,
 }: {
   seriesSlug: string;
@@ -1176,6 +1247,7 @@ function PracticeDone({
   onRetry: () => void;
   onReview: (wrong: GameCard[]) => void;
   onBack: () => void;
+  map: PathMap;
   onBuy: () => void;
 }) {
   const t = useT();
@@ -1184,6 +1256,19 @@ function PracticeDone({
   const { correct, total } = scoreQuiz(cards, results);
   const activity = useActivityOnce(seriesSlug, attempt, Object.keys(results).length);
   const wrong = cards.filter((card) => results[card.id] !== true);
+  // Latihan campuran: nilai per materi, dan untuk yang belum punya semuanya,
+  // tawaran yang menyebut materi terlemahnya.
+  const byVolume = !deck && !review && practice.volumeOf
+    ? map.volumes.map((volume) => {
+      const own = cards.filter((card) => practice.volumeOf?.[card.id] === volume.id);
+      return { volume, correct: own.filter((card) => results[card.id] === true).length, total: own.length };
+    }).filter((item) => item.total > 0)
+    : [];
+  const showOffer = !deck && map.volumes.some((volume) => !volume.owned);
+  const weakest = byVolume
+    .filter((item) => !item.volume.owned && item.correct < item.total)
+    .sort((a, b) => a.correct / a.total - b.correct / b.total)[0];
+  const allQuestions = map.volumes.reduce((sum, volume) => sum + volumeTotal(map, volume), 0);
   const good = total > 0 && correct / total >= PASS_PERCENT / 100;
   return (
     <div style={deckThemeVars(theme)} className={cn("flex min-h-dvh justify-center overflow-y-auto bg-gradient-to-br px-6 py-10", deckThemeStyle(theme).finish)}>
@@ -1193,21 +1278,50 @@ function PracticeDone({
           <p className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">{deck?.name ?? t.path.mixed}</p>
           <p className="text-5xl font-extrabold tabular-nums">{correct}/{total}</p>
         </div>
-        <p className="text-muted-foreground">{review ? t.path.reviewBody(correct, total) : deck ? t.path.typeDoneBody(correct, total) : t.path.mixedDoneBody(correct, total)}</p>
+        {byVolume.length > 0 ? (
+          <dl className="grid auto-cols-fr grid-flow-col gap-2">
+            {byVolume.map((item) => (
+              <div key={item.volume.id} className="space-y-1.5 rounded-2xl bg-white/80 px-2 py-3">
+                <dt className="text-xs font-semibold text-muted-foreground">{volumeTabLabel(map, item.volume)}</dt>
+                <dd className="text-lg font-bold tabular-nums">{item.correct}/{item.total}</dd>
+                <dd aria-hidden className="mx-2 h-1.5 overflow-hidden rounded-full bg-neutral-200">
+                  <span
+                    className={cn("block h-full rounded-full", item.correct / item.total >= PASS_PERCENT / 100 ? "bg-emerald-500" : "bg-amber-400")}
+                    style={{ width: `${(item.correct / item.total) * 100}%` }}
+                  />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="text-muted-foreground">{review ? t.path.reviewBody(correct, total) : deck ? t.path.typeDoneBody(correct, total) : t.path.mixedDoneBody(correct, total)}</p>
+        )}
+        {showOffer && (
+          <OfferCard
+            title={weakest
+              ? t.checkout.weakTitle(volumeTabLabel(map, weakest.volume), weakest.correct, weakest.total)
+              : t.checkout.doneTitle(allQuestions)}
+            body={weakest
+              ? t.checkout.weakBody(volumeTabLabel(map, weakest.volume), volumeTotal(map, weakest.volume), allQuestions)
+              : t.checkout.doneBody}
+            priceIdr={map.priceIdr}
+            onBuy={onBuy}
+          />
+        )}
         {sample && deck && <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">{t.path.typeSampleNote(cards.length, deck.total)}</p>}
-        <DailyProgress outcome={activity} />
-        {!review && wrong.length > 0 && <WrongList wrong={wrong} onReview={() => onReview(wrong)} />}
         <div className="space-y-2">
           {sample && deck && (
             <Button size="lg" className="w-full rounded-full" onClick={onBuy}>{t.path.typeUnlock(deck.total)}</Button>
           )}
-          <Button size="lg" variant={sample ? "outline" : "default"} className="w-full rounded-full" disabled={busy} onClick={onRetry}>
-            {deck ? <RotateCcw className="size-4" /> : <Shuffle className="size-4" />}{deck ? t.path.typeRetry : t.path.mixedRetry}
+          <Button size="lg" variant={sample || showOffer ? "outline" : "default"} className="w-full rounded-full" disabled={busy} onClick={onRetry}>
+            {deck ? <RotateCcw className="size-4" /> : <Shuffle className="size-4" />}{deck ? t.path.typeRetry : showOffer ? t.path.mixedRetryFree : t.path.mixedRetry}
           </Button>
           <button type="button" onClick={onBack} className={buttonVariants({ variant: "ghost", className: "w-full rounded-full" })}>
             {deck ? t.path.typeBack : t.path.backToMap}
           </button>
         </div>
+        {!review && wrong.length > 0 && <WrongList wrong={wrong} onReview={() => onReview(wrong)} />}
+        <DailyProgress outcome={activity} />
       </m.div>
     </div>
   );

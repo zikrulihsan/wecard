@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { m } from "framer-motion";
 import { Check, ChevronRight, Gift, Lock, Play } from "lucide-react";
 import { SeriesBanner } from "@/components/store/series-poster";
 import { seriesCover } from "@/lib/series-covers";
 import PathPage from "@/pages/path";
-import { GuestCheckout } from "@/components/store/guest-checkout";
+import { CheckoutSheet } from "@/components/store/checkout-sheet";
+import { OrderNotice, useOrderStatus } from "@/components/store/order-notice";
 import { LocalPlay } from "@/components/game/local-play";
-import { trackSale } from "@/lib/analytics";
+import { trackOfferOpen, trackSale } from "@/lib/analytics";
 import { assignStances } from "@/lib/cards/stance";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { BackLink } from "@/components/nav/back-link";
@@ -17,6 +18,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { toGameCards } from "@/lib/cards/to-game-cards";
 import { startCheckout, type CheckoutProduct } from "@/lib/checkout";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
+import { clearPendingOrder, readPendingOrder, resumeUrl, useBackFromPayment } from "@/lib/pending-order";
 import { formatIdr } from "@/lib/pricing";
 import { fetchPremiumCatalog, shortVolumeName, type PremiumSeries, type PremiumVolume } from "@/lib/premium";
 import { createClient } from "@/lib/supabase/client";
@@ -45,7 +47,6 @@ function chapterTitle(series: PremiumSeries, volume: PremiumVolume) {
  */
 export default function SeriesPage() {
   const { t, language } = useI18n();
-  const navigate = useNavigate();
   const { slug = "" } = useParams();
   const signedIn = useSignedIn();
   const [state, setState] = useState<State>({ status: "loading" });
@@ -53,8 +54,22 @@ export default function SeriesPage() {
   const [preview, setPreview] = useState<{ volume: PremiumVolume; cards: GameCard[] } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Tamu yang menekan Beli: form email untuk produk itu (00017).
-  const [guestBuy, setGuestBuy] = useState<{ product: CheckoutProduct; priceIdr: number; name: string } | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Lembar bayar: `null` tertutup, `volumeId` null berarti paket lengkap.
+  // ?beli=1 atau ?beli=<volume>: kembali dari masuk dengan Google di lembar ini.
+  const wantsToBuy = searchParams.get("beli");
+  const [offer, setOffer] = useState<{ volumeId: string | null } | null>(
+    () => (wantsToBuy ? { volumeId: wantsToBuy === "1" ? null : wantsToBuy } : null)
+  );
+  const [pending, setPending] = useState(() => readPendingOrder(slug));
+  const [failedSeen, setFailedSeen] = useState(false);
+  const returnedOrder = searchParams.get("order");
+  const orderId = returnedOrder ?? pending?.orderId ?? null;
+  const { order, refresh } = useOrderStatus(orderId);
+  useBackFromPayment(() => {
+    setBusy(null);
+    setPending(readPendingOrder(slug));
+  });
   const [episodes, setEpisodes] = useState<Episode[]>([]);
 
   useEffect(() => {
@@ -67,7 +82,7 @@ export default function SeriesPage() {
       });
     return () => { active = false; };
     // signedIn ikut dependensi: status "sudah dimiliki" berubah setelah masuk.
-  }, [slug, retry, signedIn]);
+  }, [slug, retry, signedIn, refresh]);
 
   const viewed = state.series;
   const viewedId = useRef<string | null>(null);
@@ -76,6 +91,20 @@ export default function SeriesPage() {
     viewedId.current = viewed.id;
     trackSale("view_item", { id: viewed.id, name: viewed.name, category: "series", priceIdr: viewed.priceIdr });
   }, [viewed]);
+
+  // Pesanan yang sudah tuntas (lunas di akun, atau gagal) tidak perlu diingat.
+  // Pesanan tamu yang lunas tetap diingat sampai ia masuk.
+  const settled = order?.state === "failed" || (order?.state === "paid" && !order.guest);
+  useEffect(() => { if (settled) clearPendingOrder(slug); }, [settled, slug]);
+
+  useEffect(() => {
+    if (!wantsToBuy) return;
+    trackOfferOpen(slug, "resume_login");
+    setSearchParams((params) => {
+      params.delete("beli");
+      return params;
+    }, { replace: true });
+  }, [wantsToBuy, slug, setSearchParams]);
 
   // Episode tiap chapter. Gagal dimuat pun halaman tetap jalan, hanya tanpa daftar episode.
   const volumeIds = state.series?.volumes.map((volume) => volume.id).join(",") ?? "";
@@ -95,6 +124,16 @@ export default function SeriesPage() {
       });
     return () => { active = false; };
   }, [volumeIds]);
+
+  // Bilah harga di bawah layar, selama tombol di kartu harganya tidak terlihat.
+  const [offerButton, setOfferButton] = useState<HTMLElement | null>(null);
+  const [offerVisible, setOfferVisible] = useState(false);
+  useEffect(() => {
+    if (!offerButton) return;
+    const observer = new IntersectionObserver(([entry]) => setOfferVisible(entry.isIntersecting), { rootMargin: "0px 0px -80px 0px" });
+    observer.observe(offerButton);
+    return () => observer.disconnect();
+  }, [offerButton]);
 
   if (state.status === "ready" && !state.series) return <NotFound />;
 
@@ -120,25 +159,19 @@ export default function SeriesPage() {
     setPreview({ volume, cards: assignStances(toGameCards(rows)) });
   }
 
-  async function buy(product: CheckoutProduct, priceIdr: number, name: string) {
-    if (!signedIn) {
-      // Hadiah tetap butuh akun; beli untuk diri sendiri cukup dengan email.
-      if ("gift" in product && product.gift) {
-        navigate(`/login?redirect=${encodeURIComponent(`/seri/${slug}`)}`);
-        return;
-      }
-      setGuestBuy({ product, priceIdr, name });
-      return;
-    }
-    const key = "categoryId" in product ? product.categoryId : "seriesId" in product ? product.seriesId : "";
-    setBusy(`${product.product}:${key}:${"gift" in product && product.gift ? "gift" : "self"}`);
+  function openOffer(from: "card" | "bar" | "locked", volumeId: string | null = null) {
+    setOffer({ volumeId });
+    trackOfferOpen(slug, from);
+  }
+
+  /** Hadiah tidak lewat lembar bayar: pembelinya sudah masuk dan sudah memilih. */
+  async function buyGift(product: CheckoutProduct, priceIdr: number, name: string) {
+    setBusy("gift");
     setError(null);
     const result = await startCheckout(product, { name, priceIdr });
     if (result.error) {
       setBusy(null);
-      setError(result.error === "already_owned" ? t.premium.alreadyOwned
-        : result.error === "payments_unavailable" ? t.premium.paymentsSoon
-        : t.premium.buyError);
+      setError(result.error === "payments_unavailable" ? t.premium.paymentsSoon : t.premium.buyError);
     }
   }
 
@@ -159,7 +192,8 @@ export default function SeriesPage() {
               <div className="text-7xl">✨</div>
               <h1 className="text-3xl font-bold">{t.premium.previewDoneTitle}</h1>
               <p className="leading-relaxed text-muted-foreground">{t.premium.previewDoneBody(volume.cardTotal - volume.previewCount)}</p>
-              <Button size="lg" className="w-full rounded-full" onClick={() => setPreview(null)}>{t.premium.backToSeries}</Button>
+              <Button size="lg" className="w-full rounded-full" onClick={() => { setPreview(null); openOffer("locked"); }}>{t.checkout.offerCta(formatIdr(series.priceIdr))}</Button>
+              <Button size="lg" variant="ghost" className="w-full rounded-full" onClick={() => setPreview(null)}>{t.common.back}</Button>
             </m.div>
           </div>
         )}
@@ -206,27 +240,73 @@ export default function SeriesPage() {
           ) : (
             <p className="text-sm text-muted-foreground">{t.premium.seriesIncludes}</p>
           )}
-          <div className="flex gap-2">
-            <Button size="lg" className="flex-1 rounded-full" disabled={busy !== null} onClick={() => buy({ product: "series", seriesId: series.id }, series.priceIdr, series.name)}>
-              {t.premium.buySeries(formatIdr(series.priceIdr))}
+          <div ref={setOfferButton} className="flex gap-2">
+            <Button size="lg" className="h-12 flex-1 rounded-full text-base" onClick={() => openOffer("card")}>
+              {t.checkout.offerCta(formatIdr(series.priceIdr))}
             </Button>
             {signedIn && (
-              <Button size="lg" variant="outline" className="rounded-full" disabled={busy !== null} aria-label={t.premium.gift} onClick={() => buy({ product: "series", seriesId: series.id, gift: true }, series.priceIdr, series.name)}>
+              <Button size="lg" variant="outline" className="h-12 rounded-full" disabled={busy !== null} aria-label={t.premium.gift} onClick={() => buyGift({ product: "series", seriesId: series.id, gift: true }, series.priceIdr, series.name)}>
                 <Gift className="size-4" />
               </Button>
             )}
           </div>
+          <p className="text-center text-xs text-muted-foreground">{t.checkout.onceShort}</p>
         </div>
       )}
 
       {error && <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
-
-      {guestBuy && signedIn === false && (
-        <div ref={(node) => node?.scrollIntoView({ behavior: "smooth", block: "center" })}>
-          <GuestCheckout key={JSON.stringify(guestBuy.product)} product={guestBuy.product} name={guestBuy.name} priceIdr={guestBuy.priceIdr} />
-        </div>
-      )}
         </>
+    );
+  }
+
+  const itemTotal = (series: PremiumSeries) => series.volumes.reduce((sum, volume) => sum + volume.cardTotal, 0);
+
+  function buyBar(series: PremiumSeries) {
+    if (series.owned || offerVisible || order?.state === "paid") return null;
+    return (
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-neutral-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+        <div className="mx-auto flex max-w-screen-sm items-center gap-3">
+          <p className="min-w-0 flex-1 leading-tight">
+            <span className="block truncate text-sm text-muted-foreground">{t.checkout.barTitle(itemTotal(series), series.hasPath)}</span>
+            <span className="block text-lg font-bold tabular-nums">Rp {formatIdr(series.priceIdr)}</span>
+          </p>
+          <Button size="lg" className="h-11 rounded-full px-6 text-base" onClick={() => openOffer("bar")}>{t.checkout.barCta}</Button>
+        </div>
+      </div>
+    );
+  }
+
+  function sheet(series: PremiumSeries) {
+    if (series.owned) return null;
+    return (
+      <CheckoutSheet
+        series={series}
+        volumeId={offer?.volumeId ?? null}
+        open={offer !== null && signedIn !== null}
+        signedIn={signedIn === true}
+        onClose={() => setOffer(null)}
+      />
+    );
+  }
+
+  /** Status pesanan: selalu setelah kembali dari halaman bayar, dan untuk pesanan tersimpan yang perlu ditindaklanjuti. */
+  function renderOrder() {
+    if (!order || (order.state === "failed" && failedSeen)) return null;
+    if (!returnedOrder && order.state !== "pending" && order.state !== "paid") return null;
+    if (order.state === "pending" && !returnedOrder && !resumeUrl(pending)) return null;
+    return (
+      <OrderNotice
+        {...order}
+        returnTo={`/seri/${slug}`}
+        failedText={t.checkout.failed}
+        resume={pending?.orderId === orderId ? resumeUrl(pending) : null}
+        onDismiss={() => {
+          clearPendingOrder(slug);
+          setPending(null);
+          setFailedSeen(true);
+          setSearchParams((params) => { params.delete("order"); return params; }, { replace: true });
+        }}
+      />
     );
   }
 
@@ -237,19 +317,29 @@ export default function SeriesPage() {
   // soal, seperti aplikasi streaming. Header dan kartu beli tetap dari sini.
   if (state.status === "ready" && series?.hasPath) {
     return (
+      <>
       <PathPage
         embed={{
           slug: series.slug,
           top: (
             <>
               <BackLink href="/store" right={<LanguageSwitcher />}>{t.store.title}</BackLink>
+              {renderOrder()}
               {renderHeader(series)}
             </>
           ),
-          middle: <div id="beli" className="scroll-mt-4 space-y-3">{renderBuy(series)}</div>,
-          onBuy: () => document.getElementById("beli")?.scrollIntoView({ behavior: "smooth", block: "center" }),
+          middle: (
+            <>
+              <div className="space-y-3">{renderBuy(series)}</div>
+              {buyBar(series)}
+            </>
+          ),
+          onBuy: () => openOffer("locked"),
+          refresh,
         }}
       />
+      {sheet(series)}
+      </>
     );
   }
 
@@ -262,9 +352,11 @@ export default function SeriesPage() {
             <LoadError title={t.premium.notFoundTitle} onRetry={() => { setState({ status: "loading" }); setRetry((v) => v + 1); }} />
           ) : (
             <>
+              {renderOrder()}
+
               {renderHeader(series)}
 
-              {renderBuy(series)}
+              <div className="space-y-3">{renderBuy(series)}</div>
 
               <section className="space-y-3">
                 <h2 className="text-lg font-semibold">{t.premium.chapters}</h2>
@@ -338,11 +430,11 @@ export default function SeriesPage() {
                             {t.premium.tryFree(volume.previewCount)}
                           </Button>
                         )}
-                        <Button className="flex-1 rounded-full" disabled={busy !== null} onClick={() => buy({ product: "volume", categoryId: volume.id }, volume.priceIdr, volume.name)}>
+                        <Button className="flex-1 rounded-full" disabled={busy !== null} onClick={() => openOffer("card", volume.id)}>
                           {t.premium.buyVolume(formatIdr(volume.priceIdr))}
                         </Button>
                         {signedIn && (
-                          <Button variant="ghost" size="icon" className="rounded-full" disabled={busy !== null} aria-label={t.premium.gift} onClick={() => buy({ product: "volume", categoryId: volume.id, gift: true }, volume.priceIdr, volume.name)}>
+                          <Button variant="ghost" size="icon" className="rounded-full" disabled={busy !== null} aria-label={t.premium.gift} onClick={() => buyGift({ product: "volume", categoryId: volume.id, gift: true }, volume.priceIdr, volume.name)}>
                             <Gift className="size-4" />
                           </Button>
                         )}
@@ -352,9 +444,11 @@ export default function SeriesPage() {
                   );
                 })}
               </section>
+              {buyBar(series)}
             </>
           )}
       </div>
+      {series && sheet(series)}
     </div>
   );
 }
