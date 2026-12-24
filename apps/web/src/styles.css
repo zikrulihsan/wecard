@@ -77,6 +77,19 @@ body {
 }
 
 /*
+ * Bilah yang menempel di bawah layar. Di sebagian browser iPhone (mis. Chrome
+ * di iOS 26) halaman masih terlihat di bawah batas `bottom: 0`, jadi isi
+ * halaman menyembul di bawah bilah. Latar bilahnya diteruskan melewati batas itu.
+ */
+.bleed-bottom::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 6rem;
+  background: inherit;
+}
+
+/*
  * Tinggi bottom nav termasuk safe area: padding bawah <main> di AppLayout dan
  * posisi lembar yang menempel di atas nav. Layar main (sesi) tidak memakai
  * nav sama sekali dan memenuhi layar (h-dvh).

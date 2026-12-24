@@ -130,7 +130,7 @@ def main() -> int:
 --
 -- Tiap chapter berisi 2 episode, tiap episode 2 level x {PER_LEVEL} soal.
 -- Rujukan utama: Al-Qur'an, kitab hadis, Ar-Rahiq al-Makhtum, dan Sirah Ibnu
--- Hisyam. Hal yang diperselisihkan ulama disebut di pembahasannya.
+-- Hisyam. Hal yang diperselisihkan ulama sengaja tidak dimasukkan.
 --
 -- PERHATIAN: begitu dijalankan di database produksi, seri ini langsung
 -- terlihat di Toko tanpa menunggu rilis web.

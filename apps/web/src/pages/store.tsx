@@ -5,7 +5,7 @@ import { ShareActions } from "@/components/share/share-actions";
 import { SupportContact } from "@/components/legal/site-footer";
 import { OrderNotice, useOrderStatus } from "@/components/store/order-notice";
 import { Input } from "@/components/ui/input";
-import { fetchPremiumCatalog, giftUrl, type PremiumSeries } from "@/lib/premium";
+import { cachedPremiumCatalog, fetchPremiumCatalog, giftUrl, type PremiumSeries } from "@/lib/premium";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LoadError } from "@/components/ui/load-error";
@@ -68,7 +68,10 @@ function sortCatalog(catalog: PremiumSeries[]) {
 
 function Catalog({ refresh }: { refresh: number }) {
   const { t, language } = useI18n();
-  const [catalog, setCatalog] = useState<PremiumSeries[] | null | "error">(null);
+  const [catalog, setCatalog] = useState<PremiumSeries[] | null | "error">(() => {
+    const cached = cachedPremiumCatalog();
+    return cached ? sortCatalog(cached) : null;
+  });
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
@@ -76,7 +79,8 @@ function Catalog({ refresh }: { refresh: number }) {
       .then((value) => { if (active) setCatalog(sortCatalog(value)); })
       .catch((cause) => {
         console.error("[toko] gagal memuat katalog", cause);
-        if (active) setCatalog("error");
+        // Isi dari cache tetap ditampilkan kalau penyegarannya gagal.
+        if (active) setCatalog((current) => (Array.isArray(current) ? current : "error"));
       });
     return () => { active = false; };
   }, [refresh, retry]);
