@@ -1,4 +1,4 @@
-import { CtaLink } from "@/components/landing/cta";
+import { SecondaryCta } from "@/components/landing/cta";
 import { Faq } from "@/components/landing/faq";
 import { SiteFooter } from "@/components/legal/site-footer";
 import { Hero } from "@/components/landing/hero";
@@ -45,8 +45,12 @@ export default function LandingPage() {
             {t.landing.finalCta.body(AI_GENERATION_LIMIT)}
           </p>
           <div className="flex flex-col justify-center gap-3 pt-2 sm:flex-row">
-            <CtaLink href="/home" tone="light">{t.landing.finalCta.tryButton}</CtaLink>
-            <CtaLink href="/register" tone="ghost">{t.landing.finalCta.button}</CtaLink>
+            <SecondaryCta href="/home" className="border-white text-pink-700">
+              {t.landing.finalCta.tryButton}
+            </SecondaryCta>
+            <SecondaryCta href="/register" className="border-white/70 bg-transparent text-white hover:border-white hover:bg-white/10 hover:text-white">
+              {t.landing.finalCta.button}
+            </SecondaryCta>
           </div>
         </div>
       </section>

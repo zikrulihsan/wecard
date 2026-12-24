@@ -41,9 +41,9 @@ const variants = cva(
 )
 
 /**
- * `cn` membuang kelas bawaan yang ditimpa `className`. Tanpa itu keduanya
- * tersisa dan urutan CSS yang menentukan: `rounded-full` kalah dari
- * `rounded-lg`, jadi tautan berbentuk tombol sudutnya kotak.
+ * Gaya tombol untuk elemen lain (biasanya <Link>). Lewat `cn`, supaya class
+ * tambahan menggantikan bawaannya; cva saja hanya menyambung teks, jadi
+ * `rounded-full` pernah kalah oleh `rounded-lg` dan tombolnya jadi kotak.
  */
 function buttonVariants(props?: Parameters<typeof variants>[0]) {
   return cn(variants(props))

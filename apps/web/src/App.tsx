@@ -183,7 +183,7 @@ function IndonesianSeries({ children }: { children: ReactNode }) {
 
 function AuthLayout() {
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-pink-50 via-rose-50 to-orange-50 px-6 py-12">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center bg-gradient-to-br from-pink-50 via-rose-50 to-orange-50 px-4 py-16 sm:px-6">
       <LanguageSwitcher className="absolute top-4 right-4" />
       <div className="w-full max-w-md"><Outlet /></div>
     </div>

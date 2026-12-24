@@ -46,26 +46,26 @@ export default function ConfirmLinkPage() {
   }
 
   return (
-    <Card className="rounded-3xl px-2 py-8 shadow-xl sm:px-6 sm:py-10">
-      <CardHeader className="text-center">
+    <Card className="gap-6 rounded-3xl py-8 shadow-xl">
+      <CardHeader className="px-6 text-center sm:px-8">
         <img src="/icon.svg" alt="FlipCard" width={64} height={64} className="mx-auto mb-3 size-16" />
         <CardTitle className="text-2xl font-bold tracking-tight">{invalid ? t.auth.linkInvalidTitle : t.auth.loginTitle}</CardTitle>
         <CardDescription className="text-balance" role={invalid ? "alert" : undefined}>
           {invalid ? t.auth.linkInvalidBody : t.auth.confirmLinkBody}
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="px-6 sm:px-8">
         {failure === "unreachable" && (
-          <div role="alert" className="mb-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <div role="alert" className="mb-4 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
             {t.auth.loginUnreachable}
           </div>
         )}
         {invalid ? (
-          <Link to="/login" className={cn(buttonVariants({ size: "lg" }), "h-11 w-full rounded-full")}>
+          <Link to="/login" className={cn(buttonVariants({ size: "lg" }), "h-12 w-full rounded-full text-base font-semibold")}>
             {t.auth.backToLogin}
           </Link>
         ) : (
-          <Button type="button" size="lg" className="h-11 w-full rounded-full" disabled={pending} onClick={signIn}>
+          <Button type="button" size="lg" className="h-12 w-full rounded-full text-base font-semibold" disabled={pending} onClick={signIn}>
             {pending ? t.auth.finishing : t.auth.confirmLinkButton}
           </Button>
         )}
