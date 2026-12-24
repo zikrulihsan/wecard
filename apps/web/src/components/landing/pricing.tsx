@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import { CtaLink } from "./cta";
+import { PrimaryCta, SecondaryCta } from "./cta";
 import { AI_GENERATION_LIMIT } from "@/lib/ai/quota";
 import { FREE_CARD_SWAPS, FREE_REGENERATIONS } from "@/lib/credits";
 import {
@@ -60,8 +60,8 @@ export function Pricing() {
               <Item>{p.freePlay}</Item>
             </ul>
 
-            <div className="mt-8 pt-2">
-              <CtaLink href="/register" tone="outline" className="w-full">{p.freeCta}</CtaLink>
+            <div className="mt-auto pt-8">
+              <SecondaryCta href="/register" className="w-full">{p.freeCta}</SecondaryCta>
             </div>
           </div>
 
@@ -96,12 +96,16 @@ export function Pricing() {
               <Item>{p.topupFailed}</Item>
             </ul>
 
-            <div className="mt-8 pt-2">
+            <div className="mt-auto pt-8">
               {CREDITS_ON_SALE ? (
-                <CtaLink href="/kredit" className="w-full">{p.buy}</CtaLink>
+                <PrimaryCta href="/kredit" className="w-full">
+                  {p.buy}
+                </PrimaryCta>
               ) : (
-                // Teks biasa, supaya tidak dikira tombol.
-                <p role="status" className="flex min-h-12 items-center justify-center text-center text-sm text-neutral-500">
+                <p
+                  role="status"
+                  className="flex min-h-12 items-center justify-center rounded-full bg-neutral-100 px-6 text-center text-base font-semibold text-neutral-500"
+                >
                   {p.closedTitle}
                 </p>
               )}

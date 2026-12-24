@@ -2,13 +2,13 @@ import { useState } from "react";
 
 const LEVEL_TIMER_KEY = "flipcard:path-level-timer";
 
-/** Pilihan timer di level, disimpan di perangkat. Default mati. */
+/** Pilihan timer latihan, disimpan di perangkat. Nyala sampai pemain mematikannya. */
 export function useLevelTimer(): [boolean, (on: boolean) => void] {
   const [on, setOn] = useState(() => {
     try {
-      return localStorage.getItem(LEVEL_TIMER_KEY) === "1";
+      return localStorage.getItem(LEVEL_TIMER_KEY) !== "0";
     } catch {
-      return false;
+      return true;
     }
   });
   const set = (value: boolean) => {

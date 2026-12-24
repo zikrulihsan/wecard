@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2, RotateCcw } from "lucide-react";
 import { CardDisplay } from "@/components/cards/card-display";
-import { CtaLink } from "@/components/landing/cta";
+import { PrimaryCta } from "@/components/landing/cta";
 import { HeroCardStack } from "@/components/landing/hero-card-stack";
 import { LegalLinks, SupportContact } from "@/components/legal/site-footer";
 import { deckThemeVars } from "@/lib/deck-theme";
@@ -79,8 +79,13 @@ export default function ThemeLandingPage({ slug }: { slug: ThemeSlug }) {
                 {theme.hero.body}
               </p>
               <div className="flex flex-col gap-3 sm:flex-row sm:justify-center md:justify-start">
-                <CtaLink href={seriesPath}>{theme.hero.primaryCta}</CtaLink>
-                <CtaLink href="#coba" tone="outline">{theme.hero.secondaryCta}</CtaLink>
+                <PrimaryCta href={seriesPath}>{theme.hero.primaryCta}</PrimaryCta>
+                <a
+                  href="#coba"
+                  className="inline-flex min-h-12 items-center justify-center rounded-full border border-neutral-300 bg-white/80 px-8 text-base font-semibold text-neutral-800 transition hover:border-pink-300 hover:text-pink-600"
+                >
+                  {theme.hero.secondaryCta}
+                </a>
               </div>
               <p className="text-sm text-neutral-500">{theme.hero.footnote}</p>
             </div>
@@ -189,7 +194,12 @@ export default function ThemeLandingPage({ slug }: { slug: ThemeSlug }) {
         <div className="relative mx-auto max-w-2xl space-y-6 text-center">
           <h2 className="text-3xl font-bold tracking-tight md:text-5xl">{theme.finalCta.title}</h2>
           <p className="text-lg text-pink-50">{theme.finalCta.body}</p>
-          <CtaLink href={seriesPath} tone="light">{theme.finalCta.button}</CtaLink>
+          <Link
+            to={seriesPath}
+            className="inline-flex h-12 items-center justify-center rounded-full bg-white px-8 text-base font-semibold text-pink-600 shadow-lg transition hover:bg-pink-50"
+          >
+            {theme.finalCta.button}
+          </Link>
         </div>
       </section>
 

@@ -118,7 +118,7 @@ export function stopwatch(): () => number {
 // ---------------------------------------------------------------------------
 
 export type PlayInfo = {
-  source: "deck" | "free_deck" | "shared_link" | "series_preview" | "series_practice" | "series_level" | "series_exam" | "series_tryout" | "samples";
+  source: "deck" | "free_deck" | "shared_link" | "series_preview" | "series_practice" | "series_level" | "series_exam" | "series_mixed" | "samples";
   /** Slug atau nama deck resmi. Deck buatan pengguna selalu "custom". */
   deck: string;
 };
