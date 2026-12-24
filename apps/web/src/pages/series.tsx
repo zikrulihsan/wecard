@@ -206,7 +206,7 @@ export default function SeriesPage() {
       <header className="space-y-4">
         <SeriesBanner slug={series.slug} theme={series.theme}>
           <p className="text-[11px] font-semibold uppercase tracking-widest text-white/85">
-            {seriesCover(series.slug)?.category[language] ?? t.premium.eyebrow} · {series.language.toUpperCase()}
+            {seriesCover(series.slug)?.category[language] ?? t.premium.eyebrow}
           </p>
           <h1 className="max-w-[70%] text-2xl font-extrabold leading-tight drop-shadow sm:text-4xl">{series.name}</h1>
           <p className="text-sm text-white/90">
@@ -240,17 +240,22 @@ export default function SeriesPage() {
           ) : (
             <p className="text-sm text-muted-foreground">{t.premium.seriesIncludes}</p>
           )}
-          <div ref={setOfferButton} className="flex gap-2">
-            <Button size="lg" className="h-12 flex-1 rounded-full text-base" onClick={() => openOffer("card")}>
+          <div ref={setOfferButton}>
+            <Button size="lg" className="h-12 w-full rounded-full text-base" onClick={() => openOffer("card")}>
               {t.checkout.offerCta(formatIdr(series.priceIdr))}
             </Button>
-            {signedIn && (
-              <Button size="lg" variant="outline" className="h-12 rounded-full" disabled={busy !== null} aria-label={t.premium.gift} onClick={() => buyGift({ product: "series", seriesId: series.id, gift: true }, series.priceIdr, series.name)}>
-                <Gift className="size-4" />
-              </Button>
-            )}
           </div>
           <p className="text-center text-xs text-muted-foreground">{t.checkout.onceShort}</p>
+          {signedIn && (
+            <button
+              type="button"
+              disabled={busy !== null}
+              className="mx-auto flex items-center gap-1.5 py-1 text-sm font-medium text-neutral-600 hover:text-foreground disabled:opacity-60"
+              onClick={() => buyGift({ product: "series", seriesId: series.id, gift: true }, series.priceIdr, series.name)}
+            >
+              <Gift className="size-4" />{t.premium.giftSeries}
+            </button>
+          )}
         </div>
       )}
 
@@ -264,7 +269,7 @@ export default function SeriesPage() {
   function buyBar(series: PremiumSeries) {
     if (series.owned || offerVisible || order?.state === "paid") return null;
     return (
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-neutral-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+      <div className="bleed-bottom fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto flex max-w-screen-sm items-center gap-3">
           <p className="min-w-0 flex-1 leading-tight">
             <span className="block truncate text-sm text-muted-foreground">{t.checkout.barTitle(itemTotal(series), series.hasPath)}</span>

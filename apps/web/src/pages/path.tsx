@@ -45,6 +45,7 @@ import {
   type RecordOutcome,
 } from "@/lib/path/api";
 import {
+  EXAM_MAX_CARDS,
   MIXED_MAX_CARDS,
   PASS_PERCENT,
   SECONDS_PER_CARD,
@@ -467,7 +468,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
   const daily = readDailyStatus(slug);
   const nextStep = map ? findNextStep(map, volumeIndex) : null;
   const decks = volume ? practiceDecks(slug, volume) : [];
-  // Ringkasan bintang/beruntun dan ajakan masuk baru berarti setelah main sekali.
+  // Ajakan menyimpan progres baru berarti setelah main sekali.
   const played = Boolean(stars && stars.earned > 0) || daily.streak > 0 || daily.today > 0;
 
   function openLevel(map: PathMap, volume: PathVolume, topic: PathTopic, level: PathLevel) {
@@ -497,7 +498,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
   return (
     <div
       style={map ? deckThemeVars(map.theme) : undefined}
-      className="relative min-h-dvh bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-4 py-8 pb-28"
+      className="relative isolate min-h-dvh bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-4 py-8 pb-32"
     >
       <div className="mx-auto max-w-screen-sm space-y-5">
         {embed ? embed.top : <BackLink href={`/seri/${slug}`} right={<LanguageSwitcher />}>{map?.name ?? "FlipCard"}</BackLink>}
@@ -523,42 +524,6 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                 </>
               )}
 
-              {/* Ringkasan satu baris: hari beruntun, bintang, target harian, dan
-                  tombol lanjut. Penjelasan seri sudah ada di halaman detail. */}
-              {(!embed || played) && <header className="flex items-center gap-1.5 rounded-2xl bg-white p-2 pl-2.5 shadow-sm">
-                {!embed && <h1 className="sr-only">{map.name}</h1>}
-                <span
-                  title={daily.atRisk ? t.path.streakAtRisk(daily.streak) : undefined}
-                  className={cn("shrink-0 rounded-full px-2 py-1 text-xs font-semibold", daily.streak > 0 ? "bg-orange-100 text-orange-700" : "bg-neutral-100 text-neutral-600")}
-                >
-                  🔥 {daily.streak > 0 ? t.path.streak(daily.streak) : t.path.streakStart}
-                </span>
-                <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-800">
-                  <Star className="size-3.5 fill-amber-400 text-amber-400" />{stars.earned}/{stars.max}
-                </span>
-                <span
-                  aria-label={t.path.dailyGoal(daily.today, daily.goal)}
-                  className={cn("shrink-0 rounded-full px-2 py-1 text-xs font-semibold", daily.today >= daily.goal ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-600")}
-                >
-                  🎯 {Math.min(daily.today, daily.goal)}/{daily.goal}
-                </span>
-                <span className="flex-1" />
-                {embed ? null : nextStep.kind === "play" ? (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => start(map, nextStep.node)}
-                    className="flex shrink-0 items-center gap-1 rounded-full bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white active:scale-95 disabled:opacity-60"
-                  >
-                    <Play className="size-3.5 fill-white" />{stars.earned === 0 ? t.path.startShort : t.path.continue}
-                  </button>
-                ) : nextStep.kind === "buy" ? (
-                  <button type="button" onClick={goBuy} className="flex shrink-0 items-center gap-1 rounded-full bg-amber-400 px-3 py-1.5 text-xs font-semibold text-neutral-900">
-                    <Crown className="size-3.5" />{t.path.buyShort}
-                  </button>
-                ) : null}
-              </header>}
-
               {signedIn === false && (!embed || played) && (
                 <Link
                   to={`/login?redirect=${encodeURIComponent(pagePath)}`}
@@ -570,25 +535,20 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
 
               {embed && <h2 id="pilih-topik" className="scroll-mt-4 pt-2 text-lg font-semibold">{t.path.pickTopicTitle}</h2>}
 
-              <nav className="flex gap-2 overflow-x-auto" aria-label={t.premium.volumes}>
+              <nav className="grid auto-cols-fr grid-flow-col gap-2" aria-label={t.premium.volumes}>
                 {map.volumes.map((item, index) => {
-                  const done = item.topics.reduce((sum, topic) => sum + topic.levels.filter((level) => level.passed).length, 0);
-                  const total = item.topics.reduce((sum, topic) => sum + topic.levels.length, 0);
                   return (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => setTab(index)}
                       className={cn(
-                        "shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors",
+                        "min-w-0 truncate rounded-full px-3 py-2.5 text-sm font-semibold transition-colors",
                         item.id === volume.id ? "bg-neutral-900 text-white" : "bg-white text-neutral-600 shadow-sm"
                       )}
                       aria-pressed={item.id === volume.id}
                     >
                       {volumeTabLabel(map, item)}
-                      <span className={cn("ml-1.5 text-xs font-medium", item.id === volume.id ? "text-white/60" : "text-neutral-400")}>
-                        {done}/{total}
-                      </span>
                     </button>
                   );
                 })}
@@ -605,7 +565,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                       onClick={() => setMode(item)}
                       className={cn(
                         "flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold transition-colors",
-                        mode === item ? "bg-neutral-900 text-white" : "text-neutral-600"
+                        mode === item ? "bg-neutral-100 text-neutral-900" : "text-neutral-500"
                       )}
                     >
                       {item === "path" ? <Medal className="size-4" /> : <Layers className="size-4" />}
@@ -702,7 +662,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
       </div>
 
       {(notice || busy) && (
-        <div className="fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <m.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -785,6 +745,19 @@ function OfferCard({ title, body, priceIdr, onBuy }: { title: string; body: stri
   );
 }
 
+/** Dua baris di bawah lingkaran: nama level, lalu bintangnya atau isinya. */
+function LevelCaption({ title, stars, free = false, count }: { title: string; stars: number; free?: boolean; count: number }) {
+  const t = useT();
+  return (
+    <>
+      <span className="text-xs font-semibold text-neutral-700">{title}</span>
+      {stars > 0
+        ? <StarRow stars={stars} className="h-4" />
+        : <span className={cn("text-[11px] leading-4", free ? "font-semibold text-emerald-700" : "text-muted-foreground")}>{free ? t.path.free : t.path.levelCards(count)}</span>}
+    </>
+  );
+}
+
 function TopicPath({
   volume,
   topic,
@@ -815,9 +788,9 @@ function TopicPath({
           <span className="flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
             <Medal className="size-3.5" />{t.path.examBadge}
           </span>
-        ) : (
-          <span className="text-xs font-medium text-muted-foreground">{passedCount}/{topic.levels.length}</span>
-        )}
+        ) : passedCount > 0 ? (
+          <span className="shrink-0 text-xs font-medium text-muted-foreground">{t.path.levelsPassed(passedCount, topic.levels.length)}</span>
+        ) : null}
       </header>
       <ol className="relative flex items-start">
         {/* Garis jalur di belakang lingkaran level. */}
@@ -833,7 +806,7 @@ function TopicPath({
           const current = unlocked && !level.passed;
           return (
             <li key={level.stage} className="relative flex flex-1 flex-col items-center gap-1">
-              {/* Denyut dan label "Gratis" di luar tombol: tidak terpotong, tidak menimpa angka. */}
+              {/* Denyut di luar tombol supaya tidak terpotong. */}
               <div className="relative size-12">
                 {current && highlight === level.stage && !reduceMotion && (
                   <m.span
@@ -866,16 +839,15 @@ function TopicPath({
                 >
                   {current ? (
                     <span className="flex size-full items-center justify-center rounded-full bg-white">{level.stage}</span>
-                  ) : unlocked || level.passed ? level.stage : !access ? <Crown className="size-4 text-amber-500" /> : <Lock className="size-4" />}
+                  ) : unlocked || level.passed ? level.stage : <Lock className="size-4" />}
                 </button>
-                {level.free && !volume.owned && (
-                  <span className="pointer-events-none absolute -top-2 left-1/2 z-10 -translate-x-1/2 rounded-full bg-emerald-500 px-1.5 text-[10px] font-semibold leading-4 text-white ring-2 ring-white">
-                    {t.path.free}
-                  </span>
-                )}
               </div>
-              <StarRow stars={level.stars} />
-              <span className="text-[11px] text-muted-foreground">{t.path.levelCards(level.cardTotal)}</span>
+              <LevelCaption
+                title={t.path.level(level.stage)}
+                stars={level.stars}
+                free={level.free && !volume.owned}
+                count={level.cardTotal}
+              />
             </li>
           );
         })}
@@ -892,10 +864,9 @@ function TopicPath({
                 : "bg-neutral-100 text-neutral-400"
             )}
           >
-            {examOpen || topic.exam.passed ? <Medal className="size-5" /> : !volume.owned ? <Crown className="size-4 text-amber-500" /> : <Lock className="size-4" />}
+            {examOpen || topic.exam.passed ? <Medal className="size-5" /> : <Lock className="size-4" />}
           </button>
-          <StarRow stars={topic.exam.stars} />
-          <span className="text-[11px] text-muted-foreground">{t.path.exam}</span>
+          <LevelCaption title={t.path.exam} stars={topic.exam.stars} count={Math.min(topic.exam.cardTotal, EXAM_MAX_CARDS)} />
         </li>
       </ol>
     </article>
