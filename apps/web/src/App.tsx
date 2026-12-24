@@ -14,6 +14,7 @@ import { takeReferral } from "@/lib/share/local";
 import { useSignedIn } from "@/lib/supabase/use-signed-in";
 import { claimGuestOrders } from "@/lib/guest-checkout";
 import { clearCaches } from "@/lib/cache";
+import { prefetchSeriesCovers } from "@/lib/series-covers";
 import LandingPage from "@/pages/landing";
 
 const loadHome = () => import("@/pages/home");
@@ -163,7 +164,7 @@ function AppLayout() {
 }
 
 /** Seri yang pemain dan soalnya Indonesia saja; teks aplikasinya dikunci ke bahasa Indonesia. */
-const INDONESIAN_SERIES = new Set(["latihan-skd-cpns"]);
+const INDONESIAN_SERIES = new Set(["latihan-skd-cpns", "sirah-nabawiyah"]);
 
 /** Daftar level kini ada di halaman detail seri; tautan lama tetap jalan (?topik&main ikut). */
 function PathRedirect() {
@@ -194,6 +195,7 @@ export default function App() {
   const t = useT();
   const { pathname } = useLocation();
   useDocumentLanguage();
+  useEffect(prefetchSeriesCovers, []);
   return (
     <MotionProvider>
       <AnalyticsTracker />

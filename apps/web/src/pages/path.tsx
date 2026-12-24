@@ -664,7 +664,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                 </>
               )}
 
-              <p className="text-center text-xs text-muted-foreground">{t.path.rules(PASS_PERCENT)}</p>
+              <p className="text-center text-xs text-muted-foreground">{t.path.rules(PASS_PERCENT, map.volumes.every((item) => item.owned))}</p>
             </>
           )}
       </div>

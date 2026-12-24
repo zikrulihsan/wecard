@@ -29,7 +29,7 @@ export function SeriesPoster({
   return (
     <div className={cn("relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-gradient-to-br shadow-lg", DECK_THEME_STYLES[theme].card, className)}>
       {cover?.image ? (
-        <img src={cover.image} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover" />
+        <img src={cover.image} alt="" decoding="sync" className="absolute inset-0 size-full object-cover" />
       ) : (
         <span className="absolute inset-0 flex items-center justify-center pb-10 text-6xl" aria-hidden>{cover?.emoji ?? "🃏"}</span>
       )}
@@ -61,7 +61,7 @@ export function SeriesBanner({
   return (
     <div className={cn("relative aspect-[16/10] w-full overflow-hidden rounded-3xl bg-gradient-to-br shadow-xl sm:aspect-[16/9]", DECK_THEME_STYLES[theme].card)}>
       {cover?.banner ? (
-        <img src={cover.banner} alt="" decoding="async" className="absolute inset-0 size-full object-cover object-right" />
+        <img src={cover.banner} alt="" decoding="sync" className="absolute inset-0 size-full object-cover object-right" />
       ) : cover?.image ? (
         <>
           <img src={cover.image} alt="" aria-hidden decoding="async" className="absolute inset-0 size-full scale-125 object-cover opacity-70 blur-2xl" />

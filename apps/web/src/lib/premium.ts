@@ -1,3 +1,4 @@
+import { readCache, writeCache } from "@/lib/cache";
 import type { DeckLanguage, DeckTheme } from "@flipcard/types";
 import { createClient } from "@/lib/supabase/client";
 import { resolveDeckTheme } from "@/lib/deck-theme";
@@ -48,10 +49,21 @@ type RawSeries = {
   price_idr: number; has_path?: boolean; is_free?: boolean; owned: boolean; volumes: RawVolume[];
 };
 
+const CATALOG_CACHE_KEY = "premium-catalog";
+
+/**
+ * Katalog terakhir yang dimuat di tab ini, untuk ditampilkan seketika selagi
+ * `fetchPremiumCatalog()` menyegarkannya. Tidak disimpan di perangkat karena
+ * memuat status kepemilikan akun.
+ */
+export function cachedPremiumCatalog(): PremiumSeries[] | undefined {
+  return readCache<PremiumSeries[]>(CATALOG_CACHE_KEY);
+}
+
 export async function fetchPremiumCatalog(): Promise<PremiumSeries[]> {
   const { data, error } = await createClient().rpc("premium_catalog");
   if (error) throw error;
-  return ((data ?? []) as RawSeries[]).map((series) => ({
+  const catalog = ((data ?? []) as RawSeries[]).map((series) => ({
     id: series.id,
     slug: series.slug,
     name: series.name,
@@ -75,6 +87,8 @@ export async function fetchPremiumCatalog(): Promise<PremiumSeries[]> {
       owned: series.owned || volume.owned,
     })),
   }));
+  writeCache(CATALOG_CACHE_KEY, catalog);
+  return catalog;
 }
 
 /** Nama volume tanpa awalan nama seri: "Vol. 1: Everyday English". */
