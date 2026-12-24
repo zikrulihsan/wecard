@@ -7,7 +7,6 @@ import { LegalLinks, SupportContact } from "@/components/legal/site-footer";
 import { ScoreBars } from "@/components/premium/trial-result";
 import { deckThemeVars } from "@/lib/deck-theme";
 import { examPlan, readTrial } from "@/lib/path/trial";
-import { useSignedIn } from "@/lib/supabase/use-signed-in";
 import { CPNS_LANDING } from "@/lib/themes/cpns";
 import { THEME_PAGES } from "@/lib/themes/meta";
 import type { ThemeLanding } from "@/lib/themes/types";
@@ -31,7 +30,6 @@ export type ThemeSlug = keyof typeof THEMES;
 
 export default function ThemeLandingPage({ slug }: { slug: ThemeSlug }) {
   const theme: ThemeLanding = THEMES[slug];
-  const signedIn = useSignedIn();
   // Langsung ke soal pertama; kalau tesnya sudah selesai, ke hasilnya.
   const trialPath = `/seri/${theme.seriesSlug}?campur=1`;
   const [tested] = useState(() => readTrial(theme.seriesSlug) !== null);
@@ -63,7 +61,7 @@ export default function ThemeLandingPage({ slug }: { slug: ThemeSlug }) {
         <div className="absolute -top-10 right-0 -z-10 size-72 rounded-full bg-pink-200 opacity-40 blur-3xl" />
         <div className="mx-auto max-w-5xl">
           <Link
-            to={signedIn ? "/home" : "/"}
+            to="/"
             className="text-sm font-semibold text-pink-600 hover:underline"
           >
             FlipCard

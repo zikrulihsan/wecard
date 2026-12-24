@@ -11,7 +11,7 @@
  */
 
 /** Tujuan default kalau parameter tidak ada atau tidak lolos pemeriksaan. */
-export const DEFAULT_REDIRECT = "/home";
+export const DEFAULT_REDIRECT = "/";
 
 export function safePath(
   value: string | null | undefined,

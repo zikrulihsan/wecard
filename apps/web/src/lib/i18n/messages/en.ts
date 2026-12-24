@@ -51,18 +51,21 @@ export const en: Messages = {
   },
 
   landing: {
-    hero: {
-      pillars: "Play · Learn · Have fun together",
-      titleLead: "Free Time Together,",
-      titleAccent: "Never Awkward Again",
-      bodyLead:
-        "Draw a card: chat, a quiz showdown, or listening practice. Can't find the right one?",
-      bodyStrong: "Make your own with AI",
-      bodyEnd: ".",
-      tryFree: "Try free — no sign-up",
-      haveAccount: "I have an account",
-      footnote: (limit: number) =>
-        `Sign up free and get ${limit} AI decks`,
+    storeFront: {
+      title: "What do you want to play cards for today?",
+      body: "Pick one and start playing. Free, no sign-up.",
+      storeTitle: "In the Store",
+      needs: {
+        cpns: { label: "Pass the CPNS test", hint: "Practice questions, in Indonesian" },
+        partner: { label: "Talk with my partner", hint: "From silly to serious" },
+        kids: { label: "Play with my kids", hint: "Fun questions for parents and children" },
+        focus: { label: "Train my kid's focus", hint: "Listening and logic" },
+        character: { label: "Build my kid's character", hint: "Short stories: what would you do? In Indonesian" },
+        english: { label: "Speak better English", hint: "Speaking practice, together or solo" },
+        sirah: { label: "Learn the sirah", hint: "A quiz on the Prophet's life, in Indonesian" },
+      },
+      signIn: "Sign in",
+      seeAll: "See everything in the Store",
     },
     heroStack: {
       animate: (name: string) =>
@@ -220,28 +223,6 @@ export const en: Messages = {
         },
       ],
     },
-    packs: {
-      eyebrow: "Deck packs",
-      title: "Ready-made decks for a specific goal.",
-      body: "Try it free with no sign-up. If it fits, buy it once and keep it forever.",
-      cta: "Try free",
-      storeHint: "See every pack and its price in the",
-      storeLink: "Store",
-      items: {
-        cpns: {
-          eyebrow: "Indonesian civil service test 2026",
-          title: "Latihan SKD CPNS",
-          body: "TWK, TIU, and TKP questions following the latest outline, with explanations on the back of each card.",
-          points: ["621 questions, by level or by question type", "Free 10-question test that shows your weakest topic", "Practice 10 questions at a time while you wait"],
-        },
-        english: {
-          eyebrow: "English",
-          title: "English Speaking Practice",
-          body: "Speaking practice cards for English learners, from everyday talk to discussion.",
-          points: ["3 volumes, beginner to advanced", "Free, with every card open", "Play with a partner, a class, or a tutor"],
-        },
-      },
-    },
     pricing: {
       title: "Start free",
       body: "Built-in decks are free forever, no sign-up needed. Deck packs and AI credits are one-time purchases that never expire.",
@@ -349,6 +330,9 @@ export const en: Messages = {
     talkDifficulty: { easy: "Light", medium: "Deep", hard: "Intimate" },
     plainDifficulty: { easy: "Easy", medium: "Medium", hard: "Hard" },
     answerHeader: "✅ ANSWER",
+    openEndedLabel: "🧭 WHAT WOULD YOU DO?",
+    openEndedHint: "Answer in your own words",
+    openEndedHeader: "💛 SAMPLE ANSWER",
     stanceHeader: "🗣️ YOUR SIDE",
     stanceRule:
       "Open the discussion from this side and hold it to the end, whatever you really think. Everyone else is free to push back.",
@@ -469,6 +453,8 @@ export const en: Messages = {
     guestRegister: "Sign up free",
     deckLanguage: { id: "Deck in Indonesian", en: "Deck in English" },
     recent: "Recently played",
+    store: "Store",
+    storeAll: "See all",
     freeDecks: "Free decks",
     freeDecksHint: "Play right away, no sign-up. Tap and swipe the cards.",
     freeDeckCards: (count: number) => `${count} cards`,
@@ -735,6 +721,13 @@ export const en: Messages = {
     tileFree: "Free to try",
     tilePlay: "Play now",
     tileMeta: (chapters: number, total: number, unit: string) => `${chapters} chapters · ${total} ${unit}`,
+    tileMetaEditions: (editions: number, total: number, unit: string) => `${editions} editions · ${total} ${unit}`,
+    filterGroup: "Filter series",
+    shelfAll: "See all",
+    shelfBundle: (count: number, price: string) => `All ${count} editions · Rp ${price}`,
+    makeTitle: "Make your own with AI",
+    makeBody: "Any topic you like",
+    makeCta: "Start creating",
     title: "Deck Packs",
     storeSubtitle: "Ready-to-play deck collections. Try free first, buy if it fits.",
     catalogError: "Deck packs couldn't be loaded",
@@ -828,7 +821,6 @@ export const en: Messages = {
     title: "We couldn't find that page",
     body: "The link may have changed, or the deck was deleted. Your other decks are still on your home screen.",
     home: "Go home",
-    landing: "Front page",
   },
 
   trial: {
@@ -1008,7 +1000,7 @@ export const en: Messages = {
     title: (count: number, questions: boolean) => `Unlock all ${count} ${questions ? "questions" : "cards"}`,
     once: "one-time payment, yours forever",
     pathPoints: ["Every level and chapter exam in every topic", "An explanation for every question", "New chapters unlock at no extra cost"],
-    points: ["Every chapter unlocked at once", "New chapters unlock at no extra cost"],
+    points: ["Everything in the pack unlocked at once", "New additions unlock at no extra cost"],
     email: "Your email",
     emailNote: "Used to unlock your pack after you pay.",
     suggest: "Did you mean",
@@ -1040,6 +1032,9 @@ export const en: Messages = {
     pathIncludes: ["Every level and chapter exam in every topic", "Mixed practice from every question, with explanations", "New chapters as they come out"],
     pathIncludesByType: "Practice by question type, every question",
     chapters: "Chapters & episodes",
+    editions: "Pick an edition",
+    edition: (n: number) => `Edition ${n}`,
+    part: (n: number) => `Part ${n}`,
     chapter: (n: number) => `Chapter ${n}`,
     episode: (n: number) => `Episode ${n}`,
     episodeDone: (stars: number, max: number) => `All levels passed · ★ ${stars}/${max}`,
@@ -1058,7 +1053,7 @@ export const en: Messages = {
     volumePathCards: (total: number, free: number) => `${total} questions · ${free} free in Level 1 of the path`,
     play: "Play",
     buyVolume: (price: string) => `Buy · Rp ${price}`,
-    seriesIncludes: "Every chapter at once, including future chapters.",
+    seriesIncludes: "Everything in the pack at once, including future additions.",
     seriesFree: "Free. Every chapter is open, no sign-up needed.",
     seriesOwned: "You own this series, so every chapter is unlocked.",
     gift: "Gift",
