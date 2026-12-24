@@ -31,7 +31,7 @@ export const CPNS_LANDING: ThemeLanding = {
     body: "TWK, TIU, dan TKP dalam bentuk kartu. Pilih jawabanmu, kartu langsung berbalik menunjukkan kunci dan pembahasannya. Cukup lima menit sambil antre, istirahat kerja, atau sebelum tidur.",
     primaryCta: "Coba soal gratis",
     secondaryCta: "Coba satu soal di sini",
-    footnote: "Tanpa daftar untuk mencoba. Level 1 di tiap topik terbuka gratis.",
+    footnote: "Tes 10 soal gratis, tanpa daftar. Hasilnya menunjukkan materi terlemahmu.",
     cards: [
       { kind: "TWK", deck: "Pancasila", theme: "sky", content: "Kapan PPKI mengesahkan Pancasila sebagai dasar negara?" },
       { kind: "TIU", deck: "Deret angka", theme: "pink", content: "2, 5, 11, 23, 47, … angka berikutnya?" },
@@ -157,7 +157,7 @@ export const CPNS_LANDING: ThemeLanding = {
       },
       {
         question: "Apakah harus daftar dulu?",
-        answer: "Untuk mencoba, tidak. Level 1 di tiap topik bisa langsung dimainkan: 50 soal TWK, 50 soal TIU, dan 40 soal TKP. Akun dibutuhkan saat kamu ingin membuka semua soal.",
+        answer: "Untuk mencoba, tidak. Kerjakan tes 10 soal, lalu main satu level gratis dari materi terlemahmu. Akun dibutuhkan setelah kamu membeli, supaya paketmu bisa dibuka lagi kapan saja.",
       },
       {
         question: "Berapa harganya?",

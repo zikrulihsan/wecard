@@ -93,6 +93,10 @@ Catatan penting:
   email tidak menghabiskan token. Jangan diganti sebelum halamannya tayang:
   tautannya akan berujung 404. Link dari Deploy Preview dan dev ikut membuka
   situs produksi.
+- Setelah membayar, pembeli tamu bisa mengetik kode dari email yang sama
+  (`{{ .Token }}` di kedua template). Ini satu-satunya cara masuk yang jalan di
+  browser dalam aplikasi Instagram atau TikTok, karena Google menolak login dari
+  sana. Tambahkan kodenya ke template sebelum merilis formulir kodenya.
 
 ### 2b. Login dengan Google
 

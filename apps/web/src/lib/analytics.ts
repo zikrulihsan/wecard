@@ -154,9 +154,16 @@ export function trackSale(event: "view_item" | "begin_checkout", sale: SaleItem)
   track(event, salePayload(sale) as unknown as Params);
 }
 
+export type OfferSource = "card" | "bar" | "locked" | "resume_login" | "trial_result" | "free_level";
+
 /** Lembar bayar dibuka. `from`: tombol yang menekannya. */
-export function trackOfferOpen(deck: string, from: "card" | "bar" | "locked" | "resume_login"): void {
+export function trackOfferOpen(deck: string, from: OfferSource): void {
   track("offer_open", { deck, offer_source: from });
+}
+
+/** Tes gratis selesai, hasil dan tawarannya tampil. */
+export function trackTrialResult(deck: string, correct: number, weakest: string): void {
+  track("trial_result", { deck, correct, weakest });
 }
 
 /** Simpan barangnya sampai pembeli kembali dari halaman bayar. */

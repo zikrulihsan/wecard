@@ -8,7 +8,7 @@ import PathPage from "@/pages/path";
 import { CheckoutSheet } from "@/components/store/checkout-sheet";
 import { OrderNotice, useOrderStatus } from "@/components/store/order-notice";
 import { LocalPlay } from "@/components/game/local-play";
-import { trackOfferOpen, trackSale } from "@/lib/analytics";
+import { trackOfferOpen, trackSale, type OfferSource } from "@/lib/analytics";
 import { assignStances } from "@/lib/cards/stance";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { BackLink } from "@/components/nav/back-link";
@@ -150,7 +150,7 @@ export default function SeriesPage() {
     setPreview({ volume, cards: assignStances(toGameCards(rows)) });
   }
 
-  function openOffer(from: "card" | "bar" | "locked", volumeId: string | null = null) {
+  function openOffer(from: OfferSource, volumeId: string | null = null) {
     setOffer({ volumeId });
     trackOfferOpen(slug, from);
   }
@@ -325,7 +325,7 @@ export default function SeriesPage() {
           ),
           middle: <div className="space-y-3">{renderBuy(series)}</div>,
           bar: buyBar(series),
-          onBuy: () => openOffer("locked"),
+          onBuy: (from) => openOffer(from),
           refresh,
         }}
       />

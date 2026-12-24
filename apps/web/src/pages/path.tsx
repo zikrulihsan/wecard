@@ -11,6 +11,7 @@ import { CardLoader } from "@/components/ui/card-loader";
 import { LoadError } from "@/components/ui/load-error";
 import { BackLink } from "@/components/nav/back-link";
 import { PathLink } from "@/components/premium/path-link";
+import { TrialCard, TrialDone } from "@/components/premium/trial-result";
 import { OPTION_LETTERS } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
 import { useT } from "@/lib/i18n";
@@ -23,6 +24,8 @@ import {
   recordActivity,
 } from "@/lib/path/activity";
 import { useLevelTimer } from "@/lib/path/level-timer";
+import { buildTrial, isTrialing, limitFree, readTrial, saveTrial, type Trial } from "@/lib/path/trial";
+import { trackTrialResult, type OfferSource } from "@/lib/analytics";
 import practiceIndex from "@/content/latihan-per-jenis.json";
 import {
   applyLocalResults,
@@ -83,6 +86,10 @@ type Practice = {
   review?: boolean;
   /** Latihan campuran: materi (volume) tiap kartu. */
   volumeOf?: Record<string, string>;
+  /** Latihan campuran: topik tiap kartu. */
+  topicOf?: Record<string, string>;
+  /** Tes gratis satu kali: hasilnya jadi tawaran. */
+  trial?: boolean;
 };
 
 /** Semua soal satu materi: yang ada di jalur dan yang hanya di mode per jenis soal. */
@@ -147,7 +154,7 @@ export type PathEmbed = {
   middle: ReactNode;
   /** Bilah di tepi bawah halaman daftar; tidak ikut ke layar main. */
   bar: ReactNode;
-  onBuy: () => void;
+  onBuy: (from: OfferSource) => void;
   refresh: number;
 };
 
@@ -184,7 +191,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
 
   // Menekan yang terkunci: tawarkan langsung kalau lembar bayarnya ada di halaman ini.
   function askToBuy(text: string) {
-    if (embed) embed.onBuy();
+    if (embed) embed.onBuy("locked");
     else setNotice({ text, buy: true });
   }
   const buyRef = useRef(askToBuy);
@@ -199,7 +206,13 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
       params.delete("main");
       return params;
     }, { replace: true });
-    const map = signedIn !== true ? applyLocalResults(loaded, readPendingResults(slug)) : loaded;
+    const trial = readTrial(slug);
+    // Belum membeli dan belum tes: semua ajakan main berawal dari tes.
+    if (request.play && isTrialing(loaded) && !trial) {
+      mixedRef.current?.(loaded);
+      return;
+    }
+    const map = limitFree(signedIn !== true ? applyLocalResults(loaded, readPendingResults(slug)) : loaded, trial);
     if (!request.id) {
       const step = findNextStep(map);
       if (step.kind === "play") {
@@ -333,9 +346,9 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
     setBusy(true);
     setNotice(null);
     try {
-      const { cards, volumeOf } = await fetchMixedCards(map);
+      const { cards, volumeOf, topicOf } = await fetchMixedCards(map);
       if (cards.length === 0) throw new Error("tidak ada kartu");
-      setPractice({ cards, deckCards: cards, attempt: Date.now(), sample: false, volumeOf });
+      setPractice({ cards, deckCards: cards, attempt: Date.now(), sample: false, volumeOf, topicOf, trial: isTrialing(map) });
     } catch (cause) {
       console.error("[jalur] gagal membuka latihan campuran", cause);
       // Dari layar selesai ("Acak lagi"): kembali ke peta supaya pesannya terlihat.
@@ -352,25 +365,33 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
         params.delete("campur");
         return params;
       }, { replace: true });
-      startMixed(map).finally(() => setAutoPending(false));
+      // Tes gratis hanya sekali: yang sudah tes melihat hasilnya di halaman ini.
+      if (isTrialing(map) && readTrial(slug)) setAutoPending(false);
+      else startMixed(map).finally(() => setAutoPending(false));
     };
   });
 
   if (state.status === "ready" && !state.map) return <NotFound />;
 
   // Tamu: tempelkan hasil yang dititip di perangkat supaya kemajuannya terlihat.
-  const map = state.map && signedIn !== true ? applyLocalResults(state.map, readPendingResults(slug)) : state.map;
+  const trial = readTrial(slug);
+  const map = state.map
+    ? limitFree(signedIn !== true ? applyLocalResults(state.map, readPendingResults(slug)) : state.map, trial)
+    : state.map;
+  const trialing = Boolean(map && isTrialing(map));
+  // Level gratis dari materi terlemah, selama belum lulus.
+  const freeNode = map && trial && trialing ? freeLevel(map, trial) : null;
   const pagePath = embed ? `/seri/${slug}` : `/seri/${slug}/jalur`;
   // Di halaman detail lembar bayar muncul di atas layar yang sedang dibuka.
   const goBuy = embed
-    ? () => {
+    ? (from: OfferSource = "locked") => {
       setNotice(null);
-      embed.onBuy();
+      embed.onBuy(from);
     }
     : () => navigate(`/seri/${slug}`);
   const goSignIn = () => navigate(`/login?redirect=${encodeURIComponent(pagePath)}`);
   const buyLink = (className: string, children: ReactNode) => embed
-    ? <button type="button" onClick={goBuy} className={cn("w-full text-left", className)}>{children}</button>
+    ? <button type="button" onClick={() => goBuy()} className={cn("w-full text-left", className)}>{children}</button>
     : <Link to={`/seri/${slug}`} className={className}>{children}</Link>;
 
   if (practice && map) {
@@ -386,7 +407,19 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
         timer={levelTimer ? { seconds: SECONDS_PER_CARD, autoAdvance: false } : undefined}
         quiz
         onExit={() => setPractice(null)}
-        renderDone={(results) => (
+        renderDone={(results) => practice.trial && !review && state.map ? (
+          <TrialOutcome
+            key={attempt}
+            map={state.map}
+            practice={practice}
+            results={results}
+            busy={busy}
+            onBuy={() => goBuy("trial_result")}
+            onReview={(wrong) => setPractice({ ...practice, cards: wrong, attempt: Date.now(), review: true })}
+            onFree={(node) => { setPractice(null); start(map, node); }}
+            onBack={(volumeIndex) => { setPractice(null); setTab(volumeIndex); window.scrollTo(0, 0); }}
+          />
+        ) : (
           <PracticeDone
             seriesSlug={slug}
             theme={source?.volume.theme ?? map.theme}
@@ -397,7 +430,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
             onReview={(wrong) => setPractice({ ...practice, cards: wrong, attempt: Date.now(), review: true })}
             onBack={() => setPractice(null)}
             map={map}
-            onBuy={goBuy}
+            onBuy={() => goBuy()}
           />
         )}
       />
@@ -441,7 +474,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
             attempt={attempt}
             onBack={() => setPlaying(null)}
             onStart={(next) => start(map, next)}
-            onBuy={goBuy}
+            onBuy={() => goBuy()}
           />
         ) : (
           <PathDone
@@ -458,7 +491,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
             onBack={() => setPlaying(null)}
             onStart={(next) => start(map, next)}
             onSignIn={goSignIn}
-            onBuy={goBuy}
+            onBuy={() => goBuy("free_level")}
           />
         )}
       />
@@ -479,9 +512,15 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
   // Ajakan menyimpan progres baru berarti setelah main sekali.
   const played = Boolean(stars && stars.earned > 0) || daily.streak > 0 || daily.today > 0;
 
+  /** Yang terkunci: sebelum tes, mulai tesnya; sesudahnya, buka lembar bayar. */
+  function lockedTap(map: PathMap) {
+    if (isTrialing(map) && !trial) startMixed(map);
+    else askToBuy(t.path.lockedPaid);
+  }
+
   function openLevel(map: PathMap, volume: PathVolume, topic: PathTopic, level: PathLevel) {
     if (!canAccessLevel(volume, level)) {
-      askToBuy(t.path.lockedPaid);
+      lockedTap(map);
       return;
     }
     if (!isLevelUnlocked(topic, level)) {
@@ -518,21 +557,32 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
               {embed && (
                 <>
                   <div className="space-y-2">
-                    <PathLink
-                      seriesSlug={map.slug}
-                      title={t.path.playNow}
-                      badge={map.volumes.every((item) => item.owned) ? undefined : t.path.free}
-                      hint={t.path.playNowHint(MIXED_MAX_CARDS, levelTimer ? SECONDS_PER_CARD : null)}
-                      disabled={busy}
-                      onClick={() => startMixed(map)}
-                    />
-                    <PlayNext map={map} disabled={busy} onStart={(node) => start(map, node)} />
+                    {trialing && trial ? (
+                      <TrialCard
+                        trial={trial}
+                        freeCount={freeNode?.level.cardTotal ?? 0}
+                        topicName={freeNode?.topic.name ?? ""}
+                        busy={busy}
+                        onFree={() => { if (freeNode) start(map, freeNode); }}
+                        onBuy={() => goBuy("trial_result")}
+                      />
+                    ) : (
+                      <PathLink
+                        seriesSlug={map.slug}
+                        title={trialing ? t.trialTest.start : t.path.playNow}
+                        badge={trialing ? t.path.free : undefined}
+                        hint={trialing ? t.trialTest.startHint(MIXED_MAX_CARDS) : t.path.playNowHint(MIXED_MAX_CARDS, levelTimer ? SECONDS_PER_CARD : null)}
+                        disabled={busy}
+                        onClick={() => startMixed(map)}
+                      />
+                    )}
+                    {!trialing && <PlayNext map={map} disabled={busy} onStart={(node) => start(map, node)} />}
                   </div>
                   {embed.middle}
                 </>
               )}
 
-              {signedIn === false && (!embed || played) && (
+              {signedIn === false && !trialing && (!embed || played) && (
                 <Link
                   to={`/login?redirect=${encodeURIComponent(pagePath)}`}
                   className="block rounded-2xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
@@ -612,17 +662,17 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() => startPractice(volume, deck)}
+                          onClick={() => (volume.owned ? startPractice(volume, deck) : lockedTap(map))}
                           className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm transition-transform active:scale-[0.99] disabled:opacity-60"
                         >
                           <span className="min-w-0 flex-1 space-y-1">
                             <span className="block font-semibold leading-snug">{deck.name}</span>
                             <span className="block text-xs leading-relaxed text-muted-foreground">{deck.description}</span>
                             <span className="block text-xs font-medium text-neutral-500">
-                              {volume.owned ? t.path.typeCount(deck.total) : t.path.typeCountFree(deck.total, deck.free)}
+                              {t.path.typeCount(deck.total)}
                             </span>
                           </span>
-                          {volume.owned || deck.free > 0
+                          {volume.owned
                             ? <Play className="size-5 shrink-0 text-primary" />
                             : <Lock className="size-5 shrink-0 text-neutral-400" />}
                         </button>
@@ -664,7 +714,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                 </>
               )}
 
-              <p className="text-center text-xs text-muted-foreground">{t.path.rules(PASS_PERCENT)}</p>
+              {!trialing && <p className="text-center text-xs text-muted-foreground">{t.path.rules(PASS_PERCENT)}</p>}
             </>
           )}
       </div>
@@ -684,7 +734,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                 <span className="flex-1">{notice?.text}</span>
                 {notice?.buy && (
                   embed
-                    ? <button type="button" onClick={goBuy} className="shrink-0 font-semibold text-amber-300">{t.path.buy}</button>
+                    ? <button type="button" onClick={() => goBuy()} className="shrink-0 font-semibold text-amber-300">{t.path.buy}</button>
                     : <Link to={`/seri/${slug}`} className="shrink-0 font-semibold text-amber-300">{t.path.buy}</Link>
                 )}
                 <button type="button" onClick={() => setNotice(null)} aria-label={t.path.close} className="shrink-0">
@@ -735,6 +785,57 @@ function PlayNext({ map, disabled, onStart }: { map: PathMap; disabled: boolean;
         onClick={toTopics}
       />
     </>
+  );
+}
+
+/** Level gratis dari materi terlemah; null kalau sudah lulus. */
+function freeLevel(map: PathMap, trial: Trial): Extract<PathNode, { kind: "level" }> | null {
+  for (const volume of map.volumes) {
+    const topic = volume.topics.find((item) => item.id === trial.topicId);
+    const level = topic?.levels.find((item) => item.free && !item.passed);
+    if (topic && level) return { kind: "level", volume, topic, level };
+  }
+  return null;
+}
+
+/** Tes gratis selesai: simpan hasilnya sekali, lalu tampilkan hasil dan tawaran. */
+function TrialOutcome({ map: raw, practice, results, busy, onBuy, onReview, onFree, onBack }: {
+  /** Peta dari server, sebelum level gratisnya dibatasi. */
+  map: PathMap;
+  practice: Practice;
+  results: Record<string, boolean>;
+  busy: boolean;
+  onBuy: () => void;
+  onReview: (wrong: GameCard[]) => void;
+  onFree: (node: PathNode) => void;
+  onBack: (volumeIndex: number) => void;
+}) {
+  const { cards, attempt } = practice;
+  const [trial] = useState(() => buildTrial(raw, cards, results, practice.volumeOf ?? {}, practice.topicOf ?? {},
+    (volume) => ({ label: volumeTabLabel(raw, volume), questions: volumeTotal(raw, volume) })));
+  useActivityOnce(raw.slug, attempt, Object.keys(results).length, () => {
+    if (!trial) return;
+    saveTrial(raw.slug, trial);
+    trackTrialResult(raw.slug, trial.correct, trial.volumes.find((item) => item.id === trial.weakestId)?.label ?? "");
+  });
+  if (!trial) return null;
+  const node = freeLevel(limitFree(raw, trial), trial);
+  const wrong = cards.filter((card) => results[card.id] !== true);
+  return (
+    <div style={deckThemeVars(raw.theme)}>
+      <TrialDone
+        slug={raw.slug}
+        trial={trial}
+        priceIdr={raw.priceIdr}
+        freeCount={node?.level.cardTotal ?? 0}
+        busy={busy}
+        onBuy={onBuy}
+        onFree={() => { if (node) onFree(node); }}
+        onBack={() => onBack(Math.max(0, raw.volumes.findIndex((volume) => volume.id === trial.weakestId)))}
+      >
+        {wrong.length > 0 && <WrongList wrong={wrong} onReview={() => onReview(wrong)} />}
+      </TrialDone>
+    </div>
   );
 }
 
@@ -1135,6 +1236,15 @@ function PathDone({
             <Button size="lg" variant="outline" className="w-full rounded-full" onClick={onRetry}>{t.path.retryForStars}</Button>
           )}
         </div>
+
+        {!passed && !node.volume.owned && (
+          <OfferCard
+            title={t.checkout.doneTitle(map.volumes.reduce((count, volume) => count + volumeTotal(map, volume), 0))}
+            body={t.checkout.doneBody}
+            priceIdr={map.priceIdr}
+            onBuy={onBuy}
+          />
+        )}
 
         {wrong.length > 0 && <WrongList wrong={wrong} onReview={() => onReview(wrong)} />}
 

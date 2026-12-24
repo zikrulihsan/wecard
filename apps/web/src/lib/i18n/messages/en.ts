@@ -223,7 +223,7 @@ export const en: Messages = {
     packs: {
       eyebrow: "Deck packs",
       title: "Ready-made decks for a specific goal.",
-      body: "Try Level 1 free with no sign-up. If it fits, buy it once and keep it forever.",
+      body: "Try it free with no sign-up. If it fits, buy it once and keep it forever.",
       cta: "Try free",
       storeHint: "See every pack and its price in the",
       storeLink: "Store",
@@ -232,7 +232,7 @@ export const en: Messages = {
           eyebrow: "Indonesian civil service test 2026",
           title: "Latihan SKD CPNS",
           body: "TWK, TIU, and TKP questions following the latest outline, with explanations on the back of each card.",
-          points: ["621 questions, by level or by question type", "Level 1 of every volume is free", "Practice 10 questions at a time while you wait"],
+          points: ["621 questions, by level or by question type", "Free 10-question test that shows your weakest topic", "Practice 10 questions at a time while you wait"],
         },
         english: {
           eyebrow: "English",
@@ -695,6 +695,10 @@ export const en: Messages = {
   },
 
   auth: {
+    codeLabel: "Code from your email",
+    codeSubmit: "Sign in",
+    codeChecking: "Checking",
+    codeInvalid: "That code is wrong or has expired. Use the latest code in your email.",
     loginTitle: "Sign in to FlipCard",
     loginSubtitle: "Your decks, credits and packs, saved in one account.",
     oauthFailed: "Sign-in didn't work. Please try again. If you used an email link, open the latest one in the same browser.",
@@ -738,7 +742,7 @@ export const en: Messages = {
     unitCards: "cards",
     pkgItems: (volumes: number, total: number, unit: string) => `${volumes} volumes · ${total} ${unit}`,
     pkgPath: "Level path per topic, progress saved",
-    pkgTryPath: "Level 1 of every volume is free",
+    pkgTryPath: "Free 10-question test that shows your weakest topic",
     pkgTryCards: (count: number) => `${count} cards free to try`,
     pkgForever: "One-time payment, yours forever",
     pkgAllVolumes: "all volumes",
@@ -759,10 +763,11 @@ export const en: Messages = {
     guestTerms: "By paying, you agree to the",
     guestInvalidEmail: "That email doesn't look right. Please check it.",
     guestPaidTitle: "Payment received! One more step",
-    guestPaidBody: (email: string) => `Sign in with Google using ${email}, the same email you paid with. Your pack unlocks right away.`,
+    guestPaidBody: (email: string) => `Sign in to keep your pack. Type the code we sent to ${email}, or use Google with the same email.`,
+    guestPaidInApp: (email: string) => `Sign in to keep your pack. Type the code we sent to ${email}.`,
     guestPaidNoEmail: "Sign in with Google using the same email you paid with. Your pack unlocks right away.",
-    guestResend: "Resend link",
-    guestResent: "A new link was sent. Check your spam folder too.",
+    guestResend: "Send again",
+    guestResent: "A new email is on its way. Use the latest code, and check your spam folder.",
     guestResendFailed: "The link couldn't be sent. Wait a moment and try again.",
     subtitle: "Credits for making your own decks with AI.",
     soon: "Credit purchases open soon.",
@@ -800,7 +805,7 @@ export const en: Messages = {
     } as Record<string, string>,
     premiumSoon: "Premium decks (curated series) are coming soon.",
     loadError: "Your balance couldn't be loaded.",
-    guestLinkBackup: "Not a Google account? Open the sign-in link we sent to that email. Check your spam folder too.",
+    guestLinkBackup: "No code yet? Check your spam folder. The link in that email works too.",
   },
 
   legal: {
@@ -978,6 +983,25 @@ export const en: Messages = {
       save: "Save",
       saving: "Saving…",
     },
+  },
+
+  trialTest: {
+    start: "SKD readiness test",
+    startHint: (count: number) => `${count} questions, about 5 minutes`,
+    score: (correct: number, total: number) => `Your result: ${correct} of ${total} right`,
+    weakest: (topic: string) => `${topic} needs the most work`,
+    perfect: "Great start, all correct!",
+    disclaimer: (total: number) => `An early picture from ${total} questions, not a prediction of passing.`,
+    planDays: (days: number) => `Your plan until SKD, ${days} ${days === 1 ? "day" : "days"} left`,
+    planTitle: (count: number) => `${count} questions a day covers everything`,
+    planNoDate: (count: number) => `Continue to all ${count} questions`,
+    planBody: (topic: string, count: number) => `Start with ${count} ${topic} questions, then the rest. Every question comes with an explanation.`,
+    priceNote: (count: number) => `${count} questions, pay once`,
+    buy: "Unlock all questions",
+    free: (count: number, topic: string) => `Play ${count} free ${topic} questions`,
+    freeFirst: (count: number, topic: string) => `Try ${count} free ${topic} questions first`,
+    continueAll: (topic: string) => `Continue ${topic} practice`,
+    seeAll: "See all topics",
   },
 
   checkout: {

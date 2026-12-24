@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2, Clock, Loader2, Mail, XCircle } from "lucide-react";
+import { EmailCodeForm } from "@/components/auth/email-code-form";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { invalidateAiAccess } from "@/lib/ai/access-client";
 import { trackPurchase } from "@/lib/analytics";
+import { isInAppBrowser } from "@/lib/in-app-browser";
 import { linkSentFor, markLinkSent, readGuestEmail, sendSignInLink } from "@/lib/guest-checkout";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n";
@@ -169,6 +171,7 @@ function GuestPaidNotice({ orderId, returnTo }: { orderId: string; returnTo: str
   const s = useI18n().t.store;
   const [email] = useState(readGuestEmail);
   const [googleError, setGoogleError] = useState("");
+  const [inApp] = useState(() => isInAppBrowser());
   const [sending, setSending] = useState<"idle" | "sending" | "sent" | "failed">("idle");
 
   async function send() {
@@ -190,8 +193,9 @@ function GuestPaidNotice({ orderId, returnTo }: { orderId: string; returnTo: str
   return (
     <div role="status" className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
       <p className="flex items-center gap-2 text-base font-semibold"><CheckCircle2 className="size-5 shrink-0" />{s.guestPaidTitle}</p>
-      <p className="leading-relaxed">{email ? s.guestPaidBody(email) : s.guestPaidNoEmail}</p>
-      <GoogleSignInButton redirect={returnTo} loginHint={email ?? undefined} onError={setGoogleError} />
+      <p className="leading-relaxed">{!email ? s.guestPaidNoEmail : inApp ? s.guestPaidInApp(email) : s.guestPaidBody(email)}</p>
+      {email && <EmailCodeForm email={email} />}
+      {(!inApp || !email) && <GoogleSignInButton redirect={returnTo} loginHint={email ?? undefined} onError={setGoogleError} />}
       {googleError && <p role="alert" className="text-xs text-destructive">{googleError}</p>}
       {email && (
         <p className="flex gap-2 text-xs leading-relaxed">

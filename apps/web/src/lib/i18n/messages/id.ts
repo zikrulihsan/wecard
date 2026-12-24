@@ -253,7 +253,7 @@ export const id = {
     packs: {
       eyebrow: "Paket deck",
       title: "Deck siap pakai untuk tujuan tertentu.",
-      body: "Coba Level 1 gratis tanpa daftar. Kalau cocok, beli sekali bayar dan berlaku selamanya.",
+      body: "Coba gratis tanpa daftar. Kalau cocok, beli sekali bayar dan berlaku selamanya.",
       cta: "Coba gratis",
       storeHint: "Lihat semua paket dan harganya di",
       storeLink: "Toko",
@@ -262,7 +262,7 @@ export const id = {
           eyebrow: "Latihan SKD CPNS 2026",
           title: "Latihan SKD CPNS",
           body: "Soal TWK, TIU, dan TKP sesuai kisi-kisi terbaru, dengan pembahasan di balik kartu.",
-          points: ["621 soal, latihan per level atau per jenis soal", "Level 1 tiap materi gratis", "Bisa dicicil 10 soal sambil menunggu"],
+          points: ["621 soal, latihan per level atau per jenis soal", "Tes 10 soal gratis, langsung tahu materi terlemahmu", "Bisa dicicil 10 soal sambil menunggu"],
         },
         english: {
           eyebrow: "English",
@@ -729,6 +729,10 @@ export const id = {
   },
 
   auth: {
+    codeLabel: "Kode dari email",
+    codeSubmit: "Masuk",
+    codeChecking: "Memeriksa",
+    codeInvalid: "Kode salah atau sudah kedaluwarsa. Pakai kode terbaru di emailmu.",
     loginTitle: "Masuk ke FlipCard",
     loginSubtitle: "Deck, kredit, dan paketmu tersimpan di satu akun.",
     oauthFailed: "Belum berhasil masuk. Coba lagi. Kalau memakai link email, buka link terbaru di browser yang sama.",
@@ -772,7 +776,7 @@ export const id = {
     unitCards: "kartu",
     pkgItems: (volumes: number, total: number, unit: string) => `${volumes} materi · ${total} ${unit}`,
     pkgPath: "Jalur level per topik, progres tersimpan",
-    pkgTryPath: "Level 1 tiap materi gratis",
+    pkgTryPath: "Tes 10 soal gratis, langsung tahu materi terlemahmu",
     pkgTryCards: (count: number) => `${count} kartu bisa dicoba gratis`,
     pkgForever: "Sekali bayar, berlaku selamanya",
     pkgAllVolumes: "semua materi",
@@ -793,10 +797,11 @@ export const id = {
     guestTerms: "Dengan membayar, kamu setuju dengan",
     guestInvalidEmail: "Email belum benar. Cek lagi ya.",
     guestPaidTitle: "Pembayaran diterima! Satu langkah lagi",
-    guestPaidBody: (email: string) => `Masuk dengan Google memakai ${email}, email yang sama seperti saat membayar. Paketnya langsung terbuka.`,
+    guestPaidBody: (email: string) => `Masuk untuk menyimpan paketmu. Ketik kode yang kami kirim ke ${email}, atau pakai Google dengan email yang sama.`,
+    guestPaidInApp: (email: string) => `Masuk untuk menyimpan paketmu. Ketik kode yang kami kirim ke ${email}.`,
     guestPaidNoEmail: "Masuk dengan Google memakai email yang sama seperti saat membayar. Paketnya langsung terbuka.",
-    guestResend: "Kirim ulang link",
-    guestResent: "Link baru sudah dikirim. Cek juga folder spam.",
+    guestResend: "Kirim ulang",
+    guestResent: "Email baru sudah dikirim. Pakai kode yang terbaru, dan cek juga folder spam.",
     guestResendFailed: "Link belum bisa dikirim. Tunggu sebentar lalu coba lagi.",
     subtitle: "Kredit untuk bikin deck sendiri pakai AI.",
     soon: "Pembelian kredit segera dibuka.",
@@ -834,7 +839,7 @@ export const id = {
     } as Record<string, string>,
     premiumSoon: "Deck premium (seri kurasi) segera hadir.",
     loadError: "Saldo belum bisa dimuat.",
-    guestLinkBackup: "Bukan akun Google? Buka link masuk yang kami kirim ke email itu. Cek juga folder spam.",
+    guestLinkBackup: "Kode belum masuk? Cek folder spam. Link di email itu juga bisa dipakai.",
   },
 
   legal: {
@@ -1012,6 +1017,25 @@ export const id = {
       save: "Simpan",
       saving: "Menyimpan…",
     },
+  },
+
+  trialTest: {
+    start: "Tes kesiapan SKD",
+    startHint: (count: number) => `${count} soal, sekitar 5 menit`,
+    score: (correct: number, total: number) => `Hasil tesmu: ${correct} dari ${total} benar`,
+    weakest: (topic: string) => `${topic} paling perlu dikejar`,
+    perfect: "Awal yang bagus, benar semua!",
+    disclaimer: (total: number) => `Gambaran awal dari ${total} soal, bukan prediksi kelulusan.`,
+    planDays: (days: number) => `Rencana sampai SKD, ${days} hari lagi`,
+    planTitle: (count: number) => `${count} soal sehari, semua materi selesai`,
+    planNoDate: (count: number) => `Lanjutkan ke semua ${count} soal`,
+    planBody: (topic: string, count: number) => `Mulai dari ${count} soal ${topic}, lalu materi lainnya. Setiap soal ada pembahasannya.`,
+    priceNote: (count: number) => `${count} soal, sekali bayar`,
+    buy: "Buka semua soal",
+    free: (count: number, topic: string) => `Main ${count} soal ${topic} gratis`,
+    freeFirst: (count: number, topic: string) => `Coba ${count} soal ${topic} gratis dulu`,
+    continueAll: (topic: string) => `Lanjutkan latihan ${topic}`,
+    seeAll: "Lihat semua topik",
   },
 
   checkout: {
