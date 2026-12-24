@@ -26,7 +26,7 @@ import {
   recordActivity,
 } from "@/lib/path/activity";
 import { levelTimerSettings, useLevelTimer } from "@/lib/path/level-timer";
-import { buildTrial, hasTrial, isTrialing, limitFree, readTrial, saveTrial, type Trial } from "@/lib/path/trial";
+import { buildTrial, isExamSeries, isTrialing, limitFree, readTrial, saveTrial, type Trial } from "@/lib/path/trial";
 import { trackTrialResult, type OfferSource } from "@/lib/analytics";
 import practiceIndex from "@/content/latihan-per-jenis.json";
 import {
@@ -148,8 +148,8 @@ function StarRow({ stars, className, size = "size-3" }: { stars: number; classNa
 /**
  * Jalur level seri kuis, dibuka dari halaman seri. Tiap materi (volume) jadi
  * tab, tiap topik (section) berisi level 1..n lalu ujian bab, dan di bawahnya
- * latihan campuran. Level 1 tiap topik gratis, jadi tamu juga bisa mencoba —
- * hasilnya dititip di perangkat dan disimpan ke akun begitu ia masuk.
+ * latihan campuran. Yang belum membeli mendapat satu tes gratis lalu satu level
+ * (lib/path/trial.ts), tanpa harus masuk — hasilnya dititip di perangkat dan disimpan ke akun begitu ia masuk.
  * Tombol "Lanjutkan", target harian, dan hari beruntun membuat orang tahu
  * harus mulai dari mana dan punya alasan kembali besok.
  */
@@ -602,6 +602,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                   <div className="space-y-2">
                     {trialing && trial ? (
                       <TrialCard
+                        slug={slug}
                         trial={trial}
                         freeCount={freeNode?.level.cardTotal ?? 0}
                         topicName={freeNode?.topic.name ?? ""}
@@ -612,8 +613,8 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                     ) : (
                       <PathLink
                         seriesSlug={map.slug}
-                        title={trialing ? t.trialTest.start : t.path.playNow}
-                        badge={trialing || (!hasTrial(slug) && map.volumes.some((item) => !item.owned)) ? t.path.free : undefined}
+                        title={!trialing ? t.path.playNow : isExamSeries(slug) ? t.trialTest.start : t.trialTest.startGeneral}
+                        badge={trialing ? t.path.free : undefined}
                         hint={trialing ? t.trialTest.startHint(MIXED_MAX_CARDS) : t.path.playNowHint(MIXED_MAX_CARDS, levelTimer || null)}
                         disabled={busy}
                         onClick={() => startMixed(map)}
@@ -683,24 +684,22 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                   <p className="text-sm leading-relaxed text-muted-foreground">{t.path.typeIntro}</p>
                   <ul className="space-y-3">
                     {decks.map((deck) => {
-                      // Seri tanpa tes gratis: soal gratis di dek ini boleh dimainkan.
-                      const sample = !volume.owned && !hasTrial(slug) && deck.free > 0;
                       return (
                         <li key={deck.slug}>
                           <button
                             type="button"
                             disabled={busy}
-                            onClick={() => (volume.owned || sample ? startPractice(volume, deck) : lockedTap(map))}
+                            onClick={() => (volume.owned ? startPractice(volume, deck) : lockedTap(map))}
                             className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm transition-transform active:scale-[0.99] disabled:opacity-60"
                           >
                             <span className="min-w-0 flex-1 space-y-1">
                               <span className="block font-semibold leading-snug">{deck.name}</span>
                               <span className="block text-xs leading-relaxed text-muted-foreground">{deck.description}</span>
                               <span className="block text-xs font-medium text-neutral-500">
-                                {sample ? t.path.typeCountFree(deck.total, deck.free) : t.path.typeCount(deck.total)}
+                                {t.path.typeCount(deck.total)}
                               </span>
                             </span>
-                            {volume.owned || sample
+                            {volume.owned
                               ? <Play className="size-5 shrink-0 text-primary" />
                               : <Lock className="size-5 shrink-0 text-neutral-400" />}
                           </button>
@@ -748,7 +747,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                 </>
               )}
 
-              {!trialing && <p className="text-center text-xs text-muted-foreground">{t.path.rules(PASS_PERCENT, map.volumes.every((item) => item.owned))}</p>}
+              {!trialing && <p className="text-center text-xs text-muted-foreground">{t.path.rules(PASS_PERCENT)}</p>}
             </>
           )}
       </div>

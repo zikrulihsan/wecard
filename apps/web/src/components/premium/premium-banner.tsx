@@ -1,26 +1,10 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Lock, PencilLine } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { useNavigate } from "react-router-dom";
+import { PencilLine } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { invalidateAiAccess } from "@/lib/ai/access-client";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n";
-
-/** Volume premium yang belum dibeli: hanya kartu preview yang terbuka. */
-export function PremiumLockedBanner({ previewCount, cardTotal, seriesSlug }: { previewCount: number; cardTotal: number; seriesSlug: string }) {
-  const t = useT().premium;
-  return (
-    <div className="mb-6 space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50 p-4">
-      <p className="flex items-start gap-2 text-sm text-indigo-900">
-        <Lock className="mt-0.5 size-4 shrink-0" />
-        {t.lockedBanner(previewCount, cardTotal)}
-      </p>
-      <Link to={`/seri/${seriesSlug}`} className={buttonVariants({ size: "sm", className: "w-full rounded-full" })}>
-        {t.seeSeries}
-      </Link>
-    </div>
-  );
-}
 
 /** Volume premium yang sudah dimiliki: salin jadi versi pribadi, 1 kredit. */
 export function PersonalizePanel({ categoryId }: { categoryId: string }) {

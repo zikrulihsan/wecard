@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { m } from "framer-motion";
 import { Check, ChevronRight, Gift, Lock, Play } from "lucide-react";
 import { SeriesBanner } from "@/components/store/series-poster";
 import { seriesCover } from "@/lib/series-covers";
+import { readSeriesTrial, saveSeriesTrial } from "@/lib/series-trial";
 import PathPage from "@/pages/path";
 import { CheckoutSheet } from "@/components/store/checkout-sheet";
 import { OrderNotice, useOrderStatus } from "@/components/store/order-notice";
@@ -38,12 +39,20 @@ function chapterTitle(series: PremiumSeries, volume: PremiumVolume) {
   return shortVolumeName(series, volume).replace(/^Vol\.\s*\d+\s*:\s*/, "");
 }
 
+/** Layar selesai: catat sekali saat tampil. */
+function Finished({ onFinish, children }: { onFinish: () => void; children: ReactNode }) {
+  const finish = useRef(onFinish);
+  useEffect(() => { finish.current(); }, []);
+  return children;
+}
+
 /**
  * Halaman detail seri — dibuka dari sampulnya di Toko, bisa dibuka tanpa akun
  * dan dibagikan ke grup. Bentuknya seperti halaman acara di aplikasi
  * streaming: sampul dan penjelasan singkat, lalu isi seri sebagai chapter
- * (volume) dan episode (section). Ada preview gratis tiap volume (kartu
- * `is_free_preview`, dibatasi RLS) dan tombol beli volume / seri / hadiah.
+ * (volume) dan episode (section). Kartu gratisnya (`is_free_preview`) bisa
+ * dicoba sekali untuk satu edisi (lib/series-trial.ts), lalu ada tombol beli
+ * volume / seri / hadiah.
  */
 export default function SeriesPage() {
   const { t, language } = useI18n();
@@ -137,6 +146,16 @@ export default function SeriesPage() {
     if (ready && /^#edisi-\d+$/.test(hash)) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [ready, hash]);
 
+  // Coba gratis hanya sekali per seri: edisi yang dipilih pertama, sampai selesai.
+  const [tried, setTried] = useState(() => readSeriesTrial(slug));
+  const canTry = (volume: PremiumVolume) =>
+    !volume.owned && volume.previewCount > 0 && (!tried || (tried.volumeId === volume.id && !tried.done));
+  function markTried(volumeId: string, done: boolean) {
+    const trial = { volumeId, done };
+    saveSeriesTrial(slug, trial);
+    setTried(trial);
+  }
+
   async function openPreview(volume: PremiumVolume) {
     setBusy(`preview:${volume.id}`);
     const { data, error: fetchError } = await createClient()
@@ -156,19 +175,21 @@ export default function SeriesPage() {
         return { ...row, section_name: section?.name ?? "", section_slug: section?.slug ?? "", sectionOrder: section?.sort_order ?? 0 };
       })
       .sort((a, b) => a.sectionOrder - b.sectionOrder || a.sort_order - b.sort_order);
+    markTried(volume.id, false);
     setPreview({ volume, cards: assignStances(toGameCards(rows)) });
   }
 
   // ?coba=<nomor volume>: langsung main kartu gratisnya, dari tombol di halaman utama.
   const [tryVolume, setTryVolume] = useState(() => Number(searchParams.get("coba")) || null);
   const openPreviewRef = useRef(openPreview);
-  useEffect(() => { openPreviewRef.current = openPreview; });
+  const canTryRef = useRef(canTry);
+  useEffect(() => { openPreviewRef.current = openPreview; canTryRef.current = canTry; });
   useEffect(() => {
     if (!tryVolume || !viewed) return;
     const volume = viewed.volumes.find((item) => item.volume === tryVolume);
     setSearchParams((params) => { params.delete("coba"); return params; }, { replace: true });
-    // Yang sudah membeli tidak perlu cuplikan; halaman serinya punya tombol main.
-    const opening = volume && !volume.owned && volume.previewCount > 0 ? openPreviewRef.current(volume) : Promise.resolve();
+    // Yang sudah membeli atau sudah mencoba melihat halaman serinya.
+    const opening = volume && canTryRef.current(volume) ? openPreviewRef.current(volume) : Promise.resolve();
     void opening.finally(() => setTryVolume(null));
   }, [tryVolume, viewed, setSearchParams]);
 
@@ -202,15 +223,18 @@ export default function SeriesPage() {
         badge={t.premium.previewBadge}
         onExit={() => setPreview(null)}
         renderDone={() => (
+          <Finished key={volume.id} onFinish={() => markTried(volume.id, true)}>
           <div style={deckThemeVars(volume.theme)} className={cn("flex min-h-dvh items-center justify-center bg-gradient-to-br px-6", deckThemeStyle(volume.theme).finish)}>
             <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md space-y-5 text-center">
               <div className="text-7xl">✨</div>
               <h1 className="text-3xl font-bold">{t.premium.previewDoneTitle}</h1>
               <p className="leading-relaxed text-muted-foreground">{t.premium.previewDoneBody(volume.cardTotal - volume.previewCount)}</p>
-              <Button size="lg" className="w-full rounded-full" onClick={() => { setPreview(null); openOffer("locked"); }}>{t.checkout.offerCta(formatIdr(series.priceIdr))}</Button>
+              <Button size="lg" className="w-full rounded-full" onClick={() => { setPreview(null); openOffer("trial_result"); }}>{t.checkout.offerCta(formatIdr(series.priceIdr))}</Button>
+              <Button size="lg" variant="outline" className="w-full rounded-full bg-white" onClick={() => { setPreview(null); openOffer("trial_result", volume.id); }}>{t.premium.previewDoneBuy(formatIdr(volume.priceIdr))}</Button>
               <Button size="lg" variant="ghost" className="w-full rounded-full" onClick={() => setPreview(null)}>{t.common.back}</Button>
             </m.div>
           </div>
+          </Finished>
         )}
       />
     );
@@ -375,7 +399,12 @@ export default function SeriesPage() {
               <div className="space-y-3">{renderBuy(series)}</div>
 
               <section className="space-y-3">
-                <h2 className="text-lg font-semibold">{editions ? t.premium.editions : t.premium.chapters}</h2>
+                <div className="space-y-1">
+                  <h2 className="text-lg font-semibold">{editions ? t.premium.editions : t.premium.chapters}</h2>
+                  {!tried && series.volumes.length > 1 && series.volumes.every((volume) => !volume.owned) && (
+                    <p className="text-sm text-muted-foreground">{t.premium.tryOnce}</p>
+                  )}
+                </div>
                 {series.volumes.map((volume) => {
                   const list = episodes.filter((episode) => episode.categoryId === volume.id);
                   return (
@@ -393,7 +422,7 @@ export default function SeriesPage() {
                         <h3 className="font-semibold leading-snug">{chapterTitle(series, volume)}</h3>
                         {volume.description && <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{volume.description}</p>}
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {volume.isFree ? `${volume.cardTotal} ${t.store.unitCards}`
+                          {volume.isFree || !canTry(volume) ? `${volume.cardTotal} ${t.store.unitCards}`
                             : series.hasPath ? t.premium.volumePathCards(volume.cardTotal, volume.previewCount) : t.premium.volumeCards(volume.cardTotal, volume.previewCount)}
                         </p>
                       </div>
@@ -423,7 +452,7 @@ export default function SeriesPage() {
                               {volume.owned ? (
                                 <Link to={`/play/${volume.id}`} className={rowClass}>{body}</Link>
                               ) : (
-                                <button type="button" className={rowClass} disabled={busy !== null || volume.previewCount === 0} onClick={() => openPreview(volume)}>{body}</button>
+                                <button type="button" className={rowClass} disabled={busy !== null} onClick={() => (canTry(volume) ? openPreview(volume) : openOffer("locked", volume.id))}>{body}</button>
                               )}
                             </li>
                           );
@@ -446,8 +475,8 @@ export default function SeriesPage() {
                           >
                             {t.premium.tryPathFree}
                           </Link>
-                        ) : (
-                          <Button variant="outline" className="flex-1 rounded-full" disabled={busy !== null || volume.previewCount === 0} onClick={() => openPreview(volume)}>
+                        ) : canTry(volume) && (
+                          <Button variant="outline" className="flex-1 rounded-full" disabled={busy !== null} onClick={() => openPreview(volume)}>
                             {t.premium.tryFree(volume.previewCount)}
                           </Button>
                         )}
