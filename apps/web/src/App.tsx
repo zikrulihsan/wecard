@@ -14,6 +14,7 @@ import { takeReferral } from "@/lib/share/local";
 import { useSignedIn } from "@/lib/supabase/use-signed-in";
 import { claimGuestOrders } from "@/lib/guest-checkout";
 import { clearCaches } from "@/lib/cache";
+import { prefetchSeriesCovers } from "@/lib/series-covers";
 import LandingPage from "@/pages/landing";
 
 const loadHome = () => import("@/pages/home");
@@ -194,6 +195,7 @@ export default function App() {
   const t = useT();
   const { pathname } = useLocation();
   useDocumentLanguage();
+  useEffect(prefetchSeriesCovers, []);
   return (
     <MotionProvider>
       <AnalyticsTracker />
