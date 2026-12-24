@@ -113,7 +113,7 @@ export default function PlayPage() {
   if (status === "ready" && current.deck?.isDraft) return <Navigate to={`/create/${current.deck.id}`} replace />;
   return (
     <div className="max-w-screen-sm mx-auto px-4 py-6">
-      <BackLink href={current.deck?.premium ? `/seri/${current.deck.premium.seriesSlug}` : "/home"}>
+      <BackLink href={current.deck?.premium ? `/seri/${current.deck.premium.seriesSlug}` : "/"}>
         {current.deck?.premium ? t.play.backToSeries : t.nav.home}
       </BackLink>
       {status === "loading" ? <CardLoader label={t.play.loading} /> :

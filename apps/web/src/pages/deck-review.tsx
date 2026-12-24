@@ -312,7 +312,7 @@ export default function DeckReviewPage() {
 
   return (
     <div className="max-w-screen-sm mx-auto px-4 py-6">
-      <BackLink href={isDraft || !deck ? "/home" : `/play/${deck.id}`} />
+      <BackLink href={isDraft || !deck ? "/" : `/play/${deck.id}`} />
       {status === "loading" ? <CardLoader label={t.review.loading} /> :
         status === "error" || !deck ? (
           <LoadError title={t.review.errorTitle} onRetry={() => { setState({ status: "loading", forId: deckId }); setRetry((value) => value + 1); }} />

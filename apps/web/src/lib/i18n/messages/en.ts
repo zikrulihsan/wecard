@@ -453,6 +453,8 @@ export const en: Messages = {
     guestRegister: "Sign up free",
     deckLanguage: { id: "Deck in Indonesian", en: "Deck in English" },
     recent: "Recently played",
+    store: "Store",
+    storeAll: "See all",
     freeDecks: "Free decks",
     freeDecksHint: "Play right away, no sign-up. Tap and swipe the cards.",
     freeDeckCards: (count: number) => `${count} cards`,
@@ -814,7 +816,6 @@ export const en: Messages = {
     title: "We couldn't find that page",
     body: "The link may have changed, or the deck was deleted. Your other decks are still on your home screen.",
     home: "Go home",
-    landing: "Front page",
   },
 
   trial: {

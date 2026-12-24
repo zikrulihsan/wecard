@@ -11,11 +11,10 @@ import { seriesCategory, sortCatalog } from "@/lib/store-catalog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LoadError } from "@/components/ui/load-error";
-import { formatIdr } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { SeriesPoster } from "@/components/store/series-poster";
+import { SeriesTile } from "@/components/store/series-tile";
 import { MAKE_YOUR_OWN_COVER, seriesCover } from "@/lib/series-covers";
 
 /**
@@ -124,7 +123,7 @@ function Catalog({ refresh }: { refresh: number }) {
     <section aria-labelledby="catalog-title" className="space-y-3">
       <h2 id="catalog-title" className="text-lg font-semibold">{active.value === null ? t.store.allSeries : active.label}</h2>
       <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3">
-        {shown.map((series) => <li key={series.id}><SeriesTile series={series} language={language} /></li>)}
+        {shown.map((series) => <li key={series.id}><SeriesTile series={series} /></li>)}
         <li><MakeYourOwnTile /></li>
       </ul>
     </section>
@@ -145,33 +144,6 @@ function MakeYourOwnTile() {
       <div className="space-y-0.5 px-0.5">
         <p className="text-sm text-muted-foreground">{s.makeBody}</p>
         <p className="text-sm font-semibold">{s.makeCta}</p>
-      </div>
-    </Link>
-  );
-}
-
-/** Satu seri di katalog: sampul poster, lalu jumlah isi dan harganya. Ketuk = halaman detail. */
-function SeriesTile({ series, language }: { series: PremiumSeries; language: "id" | "en" }) {
-  const t = useT();
-  const s = t.store;
-  const cover = seriesCover(series.slug);
-  const itemTotal = series.volumes.reduce((sum, volume) => sum + volume.cardTotal, 0);
-  const unit = series.hasPath ? s.unitQuestions : s.unitCards;
-  const ownedAll = series.owned || (series.volumes.length > 0 && series.volumes.every((volume) => volume.owned));
-  const badge = "rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold shadow-sm";
-  return (
-    <Link to={`/seri/${series.slug}`} className="group block space-y-2" aria-label={series.name}>
-      <SeriesPoster slug={series.slug} name={series.name} theme={series.theme} className="transition-transform duration-200 group-hover:-translate-y-1 group-active:scale-[0.98]">
-        {series.isFree
-          ? <span className={cn(badge, "text-emerald-700")}>{t.home.free}</span>
-          : ownedAll
-          ? <span className={cn(badge, "text-emerald-700")}>{s.pkgOwned}</span>
-          : <span className={cn(badge, "text-neutral-800")}>{s.tileFree}</span>}
-      </SeriesPoster>
-      <div className="space-y-0.5 px-0.5">
-        {cover && <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{cover.category[language]}</p>}
-        <p className="text-sm text-muted-foreground">{(cover?.editions ? s.tileMetaEditions : s.tileMeta)(series.volumes.length, itemTotal, unit)}</p>
-        <p className="text-sm font-semibold">{ownedAll ? s.tilePlay : `Rp ${formatIdr(series.priceIdr)}`}</p>
       </div>
     </Link>
   );

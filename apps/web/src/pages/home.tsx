@@ -15,7 +15,9 @@ import { LoadError } from "@/components/ui/load-error";
 import { cn } from "@/lib/utils";
 import { DECK_MODES, type DeckLanguage, type DeckMode } from "@flipcard/types";
 import { AiDeckCta } from "@/components/app/ai-deck-cta";
-import { HomeHeader } from "@/components/app/home-header";
+import { GuestInvite, HomeHeader } from "@/components/app/home-header";
+import { SiteFooter } from "@/components/legal/site-footer";
+import { HomeStore } from "@/components/store/home-store";
 import { LOCALES, useI18n, useT } from "@/lib/i18n";
 import { trialDecks } from "@/lib/trial/decks";
 
@@ -172,7 +174,13 @@ export default function HomePage() {
   ));
   const browsing = !needle && activeFilter.value === "all";
   const mine = results.filter((deck) => deck.created_by);
-  const curated = results.filter((deck) => !deck.created_by);
+  // Volume seri yang belum dibeli sudah tampil di rak Toko, jadi tidak diulang
+  // di sini. Tetap ketemu lewat pencarian dan filter.
+  const official = results.filter((deck) => !deck.created_by);
+  const outsideStore = official.filter((deck) => !deck.series_id || state.unlockedIds.has(deck.id));
+  const curated = activeMode === "all" || mine.length + outsideStore.length > 0 ? outsideStore : official;
+  // Semua deck ada di rak Toko: cukup kotak pencarian, tanpa tab dan filter.
+  const searchOnly = browsing && activeMode === "all" && mine.length + curated.length === 0;
 
   return (
     <div className="max-w-screen-sm mx-auto px-4 py-8">
@@ -186,14 +194,15 @@ export default function HomePage() {
           </div>
         </section>
       )}
-      {!needle && <FreeDecks />}
+      {!needle && <HomeStore><FreeDecks /></HomeStore>}
       <AiDeckCta />
+      <GuestInvite />
       {state.loading ? <CardLoader label={t.home.loading} /> :
         state.error ? <LoadError title={t.home.errorTitle} description={t.home.errorDescription} onRetry={() => { setState((previous) => ({ ...previous, loading: true })); setRetry((value) => value + 1); }} /> :
         decks.length === 0 ? <EmptyState /> : (
           <section>
-            <h2 className="text-lg font-semibold mb-3">{t.home.browse}</h2>
-            {modes.length > 1 && (
+            <h2 className="text-lg font-semibold mb-3">{searchOnly ? t.home.searchLabel : t.home.browse}</h2>
+            {modes.length > 1 && !searchOnly && (
               <div role="tablist" aria-label={t.home.modeTabs} className="-mx-4 mb-3 flex gap-1 overflow-x-auto border-b border-neutral-200 px-4 [scrollbar-width:none]">
                 {(["all", ...modes] as const).map((value) => {
                   const selected = activeMode === value;
@@ -231,7 +240,7 @@ export default function HomePage() {
                 </button>
               )}
             </div>
-            {filters.length > 1 && (
+            {filters.length > 1 && !searchOnly && (
               <div role="group" aria-label={t.home.filterGroup} className="mb-5 flex flex-wrap gap-2">
                 {filters.map((item) => (
                   <button
@@ -269,6 +278,7 @@ export default function HomePage() {
             )}
           </section>
         )}
+      <SiteFooter />
     </div>
   );
 }
@@ -281,7 +291,7 @@ function FreeDecks() {
   const { t, language } = useI18n();
   const decks = trialDecks(language);
   return (
-    <section className="mb-8" aria-labelledby="free-decks-title">
+    <section aria-labelledby="free-decks-title">
       <h2 id="free-decks-title" className="text-lg font-semibold">{t.home.freeDecks}</h2>
       <p className="mb-3 text-sm text-muted-foreground">{t.home.freeDecksHint}</p>
       <div className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">

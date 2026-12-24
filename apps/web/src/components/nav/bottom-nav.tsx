@@ -13,7 +13,7 @@ interface NavEntry {
 }
 
 const ENTRIES: NavEntry[] = [
-  { href: "/home", icon: Home, label: "home", alsoActiveOn: ["/play"] },
+  { href: "/", icon: Home, label: "home", alsoActiveOn: ["/play"] },
   { href: "/create", icon: Sparkles, label: "create" },
   { href: "/store", icon: ShoppingBag, label: "store" },
   { href: "/profile", icon: User, label: "profile" },

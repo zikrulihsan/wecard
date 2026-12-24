@@ -33,7 +33,7 @@ const NEEDS: Need[] = [
 ];
 
 /**
- * Bagian teratas halaman utama: "mau main kartu buat apa?" dengan satu tombol
+ * Bagian teratas halaman promosi (/mulai): "mau main kartu buat apa?" dengan satu tombol
  * per kebutuhan yang langsung membuka kartu gratis, lalu isi Toko. Tawaran beli
  * baru muncul setelah kartu gratisnya selesai dimainkan. Seri yang punya edisi tampil sebagai rak, seri lain sebagai spanduk lebar. Pilihan
  * lengkap beserta filternya ada di `/store`.
@@ -70,7 +70,7 @@ export function StoreFront() {
     <section className="bg-gradient-to-b from-pink-50 via-rose-50 to-white px-4 pt-4 pb-14 sm:px-6">
       <div className="mx-auto max-w-4xl space-y-8">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-lg font-extrabold tracking-tight">Flip<span className="text-pink-600">Card</span></p>
+          <Link to="/" className="text-lg font-extrabold tracking-tight">Flip<span className="text-pink-600">Card</span></Link>
           <div className="flex items-center gap-3">
             <Link to="/login" className="text-sm font-medium text-neutral-700 hover:text-foreground">{copy.signIn}</Link>
             <LanguageSwitcher />

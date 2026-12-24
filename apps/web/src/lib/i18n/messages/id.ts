@@ -480,6 +480,8 @@ export const id = {
     guestRegister: "Daftar gratis",
     deckLanguage: { id: "Deck berbahasa Indonesia", en: "Deck berbahasa Inggris" },
     recent: "Terakhir dimainkan",
+    store: "Toko",
+    storeAll: "Lihat semua",
     freeDecks: "Deck gratis",
     freeDecksHint: "Langsung main tanpa daftar. Ketuk dan geser kartunya.",
     freeDeckCards: (count: number) => `${count} kartu`,
@@ -833,7 +835,7 @@ export const id = {
     footerNav: "Kebijakan",
     contact: "Bantuan:",
     operatedBy: (name: string) => `Dikelola oleh ${name}`,
-    home: "Halaman depan",
+    home: "Beranda",
     updated: (date: string) => `Terakhir diperbarui: ${date}`,
     indonesianOnly: "Dokumen ini hanya tersedia dalam bahasa Indonesia.",
     registerConsentBefore: "Dengan melanjutkan, kamu menyetujui ",
@@ -846,7 +848,6 @@ export const id = {
     title: "Halamannya nggak ketemu",
     body: "Mungkin tautannya sudah berubah, atau decknya sudah dihapus. Deck lainmu tetap ada di beranda.",
     home: "Ke beranda",
-    landing: "Halaman depan",
   },
 
   trial: {

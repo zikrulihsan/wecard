@@ -20,7 +20,7 @@ export default function CreateDeckPage() {
 
   return (
     <div className="max-w-screen-sm mx-auto px-4 py-6">
-      <BackLink href="/home" />
+      <BackLink href="/" />
       <CreateHeader />
       {error ? <Card><CardContent className="py-8 text-center space-y-3"><p>{t.create.quotaError}</p><button className="text-primary underline" onClick={reload}>{t.common.retry}</button></CardContent></Card> :
         !access ? <CardLoader label={t.create.preparing} /> :
@@ -79,7 +79,7 @@ function NoCreditsNotice() {
         <p className="text-sm text-muted-foreground leading-relaxed max-w-sm mx-auto">{t.noCreditsBody}</p>
         <div className="mx-auto flex max-w-xs flex-col gap-2 pt-2">
           <Link to="/kredit" className={buttonVariants({ size: "lg", className: "rounded-full" })}>{t.buyCredits}</Link>
-          <Link to="/home" className="text-sm font-medium text-primary underline underline-offset-4">{t.playExisting}</Link>
+          <Link to="/" className="text-sm font-medium text-primary underline underline-offset-4">{t.playExisting}</Link>
         </div>
       </CardContent>
     </Card>
@@ -101,7 +101,7 @@ function DisabledNotice() {
         </p>
         <div className="pt-2">
           <Link
-            to="/home"
+            to="/"
             className="text-sm font-medium text-primary underline underline-offset-4"
           >
             {t.playExistingFirst}

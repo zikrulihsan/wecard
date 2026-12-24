@@ -9,7 +9,8 @@ import { AI_GENERATION_LIMIT } from "@/lib/ai/quota";
 import { useT } from "@/lib/i18n";
 
 /**
- * Halaman marketing.
+ * Halaman marketing di `/mulai`: tujuan tautan iklan dan promosi. Halaman depan
+ * situs (`/`) adalah beranda aplikasi.
  *
  * Urutannya mengikuti pertanyaan yang muncul di kepala pengunjung: ada apa di
  * sini (StoreFront, isi Toko) → kartunya seperti apa? (SampleCards) → kalau deck bawaannya nggak pas? (HowItWorks) → berapa harganya (Pricing) → tapi bagaimana kalau… (Faq)
@@ -42,7 +43,7 @@ export default function LandingPage() {
             {t.landing.finalCta.body(AI_GENERATION_LIMIT)}
           </p>
           <div className="flex flex-col justify-center gap-3 pt-2 sm:flex-row">
-            <SecondaryCta href="/home" className="border-white text-pink-700">
+            <SecondaryCta href="/" className="border-white text-pink-700">
               {t.landing.finalCta.tryButton}
             </SecondaryCta>
             <SecondaryCta href="/register" className="border-white/70 bg-transparent text-white hover:border-white hover:bg-white/10 hover:text-white">

@@ -33,7 +33,7 @@ export default function RedeemPage() {
   }, [code]);
 
   const target = result?.ok
-    ? result.categoryId ? `/play/${result.categoryId}` : result.seriesSlug ? `/seri/${result.seriesSlug}` : "/home"
+    ? result.categoryId ? `/play/${result.categoryId}` : result.seriesSlug ? `/seri/${result.seriesSlug}` : "/"
     : result?.categoryId ? `/play/${result.categoryId}` : null;
 
   return (
