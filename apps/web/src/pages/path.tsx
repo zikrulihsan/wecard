@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { m, useReducedMotion } from "framer-motion";
-import { Crown, Layers, Lock, Medal, Play, RotateCcw, Shuffle, Star, X } from "lucide-react";
+import { ChevronDown, Crown, Layers, Lock, Medal, Play, RotateCcw, Shuffle, Star, X } from "lucide-react";
 import type { CardTimerSettings, GameCard } from "@flipcard/types";
 import { LocalPlay } from "@/components/game/local-play";
 import { scoreQuiz } from "@/components/game/quiz-score";
@@ -114,6 +115,14 @@ function volumeTabLabel(map: PathMap, volume: PathVolume) {
   return afterVolume.split(" — ")[0] || name;
 }
 
+/** Seri dengan banyak volume memakai daftar chapter yang bisa dibuka, bukan tab. */
+const MAX_VOLUME_TABS = 4;
+
+/** Bagian nama setelah " — ": "Kelahiran — Tahun Gajah & Masa Kecil" → "Tahun Gajah & Masa Kecil". */
+function volumeSubtitle(volume: PathVolume) {
+  return volume.name.split(" — ").slice(1).join(" — ");
+}
+
 /** Jawaban benar (atau terbaik, untuk soal berpoin) dalam bentuk teks. */
 function answerText(card: GameCard) {
   const options = card.details?.options ?? [];
@@ -183,6 +192,8 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [reload, setReload] = useState(0);
   const [tab, setTab] = useState(() => Math.max(0, Number(searchParams.get("materi") ?? "1") - 1) || 0);
+  // Chapter yang dibuka di seri bervolume banyak: undefined = belum memilih (ikut langkah berikutnya), null = semua ditutup.
+  const [chapter, setChapter] = useState<number | null | undefined>(() => (searchParams.has("materi") ? tab : undefined));
   const [playing, setPlaying] = useState<Playing | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
@@ -226,6 +237,10 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
     }
     const volume = map.volumes.find((item) => item.topics.some((topic) => topic.id === request.id));
     const topic = volume?.topics.find((item) => item.id === request.id);
+    if (volume) {
+      setTab(map.volumes.indexOf(volume));
+      setChapter(map.volumes.indexOf(volume));
+    }
     const scroll = () => window.setTimeout(() => document.getElementById(`topik-${request.id}`)?.scrollIntoView({ block: "center" }), 60);
     if (!volume || !topic || !request.play) {
       setAutoPending(false);
@@ -503,15 +518,18 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
     return <div className="flex min-h-dvh items-center justify-center bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-6"><CardLoader label={t.path.opening} /></div>;
   }
 
-  const volumeIndex = Math.min(tab, (map?.volumes.length ?? 1) - 1);
+  const lastVolume = (map?.volumes.length ?? 1) - 1;
+  const asChapters = (map?.volumes.length ?? 0) > MAX_VOLUME_TABS;
+  const upcoming = map && asChapters ? findNextStep(map) : null;
+  const upcomingIndex = map && upcoming?.kind === "play" ? map.volumes.indexOf(upcoming.node.volume) : 0;
+  const openChapter = chapter === undefined ? upcomingIndex : chapter;
+  const volumeIndex = Math.min(asChapters ? openChapter ?? upcomingIndex : tab, lastVolume);
   const volume = map?.volumes[volumeIndex];
-  // Tab chapter muat sebaris sampai empat; lebih dari itu digeser ke samping supaya namanya tetap terbaca.
-  const manyVolumes = (map?.volumes.length ?? 0) > 4;
   const theme = map ? deckThemeStyle(map.theme) : null;
   const stars = map ? countStars(map) : null;
   const daily = readDailyStatus(slug);
   const nextStep = map ? findNextStep(map, volumeIndex) : null;
-  const decks = volume ? practiceDecks(slug, volume) : [];
+  const decks = volume && !asChapters ? practiceDecks(slug, volume) : [];
   // Ajakan menyimpan progres baru berarti setelah main sekali.
   const played = Boolean(stars && stars.earned > 0) || daily.streak > 0 || daily.today > 0;
 
@@ -533,6 +551,13 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
     start(map, { kind: "level", volume, topic, level });
   }
 
+  // Chapter di atasnya ikut menutup; geser halaman supaya baris yang ditekan tetap di tempatnya.
+  function toggleChapter(row: HTMLElement, index: number) {
+    const before = row.getBoundingClientRect().top;
+    flushSync(() => setChapter(openChapter === index ? null : index));
+    window.scrollBy({ top: row.getBoundingClientRect().top - before, behavior: "instant" });
+  }
+
   function openExam(map: PathMap, volume: PathVolume, topic: PathTopic) {
     if (!volume.owned) {
       askToBuy(t.path.lockedPaid);
@@ -543,6 +568,21 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
       return;
     }
     start(map, { kind: "exam", volume, topic });
+  }
+
+  function topicList(map: PathMap, volume: PathVolume, flat = false) {
+    return volume.topics.map((topic) => (
+      <TopicPath
+        key={topic.id}
+        volume={volume}
+        topic={topic}
+        flat={flat}
+        disabled={busy}
+        highlight={nextStep?.kind === "play" && nextStep.node.kind === "level" && nextStep.node.topic.id === topic.id ? nextStep.node.level.stage : null}
+        onLevel={(level) => openLevel(map, volume, topic, level)}
+        onExam={() => openExam(map, volume, topic)}
+      />
+    ));
   }
 
   return (
@@ -596,30 +636,24 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
 
               {embed && <h2 id="pilih-topik" className="scroll-mt-4 pt-2 text-lg font-semibold">{t.path.pickTopicTitle}</h2>}
 
-              <nav
-                className={manyVolumes
-                  ? "-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                  : "grid auto-cols-fr grid-flow-col gap-2"}
-                aria-label={t.premium.volumes}
-              >
-                {map.volumes.map((item, index) => {
-                  return (
+              {!asChapters && (
+                <nav className="grid auto-cols-fr grid-flow-col gap-2" aria-label={t.premium.volumes}>
+                  {map.volumes.map((item, index) => (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => setTab(index)}
                       className={cn(
-                        "rounded-full py-2.5 text-sm font-semibold transition-colors",
-                        manyVolumes ? "shrink-0 px-4" : "min-w-0 truncate px-3",
+                        "min-w-0 truncate rounded-full px-3 py-2.5 text-sm font-semibold transition-colors",
                         item.id === volume.id ? "bg-neutral-900 text-white" : "bg-white text-neutral-600 shadow-sm"
                       )}
                       aria-pressed={item.id === volume.id}
                     >
                       {volumeTabLabel(map, item)}
                     </button>
-                  );
-                })}
-              </nav>
+                  ))}
+                </nav>
+              )}
 
               {decks.length > 0 && (
                 <div className="grid grid-cols-2 gap-1 rounded-full bg-white p-1 shadow-sm" role="tablist" aria-label={t.path.modeLabel}>
@@ -684,19 +718,24 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                 </section>
               ) : (
                 <>
-                <section className="space-y-3">
-                  {volume.topics.map((topic) => (
-                    <TopicPath
-                      key={topic.id}
-                      volume={volume}
-                      topic={topic}
-                      disabled={busy}
-                      highlight={nextStep.kind === "play" && nextStep.node.kind === "level" && nextStep.node.topic.id === topic.id ? nextStep.node.level.stage : null}
-                      onLevel={(level) => openLevel(map, volume, topic, level)}
-                      onExam={() => openExam(map, volume, topic)}
-                    />
-                  ))}
-                </section>
+                {asChapters ? (
+                  <ol className="space-y-3">
+                    {map.volumes.map((item, index) => (
+                      <ChapterRow
+                        key={item.id}
+                        number={index + 1}
+                        title={volumeTabLabel(map, item)}
+                        volume={item}
+                        open={openChapter === index}
+                        onToggle={(row) => toggleChapter(row, index)}
+                      >
+                        {topicList(map, item, true)}
+                      </ChapterRow>
+                    ))}
+                  </ol>
+                ) : (
+                  <section className="space-y-3">{topicList(map, volume)}</section>
+                )}
 
                 {!volume.owned && (
                   buyLink("flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-sm shadow-sm", <>
@@ -864,9 +903,51 @@ function LevelCaption({ title, stars, free = false, count }: { title: string; st
   );
 }
 
+/** Satu chapter di daftar: judulnya selalu terlihat, topiknya muncul saat dibuka. */
+function ChapterRow({ number, title, volume, open, onToggle, children }: {
+  number: number;
+  title: string;
+  volume: PathVolume;
+  open: boolean;
+  onToggle: (row: HTMLElement) => void;
+  children: ReactNode;
+}) {
+  const t = useT();
+  const levels = volume.topics.flatMap((topic) => topic.levels);
+  const passed = levels.filter((level) => level.passed).length;
+  const subtitle = volumeSubtitle(volume);
+  const panelId = `chapter-${volume.id}`;
+  return (
+    <li className="rounded-2xl bg-white shadow-sm">
+      <h3>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={(event) => onToggle(event.currentTarget)}
+          className="flex w-full items-center gap-3 rounded-2xl p-4 text-left"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-medium text-muted-foreground">
+              {t.premium.chapter(number)}{passed > 0 && ` · ${t.path.levelsPassed(passed, levels.length)}`}
+            </span>
+            <span className="block font-semibold leading-snug">{title}</span>
+            {subtitle && <span className="block text-sm leading-snug text-muted-foreground">{subtitle}</span>}
+          </span>
+          <ChevronDown aria-hidden className={cn("size-5 shrink-0 text-neutral-400 transition-transform", open && "rotate-180")} />
+        </button>
+      </h3>
+      <div id={panelId} hidden={!open} className="divide-y divide-neutral-100 border-t border-neutral-100">
+        {open && children}
+      </div>
+    </li>
+  );
+}
+
 function TopicPath({
   volume,
   topic,
+  flat = false,
   disabled,
   highlight,
   onLevel,
@@ -874,6 +955,8 @@ function TopicPath({
 }: {
   volume: PathVolume;
   topic: PathTopic;
+  /** Di dalam kartu chapter: tanpa kartu sendiri. */
+  flat?: boolean;
   disabled: boolean;
   /** Level yang jadi langkah berikutnya di seluruh jalur; hanya ia yang berdenyut. */
   highlight: number | null;
@@ -886,7 +969,7 @@ function TopicPath({
   const passedCount = topic.levels.filter((level) => level.passed).length;
   const reduceMotion = useReducedMotion();
   return (
-    <article id={`topik-${topic.id}`} className="scroll-mt-4 space-y-3 rounded-2xl bg-white p-4 shadow-sm">
+    <article id={`topik-${topic.id}`} className={cn("scroll-mt-4 space-y-3 p-4", !flat && "rounded-2xl bg-white shadow-sm")}>
       <header className="flex items-center gap-2">
         <span className="text-xl" aria-hidden>{topic.icon ?? "📘"}</span>
         <h2 className="flex-1 font-semibold leading-snug">{topic.name}</h2>
