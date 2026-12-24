@@ -471,6 +471,8 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
 
   const volumeIndex = Math.min(tab, (map?.volumes.length ?? 1) - 1);
   const volume = map?.volumes[volumeIndex];
+  // Tab chapter muat sebaris sampai empat; lebih dari itu digeser ke samping supaya namanya tetap terbaca.
+  const manyVolumes = (map?.volumes.length ?? 0) > 4;
   const theme = map ? deckThemeStyle(map.theme) : null;
   const stars = map ? countStars(map) : null;
   const daily = readDailyStatus(slug);
@@ -543,7 +545,12 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
 
               {embed && <h2 id="pilih-topik" className="scroll-mt-4 pt-2 text-lg font-semibold">{t.path.pickTopicTitle}</h2>}
 
-              <nav className="grid auto-cols-fr grid-flow-col gap-2" aria-label={t.premium.volumes}>
+              <nav
+                className={manyVolumes
+                  ? "-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  : "grid auto-cols-fr grid-flow-col gap-2"}
+                aria-label={t.premium.volumes}
+              >
                 {map.volumes.map((item, index) => {
                   return (
                     <button
@@ -551,7 +558,8 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                       type="button"
                       onClick={() => setTab(index)}
                       className={cn(
-                        "min-w-0 truncate rounded-full px-3 py-2.5 text-sm font-semibold transition-colors",
+                        "rounded-full py-2.5 text-sm font-semibold transition-colors",
+                        manyVolumes ? "shrink-0 px-4" : "min-w-0 truncate px-3",
                         item.id === volume.id ? "bg-neutral-900 text-white" : "bg-white text-neutral-600 shadow-sm"
                       )}
                       aria-pressed={item.id === volume.id}
@@ -664,7 +672,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                 </>
               )}
 
-              <p className="text-center text-xs text-muted-foreground">{t.path.rules(PASS_PERCENT)}</p>
+              <p className="text-center text-xs text-muted-foreground">{t.path.rules(PASS_PERCENT, map.volumes.every((item) => item.owned))}</p>
             </>
           )}
       </div>

@@ -55,6 +55,12 @@ const COVERS: Record<string, SeriesCover> = {
     emoji: "🗣️",
     category: { id: "Bahasa", en: "Languages" },
   },
+  "sirah-nabawiyah": {
+    image: "/covers/sirah-nabawiyah.svg",
+    banner: "/covers/sirah-nabawiyah-banner.svg",
+    emoji: "🌙",
+    category: { id: "Sejarah Islam", en: "Islamic history" },
+  },
 };
 
 /** Sampul kartu "Buat sendiri pakai AI" di Toko. */
