@@ -26,7 +26,7 @@ export function LevelTimerPicker({ value, onChange }: { value: number; onChange:
             aria-checked={value === seconds}
             onClick={() => onChange(seconds)}
             className={cn(
-              "h-11 whitespace-nowrap rounded-full text-sm font-medium transition-colors",
+              "h-11 whitespace-nowrap rounded-full text-xs font-medium min-[360px]:text-sm transition-colors",
               value === seconds ? "bg-neutral-900 text-white" : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
             )}
           >
