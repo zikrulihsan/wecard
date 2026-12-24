@@ -4,13 +4,14 @@ import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n";
 import { formatIdr } from "@/lib/pricing";
 import { PASS_PERCENT } from "@/lib/path/rules";
-import { examPlan, type Trial } from "@/lib/path/trial";
+import { examPlan, type Trial, type TrialVolume } from "@/lib/path/trial";
 import { cn } from "@/lib/utils";
 
-function ScoreBars({ trial }: { trial: Trial }) {
+/** Batang skor per materi; dipakai juga untuk contoh hasil di landing page. */
+export function ScoreBars({ volumes }: { volumes: Pick<TrialVolume, "id" | "label" | "correct" | "total">[] }) {
   return (
     <dl className="space-y-3">
-      {trial.volumes.map((item) => (
+      {volumes.map((item) => (
         <div key={item.id} className="grid grid-cols-[2.75rem_minmax(0,1fr)_2rem] items-center gap-3">
           <dt className="font-bold">{item.label}</dt>
           <dd aria-hidden className="h-3 overflow-hidden rounded-full bg-neutral-200">
@@ -57,7 +58,7 @@ export function TrialDone({ slug, trial, priceIdr, freeCount, busy, onBuy, onFre
           <h1 className="text-3xl font-extrabold leading-tight text-balance">{perfect ? t.trialTest.perfect : t.trialTest.weakest(weakest.label)}</h1>
         </header>
         <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
-          <ScoreBars trial={trial} />
+          <ScoreBars volumes={trial.volumes} />
           <p className="text-sm text-muted-foreground">{t.trialTest.disclaimer(trial.total)}</p>
         </section>
         <section className="space-y-2 rounded-2xl bg-neutral-900 p-4 text-white">
@@ -103,7 +104,7 @@ export function TrialCard({ trial, freeCount, topicName, busy, onFree, onBuy }: 
         <p className="text-sm text-muted-foreground">{t.trialTest.score(trial.correct, trial.total)}</p>
         <h2 className="text-xl font-bold leading-snug">{trial.correct === trial.total ? t.trialTest.perfect : t.trialTest.weakest(weakest.label)}</h2>
       </div>
-      <ScoreBars trial={trial} />
+      <ScoreBars volumes={trial.volumes} />
       <Button size="lg" disabled={busy} className="h-auto min-h-12 w-full whitespace-normal rounded-full bg-neutral-900 py-2 text-base text-white hover:bg-neutral-800" onClick={freeCount > 0 ? onFree : onBuy}>
         {freeCount > 0 ? <><Play className="size-4 fill-current" />{t.trialTest.free(freeCount, weakest.label)}</> : <>{t.trialTest.continueAll(weakest.label)}<ChevronRight className="size-4" /></>}
       </Button>
