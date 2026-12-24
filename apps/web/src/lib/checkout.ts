@@ -1,4 +1,5 @@
 import { rememberOrder, trackSale, type SaleItem } from "@/lib/analytics";
+import { savePendingOrder } from "@/lib/pending-order";
 import { createClient } from "@/lib/supabase/client";
 
 export type CheckoutProduct =
@@ -11,7 +12,8 @@ export type CheckoutProduct =
  * server; yang dikirim hanya produknya (`item` cuma untuk statistik). Mengembalikan kode error (mis.
  * `already_owned`) kalau ditolak, atau berpindah halaman kalau berhasil.
  */
-export async function startCheckout(body: CheckoutProduct, item: { name: string; priceIdr: number }, guestEmail?: string): Promise<{ error: string }> {
+export async function startCheckout(body: CheckoutProduct, item: { name: string; priceIdr: number }, options: { guestEmail?: string; seriesSlug?: string } = {}): Promise<{ error: string }> {
+  const { guestEmail, seriesSlug } = options;
   try {
     const { data: { session } } = await createClient().auth.getSession();
     // Tamu boleh membeli volume/seri dengan email saja (00017).
@@ -29,6 +31,8 @@ export async function startCheckout(body: CheckoutProduct, item: { name: string;
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.redirectUrl) return { error: data.code ?? "unreachable" };
     if (data.orderId) rememberOrder(data.orderId, sale);
+    // Hadiah diurus di Toko, bukan di halaman seri.
+    if (data.orderId && seriesSlug) savePendingOrder(seriesSlug, data.orderId, data.redirectUrl);
     window.location.assign(data.redirectUrl);
     return { error: "" };
   } catch (cause) {

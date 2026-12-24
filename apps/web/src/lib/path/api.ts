@@ -213,7 +213,7 @@ export async function fetchTopicCards(topicId: string, stage?: number): Promise<
  * yang belum membeli mendapat soal gratis saja. Daftar id diambil dulu,
  * supaya isi kartu yang diunduh hanya yang terpilih.
  */
-export async function fetchMixedCards(map: PathMap): Promise<GameCard[]> {
+export async function fetchMixedCards(map: PathMap): Promise<{ cards: GameCard[]; volumeOf: Record<string, string> }> {
   const volumeIds = map.volumes.map((volume) => volume.id);
   const { data: index, error: indexError } = await createClient()
     .from("cards")
@@ -226,10 +226,11 @@ export async function fetchMixedCards(map: PathMap): Promise<GameCard[]> {
     return { id: row.id as string, categoryId: section?.category_id as string | undefined };
   });
   const ids = pickMixed(volumeIds.map((id) => rows.filter((row) => row.categoryId === id).map((row) => row.id)));
-  if (ids.length === 0) return [];
+  if (ids.length === 0) return { cards: [], volumeOf: {} };
   const { data, error } = await createClient().from("cards").select(CARD_COLUMNS).in("id", ids);
   if (error) throw error;
-  return assignStances(toGameCards(toCards((data ?? []) as CardQueryRow[])));
+  const volumeOf = Object.fromEntries(rows.filter((row) => ids.includes(row.id)).map((row) => [row.id, row.categoryId ?? ""]));
+  return { cards: assignStances(toGameCards(toCards((data ?? []) as CardQueryRow[]))), volumeOf };
 }
 
 /**

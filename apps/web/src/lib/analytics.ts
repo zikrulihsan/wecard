@@ -154,6 +154,11 @@ export function trackSale(event: "view_item" | "begin_checkout", sale: SaleItem)
   track(event, salePayload(sale) as unknown as Params);
 }
 
+/** Lembar bayar dibuka. `from`: tombol yang menekannya. */
+export function trackOfferOpen(deck: string, from: "card" | "bar" | "locked" | "resume_login"): void {
+  track("offer_open", { deck, offer_source: from });
+}
+
 /** Simpan barangnya sampai pembeli kembali dari halaman bayar. */
 export function rememberOrder(orderId: string, sale: SaleItem): void {
   if (!MEASUREMENT_ID) return;
