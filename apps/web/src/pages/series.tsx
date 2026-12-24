@@ -31,7 +31,7 @@ import type { GameCard } from "@flipcard/types";
 type State = { status: "loading" | "error" | "ready"; series?: PremiumSeries | null };
 
 /** Satu episode = satu section di volume (chapter). Section bantu (urutan ≥ 90) tidak ditampilkan. */
-type Episode = { id: string; name: string; icon: string | null; categoryId: string };
+type Episode = { id: string; name: string; description: string | null; icon: string | null; categoryId: string };
 
 /** "Vol. 1: TWK — Wawasan Kebangsaan" → "TWK — Wawasan Kebangsaan". */
 function chapterTitle(series: PremiumSeries, volume: PremiumVolume) {
@@ -117,14 +117,14 @@ export default function SeriesPage() {
     let active = true;
     createClient()
       .from("sections")
-      .select("id, name, icon, sort_order, category_id")
+      .select("id, name, description, icon, sort_order, category_id")
       .in("category_id", volumeIds.split(","))
       .lt("sort_order", 90)
       .order("sort_order", { ascending: true })
       .then(({ data, error: fetchError }) => {
         if (!active) return;
         if (fetchError) console.error("[seri] gagal memuat episode", fetchError);
-        setEpisodes((data ?? []).map((row) => ({ id: row.id, name: row.name, icon: row.icon, categoryId: row.category_id })));
+        setEpisodes((data ?? []).map((row) => ({ id: row.id, name: row.name, description: row.description, icon: row.icon, categoryId: row.category_id })));
       });
     return () => { active = false; };
   }, [volumeIds]);
@@ -405,11 +405,12 @@ export default function SeriesPage() {
                         {list.map((episode, index) => {
                           const body = (
                             <>
-                              <span className="w-6 shrink-0 text-center text-sm font-bold tabular-nums text-muted-foreground">{index + 1}</span>
+                              {/* Isi edisi dikelompokkan per tema, bukan urutan, jadi tidak bernomor. */}
+                              {!editions && <span className="w-6 shrink-0 text-center text-sm font-bold tabular-nums text-muted-foreground">{index + 1}</span>}
                               <span className="text-xl" aria-hidden>{episode.icon ?? "🃏"}</span>
                               <span className="min-w-0 flex-1">
                                 <span className="block text-sm font-medium leading-snug">{episode.name}</span>
-                                <span className="block text-xs text-muted-foreground">{(editions ? t.premium.part : t.premium.episode)(index + 1)}</span>
+                                <span className="block text-xs text-muted-foreground">{(editions && episode.description) || (editions ? t.premium.part : t.premium.episode)(index + 1)}</span>
                               </span>
                               {volume.owned
                                 ? <Play aria-hidden className="size-4 shrink-0 fill-current text-neutral-400" />
