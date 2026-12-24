@@ -38,3 +38,23 @@ const COVERS: Record<string, SeriesCover> = {
 export function seriesCover(slug: string): SeriesCover | undefined {
   return COVERS[slug];
 }
+
+// Rujukannya disimpan supaya gambar tetap ada di memori selama tab terbuka.
+const prefetched: HTMLImageElement[] = [];
+
+/**
+ * Unduh semua sampul seri lebih awal, sejak aplikasi dibuka, supaya poster di
+ * Toko dan banner di halaman detail sudah siap saat datanya selesai dimuat.
+ */
+export function prefetchSeriesCovers() {
+  if (prefetched.length > 0) return;
+  for (const cover of Object.values(COVERS)) {
+    for (const src of [cover.image, cover.banner]) {
+      if (!src) continue;
+      const image = new Image();
+      image.fetchPriority = "low";
+      image.src = src;
+      prefetched.push(image);
+    }
+  }
+}

@@ -51,3 +51,10 @@
   for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+# Sampul seri: langsung dari cache perangkat tanpa bertanya ke server dulu.
+# Namanya tidak ber-hash, jadi dibatasi sehari supaya gambar baru tetap sampai.
+[[headers]]
+  for = "/covers/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
