@@ -20,7 +20,7 @@ import { startCheckout, type CheckoutProduct } from "@/lib/checkout";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
 import { clearPendingOrder, readPendingOrder, resumeUrl, useBackFromPayment } from "@/lib/pending-order";
 import { formatIdr } from "@/lib/pricing";
-import { fetchPremiumCatalog, shortVolumeName, type PremiumSeries, type PremiumVolume } from "@/lib/premium";
+import { cachedPremiumCatalog, fetchPremiumCatalog, shortVolumeName, type PremiumSeries, type PremiumVolume } from "@/lib/premium";
 import { createClient } from "@/lib/supabase/client";
 import { useSignedIn } from "@/lib/supabase/use-signed-in";
 import { useI18n } from "@/lib/i18n";
@@ -49,7 +49,10 @@ export default function SeriesPage() {
   const { t, language } = useI18n();
   const { slug = "" } = useParams();
   const signedIn = useSignedIn();
-  const [state, setState] = useState<State>({ status: "loading" });
+  const [state, setState] = useState<State>(() => {
+    const cached = cachedPremiumCatalog()?.find((series) => series.slug === slug);
+    return cached ? { status: "ready", series: cached } : { status: "loading" };
+  });
   const [retry, setRetry] = useState(0);
   const [preview, setPreview] = useState<{ volume: PremiumVolume; cards: GameCard[] } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -78,7 +81,8 @@ export default function SeriesPage() {
       .then((catalog) => { if (active) setState({ status: "ready", series: catalog.find((s) => s.slug === slug) ?? null }); })
       .catch((cause) => {
         console.error("[seri] gagal memuat katalog", cause);
-        if (active) setState({ status: "error" });
+        // Isi dari cache tetap ditampilkan kalau penyegarannya gagal.
+        if (active) setState((current) => (current.status === "ready" ? current : { status: "error" }));
       });
     return () => { active = false; };
     // signedIn ikut dependensi: status "sudah dimiliki" berubah setelah masuk.
