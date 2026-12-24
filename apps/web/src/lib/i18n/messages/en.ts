@@ -60,6 +60,7 @@ export const en: Messages = {
         partner: { label: "Talk with my partner", hint: "From silly to serious" },
         kids: { label: "Play with my kids", hint: "Fun questions for parents and children" },
         focus: { label: "Train my kid's focus", hint: "Listening and logic" },
+        character: { label: "Build my kid's character", hint: "Short stories: what would you do? In Indonesian" },
         english: { label: "Speak better English", hint: "Speaking practice, together or solo" },
         sirah: { label: "Learn the sirah", hint: "A quiz on the Prophet's life, in Indonesian" },
       },
@@ -329,6 +330,9 @@ export const en: Messages = {
     talkDifficulty: { easy: "Light", medium: "Deep", hard: "Intimate" },
     plainDifficulty: { easy: "Easy", medium: "Medium", hard: "Hard" },
     answerHeader: "✅ ANSWER",
+    openEndedLabel: "🧭 WHAT WOULD YOU DO?",
+    openEndedHint: "Answer in your own words",
+    openEndedHeader: "💛 SAMPLE ANSWER",
     stanceHeader: "🗣️ YOUR SIDE",
     stanceRule:
       "Open the discussion from this side and hold it to the end, whatever you really think. Everyone else is free to push back.",

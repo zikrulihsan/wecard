@@ -263,7 +263,9 @@ export function parseCardDetails(
     }
     case "listening": {
       const questions = questionList(source.questions)?.slice(0, 5);
-      return questions ? withExplanation({ questions }) : null;
+      return questions
+        ? withExplanation({ questions, ...(source.openEnded === true ? { openEnded: true } : {}) })
+        : null;
     }
   }
 }

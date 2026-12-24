@@ -7,7 +7,8 @@
  * seri tetap tampil dengan sampul gradien dari tema dan emoji-nya.
  *
  * Judul seri tidak ditulis di gambar: Toko menuliskannya di atas sampul,
- * jadi satu gambar bisa dipakai untuk semua bahasa.
+ * jadi satu gambar bisa dipakai untuk semua bahasa. Gayanya ilustrasi sederhana
+ * berisi benda dan pemandangan, tanpa orang.
  */
 export type SeriesCover = {
   /** Poster 3:4 untuk Toko, alamat di folder public. */
@@ -28,30 +29,38 @@ export type SeriesCover = {
 
 const COVERS: Record<string, SeriesCover> = {
   "edisi-ngobrol": {
-    image: "/covers/edisi-ngobrol.webp",
-    banner: "/covers/edisi-ngobrol-banner.webp",
+    image: "/covers/edisi-ngobrol.svg",
+    banner: "/covers/edisi-ngobrol-banner.svg",
     editions: ["pasangan", "anak", "orang-tua", "sahabat", "orang-baru", "rekan-kerja"]
-      .map((name) => `/covers/edisi-ngobrol-${name}.webp`),
+      .map((name) => `/covers/edisi-ngobrol-${name}.svg`),
     emoji: "💬",
     category: { id: "Kartu obrolan", en: "Conversation cards" },
   },
   "jago-fokus": {
-    image: "/covers/jago-fokus.webp",
-    banner: "/covers/jago-fokus-banner.webp",
+    image: "/covers/jago-fokus.svg",
+    banner: "/covers/jago-fokus-banner.svg",
     editions: ["dengar-dan-jawab", "dengar-cerita", "logika-pertama", "detektif-cilik"]
-      .map((name) => `/covers/jago-fokus-${name}.webp`),
+      .map((name) => `/covers/jago-fokus-${name}.svg`),
     emoji: "🧩",
     category: { id: "Belajar anak", en: "Kids' learning" },
   },
+  "kalau-kamu": {
+    image: "/covers/kalau-kamu.svg",
+    banner: "/covers/kalau-kamu-banner.svg",
+    editions: ["jujur-tanggung-jawab", "berteman-peduli", "berani-tenang"]
+      .map((name) => `/covers/kalau-kamu-${name}.svg`),
+    emoji: "🧭",
+    category: { id: "Belajar anak", en: "Kids' learning" },
+  },
   "latihan-skd-cpns": {
-    image: "/covers/latihan-skd-cpns.webp",
-    banner: "/covers/latihan-skd-cpns-banner.webp",
+    image: "/covers/latihan-skd-cpns.svg",
+    banner: "/covers/latihan-skd-cpns-banner.svg",
     emoji: "🎯",
     category: { id: "Persiapan ujian", en: "Exam prep" },
   },
   "english-speaking-practice": {
-    image: "/covers/english-speaking-practice.webp",
-    banner: "/covers/english-speaking-practice-banner.webp",
+    image: "/covers/english-speaking-practice.svg",
+    banner: "/covers/english-speaking-practice-banner.svg",
     emoji: "🗣️",
     category: { id: "Bahasa", en: "Languages" },
   },
@@ -64,7 +73,7 @@ const COVERS: Record<string, SeriesCover> = {
 };
 
 /** Sampul kartu "Buat sendiri pakai AI" di Toko. */
-export const MAKE_YOUR_OWN_COVER = "/covers/buat-sendiri.webp";
+export const MAKE_YOUR_OWN_COVER = "/covers/buat-sendiri.svg";
 
 export function seriesCover(slug: string): SeriesCover | undefined {
   return COVERS[slug];

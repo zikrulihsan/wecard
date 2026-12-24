@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b8fae"/><stop offset=".5" stop-color="#8fd3d6"/><stop offset=".78" stop-color="#fff0c2"/></linearGradient><radialGradient id="g"><stop offset="0" stop-color="#fde9b0" stop-opacity=".55"/><stop offset="1" stop-color="#fde9b0" stop-opacity="0"/></radialGradient><mask id="m"><circle cx="455" cy="150" r="58" fill="#fff"/><circle cx="480" cy="138" r="49" fill="#000"/></mask></defs>
+<rect width="600" height="800" fill="url(#s)"/>
+<circle cx="455" cy="150" r="165" fill="url(#g)"/><circle cx="455" cy="150" r="52" fill="#fff1c4"/><g transform="translate(120 110) scale(1)"><path d="M-64 18C-88 18 -88 -12 -60 -12C-54 -42 -8 -46 4 -20C24 -38 58 -22 52 0C74 0 74 18 56 18Z" fill="#fff" opacity=".55"/></g><g transform="translate(250 220) scale(0.7)"><path d="M-64 18C-88 18 -88 -12 -60 -12C-54 -42 -8 -46 4 -20C24 -38 58 -22 52 0C74 0 74 18 56 18Z" fill="#fff" opacity=".55"/></g>
+<path d="M 0 480 L 80 400 L 150 450 L 250 350 L 345 440 L 440 372 L 530 446 L 600 400V800H0Z" fill="#5fb0a4" opacity=".7"/>
+<path d="M 0 540 C 120 512 228 512 330 540 S 510 560 600 526V800H0Z" fill="#8fc46a"/>
+<g transform="translate(300 560) scale(1.25)"><rect x="-10" y="-250" width="20" height="254" rx="4" fill="#7a4a26"/><circle cx="0" cy="-256" r="14" fill="#7a4a26"/><path d="M-18 -232H112L148 -200L112 -168H-18Z" fill="#ffd36b"/><path d="M18 -150H-112L-148 -118L-112 -86H18Z" fill="#fdf3da"/><path d="M30 -200H88M74 -214L90 -200L74 -186" fill="none" stroke="#7a4a26" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M-30 -118H-88M-74 -132L-90 -118L-74 -104" fill="none" stroke="#7a4a26" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M-40 4C-30 -26 -14 -16 -10 4ZM10 4C16 -20 34 -22 40 4Z" fill="#1d4f3c"/></g>
+<path d="M 0 600 C 120 560 228 560 330 600 S 510 632 600 580V800H0Z" fill="#3f9159"/>
+<path d="M 0 680 C 120 622 228 622 330 680 S 510 722 600 650V800H0Z" fill="#1d5a3f"/>
+</svg>

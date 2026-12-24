@@ -12,7 +12,7 @@ import { seriesCover } from "@/lib/series-covers";
 import { seriesCategory, sortCatalog } from "@/lib/store-catalog";
 
 type Need = {
-  key: "cpns" | "partner" | "kids" | "focus" | "english" | "sirah";
+  key: "cpns" | "partner" | "kids" | "focus" | "character" | "english" | "sirah";
   image: string;
   /** Seri tujuan. Tombolnya hanya tampil kalau seri ini tayang atau ada `fallback`. */
   series: string;
@@ -23,11 +23,12 @@ type Need = {
 };
 
 const NEEDS: Need[] = [
-  { key: "cpns", image: "/covers/latihan-skd-cpns.webp", series: "latihan-skd-cpns", start: "/seri/latihan-skd-cpns?main=1", fallback: "/seri/latihan-skd-cpns?main=1" },
-  { key: "partner", image: "/covers/edisi-ngobrol-pasangan.webp", series: "edisi-ngobrol", start: "/seri/edisi-ngobrol?coba=1", fallback: "/coba/pasangan" },
-  { key: "kids", image: "/covers/edisi-ngobrol-anak.webp", series: "edisi-ngobrol", start: "/seri/edisi-ngobrol?coba=2", fallback: "/coba/keluarga" },
-  { key: "focus", image: "/covers/jago-fokus.webp", series: "jago-fokus", start: "/seri/jago-fokus?coba=1", fallback: "/coba/latihan-mendengar" },
-  { key: "english", image: "/covers/english-speaking-practice.webp", series: "english-speaking-practice", fallback: "/seri/english-speaking-practice" },
+  { key: "cpns", image: "/covers/latihan-skd-cpns.svg", series: "latihan-skd-cpns", start: "/seri/latihan-skd-cpns?main=1", fallback: "/seri/latihan-skd-cpns?main=1" },
+  { key: "partner", image: "/covers/edisi-ngobrol-pasangan.svg", series: "edisi-ngobrol", start: "/seri/edisi-ngobrol?coba=1", fallback: "/coba/pasangan" },
+  { key: "kids", image: "/covers/edisi-ngobrol-anak.svg", series: "edisi-ngobrol", start: "/seri/edisi-ngobrol?coba=2", fallback: "/coba/keluarga" },
+  { key: "focus", image: "/covers/jago-fokus.svg", series: "jago-fokus", start: "/seri/jago-fokus?coba=1", fallback: "/coba/latihan-mendengar" },
+  { key: "character", image: "/covers/kalau-kamu.svg", series: "kalau-kamu", start: "/seri/kalau-kamu?coba=1" },
+  { key: "english", image: "/covers/english-speaking-practice.svg", series: "english-speaking-practice", fallback: "/seri/english-speaking-practice" },
   { key: "sirah", image: "/covers/sirah-nabawiyah.svg", series: "sirah-nabawiyah", start: "/seri/sirah-nabawiyah?main=1" },
 ];
 

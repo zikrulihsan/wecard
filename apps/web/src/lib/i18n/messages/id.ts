@@ -85,6 +85,7 @@ export const id = {
         partner: { label: "Ngobrol sama pasangan", hint: "Dari yang lucu sampai serius" },
         kids: { label: "Main sama anak", hint: "Pertanyaan seru buat berdua" },
         focus: { label: "Latih fokus anak", hint: "Mendengar dan logika" },
+        character: { label: "Bentuk karakter anak", hint: "Kalau kamu, harus gimana?" },
         english: { label: "Lancar bahasa Inggris", hint: "Kartu latihan bicara" },
         sirah: { label: "Belajar sirah Nabi", hint: "Kuis kisah hidup Rasulullah ﷺ" },
       },
@@ -357,6 +358,9 @@ export const id = {
     talkDifficulty: { easy: "Santai", medium: "Dalam", hard: "Intimate" },
     plainDifficulty: { easy: "Santai", medium: "Sedang", hard: "Sulit" },
     answerHeader: "✅ JAWABAN",
+    openEndedLabel: "🧭 KALAU KAMU?",
+    openEndedHint: "Jawab dengan kata-katamu sendiri",
+    openEndedHeader: "💛 CONTOH JAWABAN",
     stanceHeader: "🗣️ SISIMU",
     stanceRule:
       "Buka obrolan dari sisi ini dan pertahankan sampai akhir, apa pun pendapatmu sebenarnya. Yang lain bebas membantah.",
