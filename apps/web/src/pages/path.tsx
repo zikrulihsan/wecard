@@ -141,7 +141,15 @@ function StarRow({ stars, className, size = "size-3" }: { stars: number; classNa
  * (kartu beli) dari halaman detail, lalu tombol main, daftar level, dan per
  * jenis soal di bawahnya. Rute lama /seri/:slug/jalur dialihkan ke sana.
  */
-export type PathEmbed = { slug: string; top: ReactNode; middle: ReactNode; onBuy: () => void; refresh: number };
+export type PathEmbed = {
+  slug: string;
+  top: ReactNode;
+  middle: ReactNode;
+  /** Bilah di tepi bawah halaman daftar; tidak ikut ke layar main. */
+  bar: ReactNode;
+  onBuy: () => void;
+  refresh: number;
+};
 
 export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
   const t = useT();
@@ -660,6 +668,8 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
             </>
           )}
       </div>
+
+      {embed?.bar}
 
       {(notice || busy) && (
         <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">

@@ -323,12 +323,8 @@ export default function SeriesPage() {
               {renderHeader(series)}
             </>
           ),
-          middle: (
-            <>
-              <div className="space-y-3">{renderBuy(series)}</div>
-              {buyBar(series)}
-            </>
-          ),
+          middle: <div className="space-y-3">{renderBuy(series)}</div>,
+          bar: buyBar(series),
           onBuy: () => openOffer("locked"),
           refresh,
         }}
@@ -339,7 +335,7 @@ export default function SeriesPage() {
   }
 
   return (
-    <div className="relative min-h-dvh bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-4 py-8">
+    <div className="relative min-h-dvh bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-4 pt-8 pb-32">
       <div className="mx-auto max-w-screen-sm space-y-6">
         <BackLink href="/store" right={<LanguageSwitcher />}>{t.store.title}</BackLink>
         {state.status === "loading" ? <CardLoader label={t.premium.loading} /> :
@@ -439,10 +435,10 @@ export default function SeriesPage() {
                   );
                 })}
               </section>
-              {buyBar(series)}
             </>
           )}
       </div>
+      {state.status === "ready" && series && buyBar(series)}
       {series && sheet(series)}
     </div>
   );
