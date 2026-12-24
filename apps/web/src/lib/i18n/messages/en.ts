@@ -1043,6 +1043,8 @@ export const en: Messages = {
     previewBadge: "Preview",
     previewDoneTitle: "Preview finished!",
     previewDoneBody: (rest: number) => `There are ${rest} more cards in this volume. Buy the volume, or the whole series.`,
+    backToSeries: "This series pack",
+    backToSeries: "See volumes & prices",
     lockedBanner: (preview: number, total: number) => `Preview: ${preview} of ${total} cards. Buy to unlock them all.`,
     seeSeries: "See series & prices",
     personalizeTitle: "Make your own version",

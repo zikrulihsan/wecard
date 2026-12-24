@@ -1077,6 +1077,8 @@ export const id = {
     previewBadge: "Preview",
     previewDoneTitle: "Preview selesai!",
     previewDoneBody: (rest: number) => `Masih ada ${rest} kartu lagi di volume ini. Beli volumenya, atau seri lengkapnya.`,
+    backToSeries: "Paket seri ini",
+    backToSeries: "Lihat volume & harga",
     lockedBanner: (preview: number, total: number) => `Preview: ${preview} dari ${total} kartu. Beli untuk membuka semuanya.`,
     seeSeries: "Lihat seri & harga",
     personalizeTitle: "Bikin versi pribadimu",
