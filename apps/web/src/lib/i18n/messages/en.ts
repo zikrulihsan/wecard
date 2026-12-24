@@ -1184,7 +1184,7 @@ export const en: Messages = {
     open: "Start playing free",
     openHint: "Level 1 of every topic is free. Level up, collect stars, keep your streak.",
     stars: (earned: number, max: number) => `${earned}/${max} stars`,
-    rules: (pass: number) => `Get at least ${pass}% right to level up. Level 1 of every topic is free.`,
+    rules: (pass: number, allOpen: boolean) => `Get at least ${pass}% right to level up.${allOpen ? "" : " Level 1 of every topic is free."}`,
     level: (stage: number) => `Level ${stage}`,
     levelCards: (count: number) => `${count} questions`,
     exam: "Chapter exam",
