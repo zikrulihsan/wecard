@@ -38,8 +38,8 @@ SERIES_ID = "51a40000-0000-0000-0000-000000000001"
 
 # Hanya dipakai saat baris pertama kali dibuat. Setelah itu database yang
 # berlaku: menjalankan seed lagi tidak mengubah harga atau status gratisnya.
-IS_FREE = True
-PRICE_SERIES = 25000
+IS_FREE = False
+PRICE_SERIES = 29000
 PRICE_VOLUME = 10000
 
 DIFFICULTY = {1: "easy", 2: "medium"}
