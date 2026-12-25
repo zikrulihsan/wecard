@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Config } from "@netlify/functions";
 import { authenticatedClient } from "../auth";
 import { serviceClient } from "../admin";
@@ -7,14 +8,16 @@ import { activePaymentProvider } from "../../src/lib/payment-provider";
 import { reportError, supabaseError } from "../../src/lib/observability";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { findCreditPack } from "../../src/lib/credits";
+import { findPaymentMethod } from "../../src/lib/payment-methods";
 
-export const config: Config = { path: "/api/credits/checkout" };
+// Dekat database (Singapura) dan DOKU (Indonesia); bawaan Netlify ada di Ohio.
+export const config: Config = { path: "/api/credits/checkout", region: "sin" };
 
 /**
  * Mulai pembelian: paket kredit, satu volume deck premium, atau satu seri —
  * untuk diri sendiri atau sebagai hadiah. Harga diambil di server (daftar
  * paket, `categories.price_idr`, `series.price_idr`); yang dikirim browser
- * hanya produknya. Pesanan dicatat dengan service_role (user tidak bisa
+ * hanya produknya dan cara bayarnya. Pesanan dicatat dengan service_role (user tidak bisa
  * menulis `credit_orders` sendiri), lalu browser diarahkan ke halaman bayar
  * Midtrans atau DOKU (`PAYMENT_PROVIDER`). Saldo/akses baru diberikan saat
  * webhook menerima pelunasan.
@@ -50,43 +53,49 @@ export default async function handler(request: Request): Promise<Response> {
   // Nomor invoice DOKU dicatat sejak awal; notifikasinya dicocokkan lewat ini.
   const invoice = provider === "doku" ? newDokuInvoice() : null;
   const payment = { provider, provider_ref: invoice };
-  const { data: order, error: orderError } = await admin
-    .from("credit_orders")
-    // Kolom produk baru ada sejak 00011; pesanan kredit tidak membutuhkannya
-    // (bawaannya 'credits'), jadi pembelian kredit tetap jalan sebelum itu.
-    .insert(auth
-      ? { user_id: auth.user.id, ...payment, ...withoutCreditDefaults(product.order) }
-      : { user_id: null, buyer_email: guestEmail, ...payment, ...product.order })
-    .select("id")
-    .single();
-  if (orderError || !order) {
-    reportError("checkout.pesanan-gagal", { userId: auth?.user.id ?? "tamu", ...(orderError ? supabaseError(orderError) : {}) });
+  // Id dibuat di sini supaya pesanan dan halaman bayarnya bisa dibuat bersamaan:
+  // pembeli menunggu yang terlama, bukan jumlah keduanya. URL-nya baru
+  // dikirim ke browser setelah pesanannya tersimpan.
+  const orderId = randomUUID();
+  const origin = new URL(request.url).origin;
+  const purchase = {
+    amountIdr: product.order.amount_idr,
+    itemName: product.itemName,
+    email: auth ? auth.user.email : guestEmail ?? undefined,
+    // Kredit AI kembali ke halaman Kredit, hadiah ke Toko (kodenya ada di
+    // sana), dan paket untuk diri sendiri ke serinya supaya bisa langsung main.
+    finishUrl: `${origin}/${product.returnPath}?order=${orderId}`,
+  };
+  // Tanpa pilihan yang dikenal (hadiah, kredit, halaman versi lama), DOKU menampilkan semua metode.
+  const methodType = findPaymentMethod(body?.method)?.dokuType;
+  const openPayment = async () => invoice
+    ? createDokuCheckout({ ...purchase, invoice, notificationUrl: `${origin}${DOKU_NOTIFICATION_PATH}`, methodType })
+    : (await createSnapTransaction({ ...purchase, orderId, itemId: product.order.pack_id })).redirect_url;
+
+  const [{ error: orderError }, page] = await Promise.all([
+    admin
+      .from("credit_orders")
+      // Kolom produk baru ada sejak 00011; pesanan kredit tidak membutuhkannya
+      // (bawaannya 'credits'), jadi pembelian kredit tetap jalan sebelum itu.
+      .insert(auth
+        ? { id: orderId, user_id: auth.user.id, ...payment, ...withoutCreditDefaults(product.order) }
+        : { id: orderId, user_id: null, buyer_email: guestEmail, ...payment, ...product.order }),
+    openPayment().then((url) => ({ url }), (error: unknown) => ({ error })),
+  ]);
+  if (orderError) {
+    reportError("checkout.pesanan-gagal", { userId: auth?.user.id ?? "tamu", ...supabaseError(orderError) });
     return Response.json({ error: "Pesanan belum bisa dibuat. Coba lagi.", code: "save_failed" }, { status: 500 });
   }
-
-  const origin = new URL(request.url).origin;
-  try {
-    const purchase = {
-      amountIdr: product.order.amount_idr,
-      itemName: product.itemName,
-      email: auth ? auth.user.email : guestEmail ?? undefined,
-      // Kredit AI kembali ke halaman Kredit, hadiah ke Toko (kodenya ada di
-      // sana), dan paket untuk diri sendiri ke serinya supaya bisa langsung main.
-      finishUrl: `${origin}/${product.returnPath}?order=${order.id}`,
-    };
-    const redirectUrl = invoice
-      ? await createDokuCheckout({ ...purchase, invoice, notificationUrl: `${origin}${DOKU_NOTIFICATION_PATH}` })
-      : (await createSnapTransaction({ ...purchase, orderId: order.id, itemId: product.order.pack_id })).redirect_url;
-    return Response.json({ orderId: order.id, redirectUrl });
-  } catch (error) {
-    await admin.from("credit_orders").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", order.id);
+  if ("error" in page) {
+    await admin.from("credit_orders").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", orderId);
     reportError(`checkout.${provider}-gagal`, {
       userId: auth?.user.id ?? "tamu",
-      orderId: order.id,
-      cause: error instanceof Error ? error.message : String(error),
+      orderId,
+      cause: page.error instanceof Error ? page.error.message : String(page.error),
     });
     return Response.json({ error: "Layanan pembayaran sedang bermasalah. Coba lagi sebentar.", code: "unreachable" }, { status: 502 });
   }
+  return Response.json({ orderId, redirectUrl: page.url });
 }
 
 type ProductOrder = {
@@ -144,22 +153,20 @@ async function resolveProduct(
   }
 
   if (kind === "series" && typeof body?.seriesId === "string") {
-    const { data: series } = await admin
-      .from("series")
-      .select("id, slug, name, price_idr, is_active")
-      .eq("id", body.seriesId)
-      .maybeSingle();
-    if (!series || !series.is_active) return invalid;
-    // Seri yang semua volumenya gratis tidak dijual (migration 00019).
-    const { data: paid } = await admin.from("categories").select("id")
-      .eq("series_id", series.id).eq("is_active", true).eq("is_free", false)
-      .is("created_by", null).limit(1);
-    if (!paid?.length) return invalid;
-    if (!gift && userId) {
-      const { data: owned } = await admin.from("series_purchases").select("series_id")
-        .eq("user_id", userId).eq("series_id", series.id).maybeSingle();
-      if (owned) return { error: "already_owned", message: "Kamu sudah punya seri ini.", status: 409 };
-    }
+    const seriesId = body.seriesId;
+    const checkOwned = !gift && userId;
+    const [{ data: series }, { data: paid }, owned] = await Promise.all([
+      admin.from("series").select("id, slug, name, price_idr, is_active").eq("id", seriesId).maybeSingle(),
+      // Seri yang semua volumenya gratis tidak dijual (migration 00019).
+      admin.from("categories").select("id")
+        .eq("series_id", seriesId).eq("is_active", true).eq("is_free", false)
+        .is("created_by", null).limit(1),
+      checkOwned
+        ? admin.from("series_purchases").select("series_id").eq("user_id", userId).eq("series_id", seriesId).maybeSingle()
+        : null,
+    ]);
+    if (!series || !series.is_active || !paid?.length) return invalid;
+    if (owned?.data) return { error: "already_owned", message: "Kamu sudah punya seri ini.", status: 409 };
     return {
       order: { pack_id: `series:${series.id}`, amount_idr: series.price_idr, product_type: "series", series_id: series.id, is_gift: gift },
       itemName: `Seri ${series.name}`,
