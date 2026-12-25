@@ -108,8 +108,8 @@ export function playSound(name: SoundName) {
 export function scheduleSound(ctx: BaseAudioContext, name: SoundName, at = ctx.currentTime) {
   switch (name) {
     case "shuffle":
-      // "Serrrk": suara ganti kartu yang lebih panjang dan sedikit bergetar.
-      swish(ctx, at, { sweep: [2600, 1000], duration: 0.3, volume: 0.2, attack: 0.05, flutter: 34, soft: true });
+      // Suara ganti kartu yang lebih panjang, halus tanpa getaran.
+      swish(ctx, at, { sweep: [2600, 1000], duration: 0.3, volume: 0.2, attack: 0.05, soft: true });
       break;
     case "flip":
       // "Siyyyuuwh": desir lembut yang naik lalu turun, sepanjang kartu berputar.
@@ -152,18 +152,16 @@ function tone(
 
 /**
  * Desis seperti kertas: derau yang disaring, nadanya bergeser mengikuti
- * `sweep` (Hz, jaraknya rata sepanjang bunyi). `flutter` menambah getaran
- * "rrr" sekian kali per detik.
+ * `sweep` (Hz, jaraknya rata sepanjang bunyi).
  */
 function swish(
   ctx: BaseAudioContext,
   at: number,
-  { sweep, duration, volume, attack, flutter, soft }: {
+  { sweep, duration, volume, attack, soft }: {
     sweep: number[];
     duration: number;
     volume: number;
     attack: number;
-    flutter?: number;
     soft?: boolean;
   }
 ) {
@@ -177,21 +175,7 @@ function swish(
     else filter.frequency.exponentialRampToValueAtTime(frequency, at + (duration * i) / (sweep.length - 1));
   });
   source.connect(filter);
-  const output = envelope(ctx, at, duration, volume, attack, soft);
-  if (flutter) {
-    const wobble = ctx.createGain();
-    wobble.gain.value = 0.7;
-    const oscillator = ctx.createOscillator();
-    oscillator.frequency.value = flutter;
-    const depth = ctx.createGain();
-    depth.gain.value = 0.3;
-    oscillator.connect(depth).connect(wobble.gain);
-    oscillator.start(at);
-    oscillator.stop(at + duration);
-    filter.connect(wobble).connect(output);
-  } else {
-    filter.connect(output);
-  }
+  filter.connect(envelope(ctx, at, duration, volume, attack, soft));
   source.start(at);
   source.stop(at + duration);
 }
