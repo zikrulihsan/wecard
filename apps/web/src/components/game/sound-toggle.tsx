@@ -1,21 +1,11 @@
-import { useEffect } from "react";
 import { Volume2, VolumeX } from "lucide-react";
-import { playSound, setSoundEnabled, unlockSound, useSoundEnabled } from "@/lib/game/sounds";
+import { playSound, setSoundEnabled, useSoundEnabled } from "@/lib/game/sounds";
 import { useT } from "@/lib/i18n";
 
-/** Tombol suara di layar main. Selama terpasang, sentuhan pemain ikut membuka izin suara. */
+/** Tombol suara di layar main. */
 export function SoundToggle() {
   const t = useT();
   const enabled = useSoundEnabled();
-
-  useEffect(() => {
-    unlockSound();
-    // Bukan sekali saja: iOS menghentikan suara lagi setelah telepon masuk
-    // atau pindah aplikasi.
-    const events = ["pointerup", "click", "keydown"] as const;
-    events.forEach((name) => window.addEventListener(name, unlockSound, true));
-    return () => events.forEach((name) => window.removeEventListener(name, unlockSound, true));
-  }, []);
 
   const Icon = enabled ? Volume2 : VolumeX;
   return (

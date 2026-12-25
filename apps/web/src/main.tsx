@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "@/App";
+import { installSoundUnlock } from "@/lib/game/sounds";
 import "@/styles.css";
 
 /**
@@ -21,6 +22,8 @@ window.addEventListener("vite:preloadError", () => {
   }
   window.location.reload();
 });
+
+installSoundUnlock();
 
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter><App /></BrowserRouter>,

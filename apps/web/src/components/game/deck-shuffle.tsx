@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { m } from "framer-motion";
 import { cardSizeClass } from "@/lib/cards/size";
-import { playSound } from "@/lib/game/sounds";
+import { playSound, soundNeedsTouch } from "@/lib/game/sounds";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +25,8 @@ type Rect = { left: number; top: number; width: number; height: number };
  * atas tumpukan, lalu dirapikan lagi, tiga kali bergantian kiri-kanan.
  * Setelah itu kartu teratas dibalik sambil membesar sampai seukuran kartu
  * soal di mode yang sedang dimainkan, lalu soal pertama muncul tepat di
- * tempatnya. Bisa dilewati dengan mengetuk; dilewati otomatis kalau pemain memilih gerak
+ * tempatnya. Kalau link main dibuka langsung, browser menahan suara sampai
+ * layar disentuh, jadi tumpukannya menunggu satu ketukan dulu. Bisa dilewati dengan mengetuk; dilewati otomatis kalau pemain memilih gerak
  * minimal.
  */
 export function DeckShuffle({
@@ -42,6 +43,7 @@ export function DeckShuffle({
 }) {
   const t = useT();
   const [order, setOrder] = useState(() => Array.from({ length: DECK_CARDS }, (_, i) => i));
+  const [waiting, setWaiting] = useState(soundNeedsTouch);
   const orderRef = useRef(order);
   const [pulled, setPulled] = useState<{ ids: number[]; side: 1 | -1 } | null>(null);
   const [dealing, setDealing] = useState<{ from: Rect; to: Rect } | null>(null);
@@ -54,11 +56,12 @@ export function DeckShuffle({
   }, [onDone]);
 
   useEffect(() => {
+    if (waiting) return;
     const timers: ReturnType<typeof setTimeout>[] = [];
     let at = 250;
     for (const cut of CUTS) {
       timers.push(setTimeout(() => {
-        playSound("slide");
+        playSound("shuffle");
         setPulled({ ids: orderRef.current.slice(cut.from, cut.from + cut.take), side: cut.side });
       }, at));
       at += PULL_MS;
@@ -90,13 +93,13 @@ export function DeckShuffle({
     // Cadangan kalau animasi selesai tidak terpanggil (tab di latar belakang).
     timers.push(setTimeout(() => done.current(), at + 120 + DEAL_MS + 400));
     return () => timers.forEach(clearTimeout);
-  }, []);
+  }, [waiting]);
 
   return (
     <button
       type="button"
-      onClick={onDone}
-      aria-label={t.game.skipShuffle}
+      onClick={waiting ? () => setWaiting(false) : onDone}
+      aria-label={waiting ? t.game.tapToShuffle : t.game.skipShuffle}
       ref={areaRef}
       className="absolute inset-0 flex flex-col items-center justify-center gap-8 px-6"
       style={{ perspective: 900 }}
@@ -185,7 +188,7 @@ export function DeckShuffle({
       )}
       <m.span className="flex flex-col items-center gap-0.5" animate={{ opacity: dealing ? 0 : 1 }}>
         <span className="text-lg font-bold text-neutral-800">{label}</span>
-        <span className="text-sm font-medium text-muted-foreground">{t.game.shuffling}…</span>
+        <span className="text-sm font-medium text-muted-foreground">{waiting ? t.game.tapToShuffle : `${t.game.shuffling}…`}</span>
       </m.span>
     </button>
   );
