@@ -393,6 +393,7 @@ export const en: Messages = {
     timerRunning: (seconds: number) =>
       `${seconds} seconds left. Tap to pause`,
     resetTimer: "Restart timer",
+    sound: "Sound effects",
     scoreGreat: "Awesome, you've mastered this deck!",
     scoreOkay: "Not bad! Go through it once more to make it stick.",
     scoreLow: "Plenty left to learn — give it another go.",

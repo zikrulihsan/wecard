@@ -421,6 +421,7 @@ export const id = {
     timerRunning: (seconds: number) =>
       `Sisa ${seconds} detik. Ketuk untuk jeda`,
     resetTimer: "Ulangi timer",
+    sound: "Efek suara",
     scoreGreat: "Mantap, kamu sudah menguasai deck ini!",
     scoreOkay: "Lumayan! Ulangi sekali lagi supaya makin nempel.",
     scoreLow: "Masih banyak yang bisa dipelajari — coba lagi, ya.",

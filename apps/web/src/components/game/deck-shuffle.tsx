@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { m } from "framer-motion";
 import { cardSizeClass } from "@/lib/cards/size";
+import { playSound } from "@/lib/game/sounds";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -57,6 +58,7 @@ export function DeckShuffle({
     let at = 250;
     for (const cut of CUTS) {
       timers.push(setTimeout(() => {
+        playSound("slide");
         setPulled({ ids: orderRef.current.slice(cut.from, cut.from + cut.take), side: cut.side });
       }, at));
       at += PULL_MS;
@@ -79,6 +81,7 @@ export function DeckShuffle({
         done.current();
         return;
       }
+      playSound("flip");
       setDealing({
         from: { left: deck.left - area.left, top: deck.top - area.top - (DECK_CARDS - 1) * 2.5, width: deck.width, height: deck.height },
         to: { left: target.left - area.left, top: target.top - area.top, width: target.width, height: target.height },
