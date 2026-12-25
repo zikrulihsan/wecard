@@ -4,16 +4,18 @@ import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n";
 import { formatIdr } from "@/lib/pricing";
 import { PASS_PERCENT } from "@/lib/path/rules";
-import { examPlan, type Trial, type TrialVolume } from "@/lib/path/trial";
+import { examPlan, isExamSeries, type Trial, type TrialVolume } from "@/lib/path/trial";
 import { cn } from "@/lib/utils";
 
 /** Batang skor per materi; dipakai juga untuk contoh hasil di landing page. */
 export function ScoreBars({ volumes }: { volumes: Pick<TrialVolume, "id" | "label" | "correct" | "total">[] }) {
+  // Nama chapter lebih panjang daripada singkatan materi ("TIU").
+  const wide = volumes.some((item) => item.label.length > 5);
   return (
     <dl className="space-y-3">
       {volumes.map((item) => (
-        <div key={item.id} className="grid grid-cols-[2.75rem_minmax(0,1fr)_2rem] items-center gap-3">
-          <dt className="font-bold">{item.label}</dt>
+        <div key={item.id} className={cn("grid items-center gap-3", wide ? "grid-cols-[7.5rem_minmax(0,1fr)_2rem]" : "grid-cols-[2.75rem_minmax(0,1fr)_2rem]")}>
+          <dt className={cn("font-bold", wide && "text-sm leading-snug")}>{item.label}</dt>
           <dd aria-hidden className="h-3 overflow-hidden rounded-full bg-neutral-200">
             <span
               className={cn("block h-full rounded-full", item.correct / item.total >= PASS_PERCENT / 100 ? "bg-emerald-600"
@@ -55,11 +57,11 @@ export function TrialDone({ slug, trial, priceIdr, freeCount, busy, onBuy, onFre
       <div className="mx-auto max-w-md space-y-4">
         <header className="space-y-1">
           <p className="font-semibold text-neutral-600">{t.trialTest.score(trial.correct, trial.total)}</p>
-          <h1 className="text-3xl font-extrabold leading-tight text-balance">{perfect ? t.trialTest.perfect : t.trialTest.weakest(weakest.label)}</h1>
+          <h1 className="text-3xl font-extrabold leading-tight text-balance">{perfect ? t.trialTest.perfect : isExamSeries(slug) ? t.trialTest.weakest(weakest.label) : t.trialTest.weakestGeneral(weakest.label)}</h1>
         </header>
         <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
           <ScoreBars volumes={trial.volumes} />
-          <p className="text-sm text-muted-foreground">{t.trialTest.disclaimer(trial.total)}</p>
+          <p className="text-sm text-muted-foreground">{isExamSeries(slug) ? t.trialTest.disclaimer(trial.total) : t.trialTest.disclaimerGeneral(trial.total)}</p>
         </section>
         <section className="space-y-2 rounded-2xl bg-neutral-900 p-4 text-white">
           {plan && <p className="text-sm text-white/75">{t.trialTest.planDays(plan.days)}</p>}
@@ -88,7 +90,8 @@ export function TrialDone({ slug, trial, priceIdr, freeCount, busy, onBuy, onFre
 }
 
 /** Pengunjung yang sudah tes dan kembali ke halaman seri: hasilnya dan langkah berikutnya. */
-export function TrialCard({ trial, freeCount, topicName, busy, onFree, onBuy }: {
+export function TrialCard({ slug, trial, freeCount, topicName, busy, onFree, onBuy }: {
+  slug: string;
   trial: Trial;
   freeCount: number;
   topicName: string;
@@ -102,7 +105,7 @@ export function TrialCard({ trial, freeCount, topicName, busy, onFree, onBuy }: 
     <section className="space-y-4 rounded-2xl bg-white p-4 shadow-sm">
       <div>
         <p className="text-sm text-muted-foreground">{t.trialTest.score(trial.correct, trial.total)}</p>
-        <h2 className="text-xl font-bold leading-snug">{trial.correct === trial.total ? t.trialTest.perfect : t.trialTest.weakest(weakest.label)}</h2>
+        <h2 className="text-xl font-bold leading-snug">{trial.correct === trial.total ? t.trialTest.perfect : isExamSeries(slug) ? t.trialTest.weakest(weakest.label) : t.trialTest.weakestGeneral(weakest.label)}</h2>
       </div>
       <ScoreBars volumes={trial.volumes} />
       <Button size="lg" disabled={busy} className="h-auto min-h-12 w-full whitespace-normal rounded-full bg-neutral-900 py-2 text-base text-white hover:bg-neutral-800" onClick={freeCount > 0 ? onFree : onBuy}>

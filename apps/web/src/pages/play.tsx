@@ -12,7 +12,7 @@ import { SectionPicker } from "@/components/app/section-picker";
 import { DeckSharePanel } from "@/components/share/deck-share-panel";
 import { AddCardForm } from "@/components/premium/add-card-form";
 import { GiftDeckPanel } from "@/components/premium/gift-deck-panel";
-import { PersonalizePanel, PremiumLockedBanner } from "@/components/premium/premium-banner";
+import { PersonalizePanel } from "@/components/premium/premium-banner";
 import { PathLink } from "@/components/premium/path-link";
 import { fetchPremiumCatalog } from "@/lib/premium";
 import NotFound from "@/pages/not-found";
@@ -111,6 +111,12 @@ export default function PlayPage() {
   const status = current.status;
   if (status === "not-found") return <NotFound />;
   if (status === "ready" && current.deck?.isDraft) return <Navigate to={`/create/${current.deck.id}`} replace />;
+  // Volume seri yang belum dibeli dicoba dan dibeli di halaman serinya. Tunggu
+  // data segar dulu: versi tersimpan bisa berasal dari sebelum pembelian.
+  const locked = status === "ready" && current.deck?.premium && !current.deck.premium.owned && !current.deck.premium.isFree
+    ? current.deck.premium : null;
+  if (locked && state.forId === deckId) return <Navigate to={`/seri/${locked.seriesSlug}`} replace />;
+  if (locked) return <CardLoader label={t.play.loading} />;
   return (
     <div className="max-w-screen-sm mx-auto px-4 py-6">
       <BackLink href={current.deck?.premium ? `/seri/${current.deck.premium.seriesSlug}` : "/"}>
@@ -124,9 +130,6 @@ export default function PlayPage() {
             {current.deck.description && <p className="text-sm leading-relaxed text-white/90">{current.deck.description}</p>}
             {current.deck.isOwn && <Link to={`/create/${current.deck.id}`} className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-sm font-medium text-white hover:bg-white/30"><PencilLine className="size-4" />{t.play.editDeck}</Link>}
           </header>
-          {current.deck.premium && !current.deck.premium.owned && (
-            <PremiumLockedBanner previewCount={current.deck.premium.previewCount} cardTotal={current.deck.premium.cardTotal} seriesSlug={current.deck.premium.seriesSlug} />
-          )}
           {current.deck.premium?.hasPath && <PathLink seriesSlug={current.deck.premium.seriesSlug} className="mb-6" />}
           {current.deck.premium?.owned && !current.deck.premium.isFree && <PersonalizePanel categoryId={current.deck.id} />}
           {current.deck.isOwn && !current.deck.isPremiumCopy && <DeckSharePanel deckId={current.deck.id} deckName={current.deck.name} />}
