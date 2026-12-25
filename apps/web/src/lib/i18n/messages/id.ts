@@ -1024,7 +1024,7 @@ export const id = {
     perfect: "Awal yang bagus, benar semua!",
     disclaimer: (total: number) => `Baru dari ${total} kartu. Makin sering main, makin hafal.`,
     planDays: (days: number) => `SKD masih ${days} hari lagi`,
-    planTitle: (count: number) => `Main ${count} soal sehari, semuanya kebagian`,
+    planTitle: (count: number) => `Cukup ${count} soal sehari di waktu luang`,
     planNoDate: (count: number) => `Lanjutkan ke semua ${count} soal`,
     planBody: (topic: string, count: number) => `Mulai dari ${count} soal ${topic}, lalu materi lainnya. Setiap soal ada pembahasannya.`,
     priceNote: (count: number) => `${count} soal, sekali bayar`,

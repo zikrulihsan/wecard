@@ -992,7 +992,7 @@ export const en: Messages = {
     perfect: "Great start, all correct!",
     disclaimer: (total: number) => `Only ${total} cards in. The more you play, the more sticks.`,
     planDays: (days: number) => `SKD is ${days} ${days === 1 ? "day" : "days"} away`,
-    planTitle: (count: number) => `Play ${count} questions a day to cover it all`,
+    planTitle: (count: number) => `Just ${count} questions a day in your spare time`,
     planNoDate: (count: number) => `Continue to all ${count} questions`,
     planBody: (topic: string, count: number) => `Start with ${count} ${topic} questions, then the rest. Every question comes with an explanation.`,
     priceNote: (count: number) => `${count} questions, pay once`,

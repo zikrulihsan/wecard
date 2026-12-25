@@ -6,7 +6,7 @@ import type { ThemeLanding } from "./types";
  * sudah punya preview gratis dan tombol beli.
  *
  * Halamannya hanya punya satu ajakan: main 10 kartu soal gratis di aplikasinya.
- * Nadanya belajar sambil main; FlipCard bukan lembaga yang menilai siap atau tidaknya orang.
+ * Ceritanya mengisi waktu luang dengan belajar sambil main; FlipCard bukan lembaga yang menilai siap atau tidaknya orang.
  * Teksnya hanya bahasa Indonesia: tema ini untuk calon ASN di Indonesia.
  *
  * Jumlah soal per materi dan harga di FAQ ditulis tetap karena halaman ini tidak
@@ -22,9 +22,9 @@ export const CPNS_LANDING: ThemeLanding = {
   hero: {
     eyebrow: "Latihan soal SKD CPNS",
     examEyebrow: (days) => `SKD CPNS mulai 2 Februari 2027, ${days} hari lagi`,
-    titleLead: "Belajar SKD CPNS,",
-    titleAccent: "serasa main kartu",
-    body: "Buka kartunya, tebak jawabannya, lalu balik untuk lihat pembahasannya. TWK, TIU, dan TKP jadi ringan karena dicicil sedikit demi sedikit.",
+    titleLead: "Belajar SKD CPNS",
+    titleAccent: "di waktu luang",
+    body: "Lagi antre, nunggu jemputan, atau rebahan? Buka beberapa kartu, tebak jawabannya, lalu balik untuk lihat pembahasannya.",
     primaryCta: "Main 10 kartu gratis",
     doneCta: "Lanjut main",
     footnote: "Gratis, tanpa daftar, langsung di browser.",
@@ -36,11 +36,11 @@ export const CPNS_LANDING: ThemeLanding = {
   },
   result: {
     eyebrow: "Cara mainnya",
-    title: "Tebak, balik, langsung paham",
+    title: "Punya 5 menit? Sudah cukup",
     steps: [
       { title: "Main 10 kartu campuran", body: "Ketuk jawabanmu, kartu berbalik, dan pembahasannya langsung tampil. Salah pun jadi tahu hal baru." },
-      { title: "Lihat skor mainmu", body: "Per materi: TWK, TIU, dan TKP, plus saran main berapa soal sehari supaya semuanya kebagian." },
-      { title: "Lanjut naik level", body: "Satu level berikutnya juga gratis. Kalau seru, buka semua soalnya." },
+      { title: "Lihat skor mainmu", body: "Per materi: TWK, TIU, dan TKP, plus berapa soal sehari yang bisa kamu cicil di sela kegiatan." },
+      { title: "Lanjut kapan pun luang", body: "Satu level berikutnya juga gratis. Kalau seru, buka semua soalnya." },
     ],
     sampleLabel: "Contoh skor",
     sampleScore: "6 dari 10 benar",
@@ -120,8 +120,8 @@ export const CPNS_LANDING: ThemeLanding = {
     ],
   },
   finalCta: {
-    title: "Yuk, main kartu pertamamu",
-    body: "10 kartu, gratis, tanpa daftar. Sekitar 5 menit.",
+    title: "Lagi luang sekarang?",
+    body: "Main 10 kartu dulu. Sekitar 5 menit, gratis, tanpa daftar.",
   },
   disclaimer: "FlipCard tidak berafiliasi dengan BKN maupun Kementerian PANRB. Soal di sini adalah soal latihan, bukan soal resmi.",
 };
