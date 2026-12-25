@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
  * Efek suara layar main. Semuanya disintesis dengan Web Audio, jadi tidak ada
  * berkas audio yang harus diunduh dan suaranya langsung siap tanpa jeda.
  */
-export type SoundName = "flip" | "slide" | "correct" | "wrong" | "tick" | "timeUp";
+export type SoundName = "shuffle" | "flip" | "slide" | "correct" | "wrong" | "tick" | "timeUp";
 
 const SOUND_KEY = "flipcard:sound";
 /** Suara yang telat lebih dari ini dibuang, bukan dibunyikan menyusul. */
@@ -59,11 +59,27 @@ function getContext(): AudioContext | null {
 }
 
 /**
- * Browser (terutama Safari iOS) menahan suara sampai ada sentuhan. Dipanggil
- * dari sentuhan pemain, supaya suara yang datang tanpa sentuhan, seperti
- * waktu habis, tetap terdengar.
+ * Browser (terutama Safari iOS) menahan suara sampai ada sentuhan. Dipasang
+ * sekali saat aplikasi mulai, jadi ketukan yang membuka permainan sudah
+ * cukup supaya kocokan kartunya berbunyi. Didengarkan terus, bukan sekali
+ * saja: iOS menghentikan suara lagi setelah telepon masuk atau pindah aplikasi.
  */
-export function unlockSound() {
+export function installSoundUnlock() {
+  for (const name of ["pointerup", "click", "keydown"]) {
+    window.addEventListener(name, unlockSound, true);
+  }
+}
+
+/**
+ * Halaman belum disentuh sama sekali (link main dibuka langsung), jadi
+ * browser pasti menahan suara. Browser lama yang tidak bisa ditanya dianggap
+ * tidak menahan.
+ */
+export function soundNeedsTouch(): boolean {
+  return isEnabled() && navigator.userActivation?.hasBeenActive === false;
+}
+
+function unlockSound() {
   if (!isEnabled()) return;
   const ctx = getContext();
   if (ctx && ctx.state !== "running") ctx.resume().catch(() => {});
@@ -91,6 +107,12 @@ export function playSound(name: SoundName) {
 /** Menyusun satu bunyi di `ctx`, mulai pada detik `at`. */
 export function scheduleSound(ctx: BaseAudioContext, name: SoundName, at = ctx.currentTime) {
   switch (name) {
+    case "shuffle":
+      // Deretan "krek" pendek yang makin rapat, seperti kartu berjatuhan.
+      for (let i = 0; i < 10; i++) {
+        swish(ctx, at + 0.36 * Math.sqrt(i / 10), { from: 2600, to: 1700, duration: 0.035, volume: 0.55 });
+      }
+      break;
     case "flip":
       swish(ctx, at, { from: 900, to: 3200, duration: 0.16, volume: 0.4 });
       break;

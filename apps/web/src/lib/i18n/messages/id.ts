@@ -403,6 +403,7 @@ export const id = {
 
   game: {
     shuffling: "Mengocok kartu",
+    tapToShuffle: "Ketuk untuk mulai",
     skipShuffle: "Lewati",
     deckCards: (count: number) => `${count} kartu`,
     tapSwipeHint: "Ketuk di luar kartu atau geser ke kiri untuk lanjut, ke kanan untuk kembali",

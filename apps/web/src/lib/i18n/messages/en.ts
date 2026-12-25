@@ -375,6 +375,7 @@ export const en: Messages = {
 
   game: {
     shuffling: "Shuffling the cards",
+    tapToShuffle: "Tap to start",
     skipShuffle: "Skip",
     deckCards: (count: number) => `${count} cards`,
     tapSwipeHint: "Tap outside the card or swipe left to continue, right to go back",
