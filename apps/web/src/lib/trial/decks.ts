@@ -280,7 +280,7 @@ const TRIAL_DECKS_ID: TrialDeck[] = [
     "tantangan-keluarga",
     "tantangan",
     "Tantangan Keluarga",
-    "🎲",
+    "🏅",
     "Tantangan ringan buat main bareng anak, kakak, adik, sampai kakek-nenek.",
     "emerald",
     [
@@ -602,7 +602,7 @@ const TRIAL_DECKS_EN: TrialDeck[] = [
     "tantangan-keluarga",
     "tantangan",
     "Family Challenges",
-    "🎲",
+    "🏅",
     "Light challenges to play with kids, siblings, all the way up to grandparents.",
     "emerald",
     [

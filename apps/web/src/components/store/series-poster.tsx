@@ -35,7 +35,7 @@ export function SeriesPoster({
       {src ? (
         <img src={src} alt="" loading={image ? "lazy" : undefined} decoding={image ? "async" : "sync"} className="absolute inset-0 size-full object-cover" />
       ) : (
-        <span className="absolute inset-0 flex items-center justify-center pb-10 text-6xl" aria-hidden>{cover?.emoji ?? "🃏"}</span>
+        <span className="absolute inset-0 flex items-center justify-center pb-10 text-6xl" aria-hidden>{cover?.emoji ?? "🗂️"}</span>
       )}
       {children && <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">{children}</div>}
       {showTitle && (

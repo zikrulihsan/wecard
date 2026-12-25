@@ -57,7 +57,7 @@ const COVERS: Record<string, SeriesCover> = {
     banner: "/covers/nongkrong-seru-banner.svg",
     editions: ["tebak-tebakan", "siapa-paling", "debat-receh", "tantangan-meja"]
       .map((name) => `/covers/nongkrong-seru-${name}.svg`),
-    emoji: "🎲",
+    emoji: "☕",
     category: { id: "Main bareng", en: "Party games" },
   },
   "kenal-diri": {

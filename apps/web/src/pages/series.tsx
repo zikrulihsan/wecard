@@ -437,7 +437,7 @@ export default function SeriesPage() {
                             <>
                               {/* Isi edisi dikelompokkan per tema, bukan urutan, jadi tidak bernomor. */}
                               {!editions && <span className="w-6 shrink-0 text-center text-sm font-bold tabular-nums text-muted-foreground">{index + 1}</span>}
-                              <span className="text-xl" aria-hidden>{episode.icon ?? "🃏"}</span>
+                              <span className="text-xl" aria-hidden>{episode.icon ?? "🗂️"}</span>
                               <span className="min-w-0 flex-1">
                                 <span className="block text-sm font-medium leading-snug">{episode.name}</span>
                                 <span className="block text-xs text-muted-foreground">{(editions && episode.description) || (editions ? t.premium.part : t.premium.episode)(index + 1)}</span>
