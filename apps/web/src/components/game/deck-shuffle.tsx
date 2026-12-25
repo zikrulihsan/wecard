@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { m } from "framer-motion";
 import { cardSizeClass } from "@/lib/cards/size";
-import { playSound, soundNeedsTouch } from "@/lib/game/sounds";
+import { playSound, preloadShuffle, soundNeedsTouch } from "@/lib/game/sounds";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -54,6 +54,8 @@ export function DeckShuffle({
   useEffect(() => {
     done.current = onDone;
   }, [onDone]);
+
+  useEffect(preloadShuffle, []);
 
   useEffect(() => {
     if (waiting) return;

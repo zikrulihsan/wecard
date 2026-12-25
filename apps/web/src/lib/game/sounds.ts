@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * Efek suara layar main. Semuanya disintesis dengan Web Audio, jadi tidak ada
- * berkas audio yang harus diunduh dan suaranya langsung siap tanpa jeda.
+ * Efek suara layar main. Kocokan kartu memakai rekaman asli (20 KB); yang lain
+ * disintesis dengan Web Audio, jadi langsung siap tanpa mengunduh apa pun.
  */
 export type SoundName = "shuffle" | "flip" | "slide" | "correct" | "wrong" | "tick" | "timeUp";
 
@@ -83,6 +83,7 @@ function unlockSound() {
   if (!isEnabled()) return;
   const ctx = getContext();
   if (ctx && ctx.state !== "running") ctx.resume().catch(() => {});
+  preloadShuffle();
 }
 
 export function playSound(name: SoundName) {
@@ -102,17 +103,54 @@ export function playSound(name: SoundName) {
     .catch(() => {});
 }
 
+// ---- Rekaman kocokan ----
+
+const SHUFFLE_URL = new URL("../../assets/sounds/shuffle.mp3", import.meta.url).href;
+/** Tiga potongan kocokan dalam satu berkas, supaya tiap potongan terdengar sedikit berbeda. */
+const SHUFFLE_PARTS = 3;
+const SHUFFLE_START = 0.1;
+const SHUFFLE_SPACING = 0.8;
+const SHUFFLE_LENGTH = 0.65;
+
+let shuffleBuffer: AudioBuffer | null = null;
+let shuffleLoading = false;
+let shufflePart = 0;
+
+/** Kalau rekamannya gagal atau belum selesai diunduh, kocokan berjalan tanpa suara. */
+export function preloadShuffle() {
+  if (shuffleBuffer || shuffleLoading || !isEnabled()) return;
+  const ctx = getContext();
+  if (!ctx) return;
+  shuffleLoading = true;
+  fetch(SHUFFLE_URL)
+    .then((response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.arrayBuffer();
+    })
+    .then((data) => ctx.decodeAudioData(data))
+    .then((buffer) => {
+      shuffleBuffer = buffer;
+    })
+    .catch(() => {})
+    .finally(() => {
+      shuffleLoading = false;
+    });
+}
+
 // ---- Bunyi ----
 
 /** Menyusun satu bunyi di `ctx`, mulai pada detik `at`. */
 export function scheduleSound(ctx: BaseAudioContext, name: SoundName, at = ctx.currentTime) {
   switch (name) {
-    case "shuffle":
-      // Deretan "krek" pendek yang makin rapat, seperti kartu berjatuhan.
-      for (let i = 0; i < 10; i++) {
-        swish(ctx, at + 0.36 * Math.sqrt(i / 10), { from: 2600, to: 1700, duration: 0.035, volume: 0.55 });
-      }
+    case "shuffle": {
+      if (!shuffleBuffer) break;
+      const source = ctx.createBufferSource();
+      source.buffer = shuffleBuffer;
+      source.connect(ctx.destination);
+      source.start(at, SHUFFLE_START + shufflePart * SHUFFLE_SPACING, SHUFFLE_LENGTH);
+      shufflePart = (shufflePart + 1) % SHUFFLE_PARTS;
       break;
+    }
     case "flip":
       swish(ctx, at, { from: 900, to: 3200, duration: 0.16, volume: 0.4 });
       break;
