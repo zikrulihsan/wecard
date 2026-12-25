@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * Efek suara layar main. Kocokan kartu memakai rekaman asli (20 KB); yang lain
- * disintesis dengan Web Audio, jadi langsung siap tanpa mengunduh apa pun.
+ * Efek suara layar main. Semuanya disintesis dengan Web Audio, jadi tidak ada
+ * berkas audio yang harus diunduh dan suaranya langsung siap tanpa jeda.
  */
 export type SoundName = "shuffle" | "flip" | "slide" | "correct" | "wrong" | "tick" | "timeUp";
 
@@ -83,7 +83,6 @@ function unlockSound() {
   if (!isEnabled()) return;
   const ctx = getContext();
   if (ctx && ctx.state !== "running") ctx.resume().catch(() => {});
-  preloadShuffle();
 }
 
 export function playSound(name: SoundName) {
@@ -103,59 +102,21 @@ export function playSound(name: SoundName) {
     .catch(() => {});
 }
 
-// ---- Rekaman kocokan ----
-
-const SHUFFLE_URL = new URL("../../assets/sounds/shuffle.mp3", import.meta.url).href;
-/** Tiga potongan kocokan dalam satu berkas, supaya tiap potongan terdengar sedikit berbeda. */
-const SHUFFLE_PARTS = 3;
-const SHUFFLE_START = 0.1;
-const SHUFFLE_SPACING = 0.8;
-const SHUFFLE_LENGTH = 0.65;
-
-let shuffleBuffer: AudioBuffer | null = null;
-let shuffleLoading = false;
-let shufflePart = 0;
-
-/** Kalau rekamannya gagal atau belum selesai diunduh, kocokan berjalan tanpa suara. */
-export function preloadShuffle() {
-  if (shuffleBuffer || shuffleLoading || !isEnabled()) return;
-  const ctx = getContext();
-  if (!ctx) return;
-  shuffleLoading = true;
-  fetch(SHUFFLE_URL)
-    .then((response) => {
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return response.arrayBuffer();
-    })
-    .then((data) => ctx.decodeAudioData(data))
-    .then((buffer) => {
-      shuffleBuffer = buffer;
-    })
-    .catch(() => {})
-    .finally(() => {
-      shuffleLoading = false;
-    });
-}
-
 // ---- Bunyi ----
 
 /** Menyusun satu bunyi di `ctx`, mulai pada detik `at`. */
 export function scheduleSound(ctx: BaseAudioContext, name: SoundName, at = ctx.currentTime) {
   switch (name) {
-    case "shuffle": {
-      if (!shuffleBuffer) break;
-      const source = ctx.createBufferSource();
-      source.buffer = shuffleBuffer;
-      source.connect(ctx.destination);
-      source.start(at, SHUFFLE_START + shufflePart * SHUFFLE_SPACING, SHUFFLE_LENGTH);
-      shufflePart = (shufflePart + 1) % SHUFFLE_PARTS;
+    case "shuffle":
+      // "Serrrk": suara ganti kartu yang lebih panjang dan sedikit bergetar.
+      swish(ctx, at, { sweep: [2600, 1000], duration: 0.3, volume: 0.2, attack: 0.05, flutter: 34, soft: true });
       break;
-    }
     case "flip":
-      swish(ctx, at, { from: 900, to: 3200, duration: 0.16, volume: 0.4 });
+      // "Siyyyuuwh": desir lembut yang naik lalu turun, sepanjang kartu berputar.
+      swish(ctx, at, { sweep: [1300, 2800, 1300, 450], duration: 0.55, volume: 0.24, attack: 0.2, soft: true });
       break;
     case "slide":
-      swish(ctx, at, { from: 2400, to: 900, duration: 0.12, volume: 0.22 });
+      swish(ctx, at, { sweep: [2400, 900], duration: 0.12, volume: 0.22, attack: 0.036 });
       break;
     case "correct":
       tone(ctx, at, { frequency: 659, duration: 0.16, volume: 0.2 });
@@ -189,31 +150,67 @@ function tone(
   oscillator.stop(at + duration);
 }
 
-/** Desis pendek seperti kertas: derau yang disaring, nadanya bergeser. */
+/**
+ * Desis seperti kertas: derau yang disaring, nadanya bergeser mengikuti
+ * `sweep` (Hz, jaraknya rata sepanjang bunyi). `flutter` menambah getaran
+ * "rrr" sekian kali per detik.
+ */
 function swish(
   ctx: BaseAudioContext,
   at: number,
-  { from, to, duration, volume }: { from: number; to: number; duration: number; volume: number }
+  { sweep, duration, volume, attack, flutter, soft }: {
+    sweep: number[];
+    duration: number;
+    volume: number;
+    attack: number;
+    flutter?: number;
+    soft?: boolean;
+  }
 ) {
   const source = ctx.createBufferSource();
   source.buffer = noise(ctx);
   const filter = ctx.createBiquadFilter();
   filter.type = "bandpass";
   filter.Q.value = 0.8;
-  filter.frequency.setValueAtTime(from, at);
-  filter.frequency.exponentialRampToValueAtTime(to, at + duration);
+  sweep.forEach((frequency, i) => {
+    if (i === 0) filter.frequency.setValueAtTime(frequency, at);
+    else filter.frequency.exponentialRampToValueAtTime(frequency, at + (duration * i) / (sweep.length - 1));
+  });
   source.connect(filter);
-  filter.connect(envelope(ctx, at, duration, volume, duration * 0.3));
+  const output = envelope(ctx, at, duration, volume, attack, soft);
+  if (flutter) {
+    const wobble = ctx.createGain();
+    wobble.gain.value = 0.7;
+    const oscillator = ctx.createOscillator();
+    oscillator.frequency.value = flutter;
+    const depth = ctx.createGain();
+    depth.gain.value = 0.3;
+    oscillator.connect(depth).connect(wobble.gain);
+    oscillator.start(at);
+    oscillator.stop(at + duration);
+    filter.connect(wobble).connect(output);
+  } else {
+    filter.connect(output);
+  }
   source.start(at);
   source.stop(at + duration);
 }
 
-/** Volume naik cepat lalu meluruh, supaya awal dan akhirnya tidak berbunyi "klik". */
-function envelope(ctx: BaseAudioContext, at: number, duration: number, volume: number, attack: number) {
+/**
+ * Volume naik lalu meluruh, supaya awal dan akhirnya tidak berbunyi "klik".
+ * Bawaannya hentakan pendek; `soft` naik-turun rata, jadi bunyinya terdengar
+ * sepanjang `duration`.
+ */
+function envelope(ctx: BaseAudioContext, at: number, duration: number, volume: number, attack: number, soft = false) {
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.exponentialRampToValueAtTime(volume, at + attack);
-  gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+  if (soft) {
+    gain.gain.linearRampToValueAtTime(volume, at + attack);
+    gain.gain.linearRampToValueAtTime(0.0001, at + duration);
+  } else {
+    gain.gain.exponentialRampToValueAtTime(volume, at + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+  }
   gain.connect(ctx.destination);
   return gain;
 }
@@ -222,7 +219,7 @@ let noiseBuffer: AudioBuffer | null = null;
 
 function noise(ctx: BaseAudioContext): AudioBuffer {
   if (noiseBuffer?.sampleRate === ctx.sampleRate) return noiseBuffer;
-  noiseBuffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.25), ctx.sampleRate);
+  noiseBuffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.6), ctx.sampleRate);
   const data = noiseBuffer.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   return noiseBuffer;
