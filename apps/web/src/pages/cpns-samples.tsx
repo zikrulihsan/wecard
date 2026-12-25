@@ -35,6 +35,7 @@ export default function CpnsSamplesPage() {
         language="id"
         cards={playing.cards}
         play={{ source: "samples", deck: "cpns-contoh-soal" }}
+        seriesSlug="latihan-skd-cpns"
         badge={t.samples.badge}
         quiz
         onExit={() => setPlaying(null)}

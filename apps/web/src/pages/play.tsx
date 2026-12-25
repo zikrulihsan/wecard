@@ -34,6 +34,8 @@ type Deck = {
   isDraft: boolean;
   /** Versi pribadi deck premium — tidak boleh dibagikan atau dihadiahkan. */
   isPremiumCopy: boolean;
+  /** Seri asalnya, termasuk untuk versi pribadi dari volume seri. */
+  originSeries?: string;
   /** Volume seri premium (kurasi berbayar), dengan status kepemilikannya. */
   premium: { seriesSlug: string; owned: boolean; isFree?: boolean; cardTotal: number; previewCount: number; hasPath?: boolean } | null;
   sections: { id: string; slug: string; name: string; icon: string | null; cardCount: number }[];
@@ -81,6 +83,8 @@ export default function PlayPage() {
         isAi: category.data.is_ai_generated === true,
         isDraft: category.data.status === "draft",
         isPremiumCopy: category.data.premium_copy === true,
+        originSeries: catalog.find((series) => series.volumes.some((item) =>
+          item.id === category.data.id || item.id === category.data.source_category_id))?.slug,
         premium: (() => {
           for (const series of catalog) {
             const volume = series.volumes.find((item) => item.id === category.data.id);
@@ -137,7 +141,7 @@ export default function PlayPage() {
             <AddCardForm sections={current.deck.sections} onAdded={() => setRetry((value) => value + 1)} />
           )}
           {current.deck.isOwn && !current.deck.isPremiumCopy && <GiftDeckPanel deckId={current.deck.id} deckName={current.deck.name} />}
-          <SectionPicker deckId={current.deck.id} deckName={current.deck.name} deckTheme={current.deck.theme} deckLanguage={current.deck.language} isOwn={current.deck.isOwn} sections={current.deck.sections} />
+          <SectionPicker deckId={current.deck.id} deckName={current.deck.name} deckTheme={current.deck.theme} deckLanguage={current.deck.language} isOwn={current.deck.isOwn} seriesSlug={current.deck.originSeries} sections={current.deck.sections} />
         </div>}
     </div>
   );

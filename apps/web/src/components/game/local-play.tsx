@@ -5,8 +5,7 @@ import { CardDisplay } from "@/components/cards/card-display";
 import { CardTimer } from "@/components/game/card-timer";
 import { GameProgressBar } from "@/components/game/progress-bar";
 import { DeckShuffle } from "@/components/game/deck-shuffle";
-import { Confetti } from "@/components/game/confetti";
-import { useCelebration } from "@/components/game/quiz-score";
+import { Celebrate } from "@/components/game/celebrate";
 import { SoundToggle } from "@/components/game/sound-toggle";
 import { ExitConfirm } from "@/components/game/exit-confirm";
 import { Button } from "@/components/ui/button";
@@ -49,6 +48,7 @@ export function LocalPlay({
   timer,
   quiz = false,
   play,
+  seriesSlug,
   onExit,
   renderDone,
 }: {
@@ -67,6 +67,8 @@ export function LocalPlay({
   quiz?: boolean;
   /** Asal permainan, untuk statistik. */
   play: PlayInfo;
+  /** Seri asal kartunya, untuk memilih penutup di layar hasil. */
+  seriesSlug?: string;
   onExit: () => void;
   renderDone: (results: Record<string, boolean>) => ReactNode;
 }) {
@@ -95,9 +97,15 @@ export function LocalPlay({
   useEffect(() => { trackPlayStart(playRef.current, cards.length); }, [cards]);
   const finished = index >= cards.length;
   useEffect(() => { if (finished) trackPlayComplete(); }, [finished]);
-  const celebrate = useCelebration(finished, cards, results, quiz ? PASS_PERCENT : undefined);
 
-  if (finished) return <>{celebrate && <Confetti />}{renderDone(results)}</>;
+  if (finished) {
+    return (
+      <>
+        <Celebrate cards={cards} results={results} seriesSlug={seriesSlug} goodPercent={quiz ? PASS_PERCENT : undefined} />
+        {renderDone(results)}
+      </>
+    );
+  }
 
   const card = cards[index];
   // Kartu berjawaban tidak bersampul — soalnya langsung tampil.

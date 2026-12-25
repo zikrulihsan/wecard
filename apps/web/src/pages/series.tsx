@@ -220,6 +220,7 @@ export default function SeriesPage() {
         language={series.language}
         cards={cards}
         play={{ source: "series_preview", deck: slug }}
+        seriesSlug={slug}
         badge={t.premium.previewBadge}
         onExit={() => setPreview(null)}
         renderDone={() => (

@@ -44,6 +44,7 @@ export function SectionPicker({
   deckTheme,
   deckLanguage,
   isOwn,
+  seriesSlug,
   sections,
 }: {
   deckId: string;
@@ -51,6 +52,7 @@ export function SectionPicker({
   deckTheme: DeckTheme;
   deckLanguage: DeckLanguage;
   isOwn: boolean;
+  seriesSlug?: string;
   sections: Section[];
 }) {
   const t = useT();
@@ -153,7 +155,7 @@ export function SectionPicker({
     const shuffled = dealCards(gameCards);
 
     saveTimerSettings(timer);
-    startSession(deckId, deckName, deckTheme, deckLanguage, selectedSlugs, shuffled, timer);
+    startSession(deckId, deckName, deckTheme, deckLanguage, selectedSlugs, shuffled, timer, seriesSlug);
     markDeckPlayed(deckId);
     trackPlayStart({ source: "deck", deck: isOwn ? "custom" : deckName }, shuffled.length);
     navigate(`/play/${deckId}/session`);

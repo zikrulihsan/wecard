@@ -2,16 +2,17 @@ import { useEffect, useRef } from "react";
 import { useReducedMotion } from "framer-motion";
 
 const COLORS = ["#f43f5e", "#f59e0b", "#10b981", "#0ea5e9", "#8b5cf6", "#facc15"];
-const PIECES = 110;
+const PAPER_PIECES = 110;
+const EMOJI_PIECES = 38;
 /** Lama kertas jatuh; di detik terakhir memudar. */
 const DURATION_MS = 3200;
 const FADE_MS = 700;
 
 /**
- * Kertas warna-warni berjatuhan di atas layar hasil. Sekali jalan, tidak
+ * Kertas warna-warni, atau `emojis`, berjatuhan di atas layar hasil. Sekali jalan, tidak
  * menghalangi sentuhan, dan tidak tampil kalau pemain memilih gerak minimal.
  */
-export function Confetti() {
+export function Confetti({ emojis }: { emojis?: string[] }) {
   const reduceMotion = useReducedMotion();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -28,7 +29,8 @@ export function Confetti() {
     draw.scale(ratio, ratio);
 
     const random = (min: number, max: number) => min + Math.random() * (max - min);
-    const pieces = Array.from({ length: PIECES }, (_, i) => ({
+    const sprites = emojis?.map((emoji) => emojiSprite(emoji, ratio));
+    const pieces = Array.from({ length: sprites ? EMOJI_PIECES : PAPER_PIECES }, (_, i) => ({
       x: random(0, width),
       // Mulai dari ketinggian berbeda di atas layar supaya jatuhnya bergantian.
       y: random(-height * 0.7, -10),
@@ -41,6 +43,8 @@ export function Confetti() {
       width: random(6, 10),
       height: random(9, 15),
       color: COLORS[i % COLORS.length],
+      sprite: sprites?.[i % sprites.length],
+      size: random(22, 36),
     }));
 
     let start: number | undefined;
@@ -53,9 +57,16 @@ export function Confetti() {
       draw.globalAlpha = Math.min(1, (DURATION_MS - elapsed) / FADE_MS);
       for (const piece of pieces) {
         const y = piece.y + piece.speed * time;
-        if (y < -20 || y > height + 20) continue;
+        if (y < -40 || y > height + 40) continue;
         draw.save();
         draw.translate(piece.x + Math.sin(piece.phase + piece.swaySpeed * time) * piece.sway, y);
+        if (piece.sprite) {
+          // Emoji hanya bergoyang, tidak berputar penuh, supaya tetap terbaca.
+          draw.rotate(Math.sin(piece.phase + piece.swaySpeed * time) * 0.35);
+          draw.drawImage(piece.sprite, -piece.size / 2, -piece.size / 2, piece.size, piece.size);
+          draw.restore();
+          continue;
+        }
         draw.rotate(piece.phase + piece.spin * time);
         // Kertas berbolak-balik: tingginya menipis lalu melebar lagi.
         draw.scale(1, Math.cos(piece.phase + piece.flip * time));
@@ -66,8 +77,24 @@ export function Confetti() {
       frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
-  }, [reduceMotion]);
+  }, [reduceMotion, emojis]);
 
   if (reduceMotion) return null;
   return <canvas ref={canvasRef} aria-hidden className="pointer-events-none fixed inset-0 z-50 size-full" />;
+}
+
+/** Emoji digambar sekali ke kanvas kecil; menulis teks di tiap frame berat di HP. */
+function emojiSprite(emoji: string, ratio: number): HTMLCanvasElement {
+  const size = 40 * ratio;
+  const sprite = document.createElement("canvas");
+  sprite.width = size;
+  sprite.height = size;
+  const draw = sprite.getContext("2d");
+  if (draw) {
+    draw.font = `${size * 0.76}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+    draw.textAlign = "center";
+    draw.textBaseline = "middle";
+    draw.fillText(emoji, size / 2, size * 0.54);
+  }
+  return sprite;
 }

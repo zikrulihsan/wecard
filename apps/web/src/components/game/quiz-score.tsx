@@ -1,7 +1,5 @@
-import { useEffect } from "react";
 import type { CardDetails, CardType } from "@flipcard/types";
 import { hasAnswerSide } from "@/lib/cards/formats";
-import { playSound } from "@/lib/game/sounds";
 import { useT } from "@/lib/i18n";
 
 /**
@@ -18,25 +16,6 @@ export function scoreQuiz(
   const correct = quiz.filter((card) => results[card.id] === true).length;
   const skipped = quiz.filter((card) => results[card.id] === undefined).length;
   return { correct, total: quiz.length, skipped };
-}
-
-/**
- * Penutup permainan: bunyi sekali saat selesai, dan `true` kalau layar
- * hasilnya pantas diberi `Confetti`. Kuis dengan skor di bawah `goodPercent`
- * mendapat penutup yang lebih tenang, bukan sorak.
- */
-export function useCelebration(
-  finished: boolean,
-  cards: Parameters<typeof scoreQuiz>[0],
-  results: Record<string, boolean>,
-  goodPercent = 50
-): boolean {
-  const { correct, total } = scoreQuiz(cards, results);
-  const good = correct * 100 >= goodPercent * total;
-  useEffect(() => {
-    if (finished) playSound(good ? "done" : "doneSoft");
-  }, [finished, good]);
-  return finished && good;
 }
 
 /** Skor akhir sesi yang berisi kartu kuis. */

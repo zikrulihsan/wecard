@@ -99,6 +99,7 @@ export default function CpnsReviewPage() {
         language="id"
         cards={playing.cards}
         play={{ source: "samples", deck: "cpns-pratinjau-soal" }}
+        seriesSlug="latihan-skd-cpns"
         badge={t.cpnsReview.badge}
         timer={levelTimerSettings(timer)}
         quiz

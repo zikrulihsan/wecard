@@ -12,11 +12,11 @@ import {
 import { X, ChevronLeft, SkipForward } from "lucide-react";
 import { useGameStore } from "@/stores/game-store";
 import { CardDisplay } from "@/components/cards/card-display";
-import { Confetti } from "@/components/game/confetti";
+import { Celebrate } from "@/components/game/celebrate";
 import { CardTimer } from "@/components/game/card-timer";
 import { GameProgressBar } from "@/components/game/progress-bar";
 import { DeckShuffle } from "@/components/game/deck-shuffle";
-import { QuizScore, scoreQuiz, useCelebration } from "@/components/game/quiz-score";
+import { QuizScore, scoreQuiz } from "@/components/game/quiz-score";
 import { SoundToggle } from "@/components/game/sound-toggle";
 import { SessionSkeleton } from "@/components/game/session-skeleton";
 import { ExitConfirm } from "@/components/game/exit-confirm";
@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { trackPlayComplete } from "@/lib/analytics";
 import { hasBackSide, skipsCover } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
+import { seriesCelebration } from "@/lib/game/celebration";
 import { correctStreak } from "@/lib/game/streak";
 import { playSound } from "@/lib/game/sounds";
 import { cn } from "@/lib/utils";
@@ -94,6 +95,7 @@ export default function SessionPage() {
     deckId: storedDeckId,
     deckTheme,
     deckLanguage,
+    seriesSlug,
     timer,
     revealCard,
     revealAnswer,
@@ -147,6 +149,7 @@ export default function SessionPage() {
         deckTheme={deckTheme}
         cards={cards}
         results={results}
+        seriesSlug={seriesSlug}
         onEnd={endSession}
       />
     );
@@ -414,18 +417,19 @@ function CompletionScreen({
   deckTheme,
   cards,
   results,
+  seriesSlug,
   onEnd,
 }: {
   deckId: string;
   deckTheme: DeckTheme;
   cards: GameCard[];
   results: Record<string, boolean>;
+  seriesSlug?: string;
   onEnd: () => void;
 }) {
   const t = useT();
   const score = scoreQuiz(cards, results);
   useEffect(() => { trackPlayComplete(); }, []);
-  const celebrate = useCelebration(true, cards, results);
 
   const navigate = useNavigate();
 
@@ -447,13 +451,13 @@ function CompletionScreen({
         deckThemeStyle(deckTheme).finish
       )}
     >
-      {celebrate && <Confetti />}
+      <Celebrate cards={cards} results={results} seriesSlug={seriesSlug} />
       <m.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         className="max-w-md text-center space-y-6"
       >
-        <div className="text-7xl">🎉</div>
+        <div className="text-7xl">{seriesCelebration(seriesSlug) === "calm" ? "✅" : "🎉"}</div>
         <h1 className="text-3xl font-bold">{t.game.done}</h1>
         {score.total > 0 ? (
           <QuizScore {...score} />

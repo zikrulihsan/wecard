@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
  * Efek suara layar main. Semuanya disintesis dengan Web Audio, jadi tidak ada
  * berkas audio yang harus diunduh dan suaranya langsung siap tanpa jeda.
  */
-export type SoundName = "shuffle" | "flip" | "slide" | "correct" | "wrong" | "tick" | "timeUp" | "done" | "doneSoft";
+export type SoundName = "shuffle" | "flip" | "slide" | "correct" | "wrong" | "tick" | "timeUp" | "done" | "doneEmoji" | "doneSoft";
 
 const SOUND_KEY = "flipcard:sound";
 /** Suara yang telat lebih dari ini dibuang, bukan dibunyikan menyusul. */
@@ -116,8 +116,8 @@ export function scheduleSound(ctx: BaseAudioContext, name: SoundName, at = ctx.c
       swish(ctx, at, { sweep: [2600, 1000], duration: 0.3, volume: 0.2, attack: 0.05, soft: true });
       break;
     case "flip":
-      // "Siyyyuuwh": desir lembut yang naik lalu turun, sepanjang kartu berputar.
-      swish(ctx, at, { sweep: [1300, 2800, 1300, 450], duration: 0.55, volume: 0.24, attack: 0.2, soft: true });
+      // "Siyyyuuwh" yang samar. Paling sering berbunyi, jadi paling pelan.
+      swish(ctx, at, { sweep: [900, 1700, 900, 400], duration: 0.4, volume: 0.09, attack: 0.14, soft: true });
       break;
     case "slide":
       swish(ctx, at, { sweep: [2400, 900], duration: 0.12, volume: 0.22, attack: 0.036 });
@@ -149,13 +149,18 @@ export function scheduleSound(ctx: BaseAudioContext, name: SoundName, at = ctx.c
       }
       break;
     case "done":
-      // Tiga nada cepat lalu akor pendek; semuanya di bawah satu detik.
-      [784, 1047, 1319].forEach((frequency, i) => {
-        bell(ctx, at + 0.05 + i * 0.07, { frequency, duration: 0.2, volume: 0.15 });
+      // Letupan "pop!" kertas pesta: hentakan rendah, semburan, lalu gemerisik jatuh.
+      tone(ctx, at, { frequency: 420, slideTo: 110, duration: 0.1, volume: 0.4 });
+      swish(ctx, at, { sweep: [3200, 1100], duration: 0.14, volume: 0.6, attack: 0.004 });
+      swish(ctx, at + 0.1, { sweep: [2600, 5200], duration: 0.6, volume: 0.07, attack: 0.08, soft: true });
+      fanfare(ctx, at + 0.1);
+      break;
+    case "doneEmoji":
+      // "Blup-blup" yang makin tinggi, seperti emoji bermunculan.
+      [330, 440, 554, 740].forEach((frequency, i) => {
+        tone(ctx, at + i * 0.065, { frequency, slideTo: frequency * 1.9, duration: 0.075, volume: 0.3 });
       });
-      [784, 1047, 1568].forEach((frequency) => {
-        bell(ctx, at + 0.26, { frequency, duration: 0.6, volume: 0.12 });
-      });
+      fanfare(ctx, at + 0.12);
       break;
     case "doneSoft":
       // Skor rendah: penutup yang hangat, tanpa sorak.
@@ -164,6 +169,16 @@ export function scheduleSound(ctx: BaseAudioContext, name: SoundName, at = ctx.c
       });
       break;
   }
+}
+
+/** Tiga nada cepat lalu akor pendek. */
+function fanfare(ctx: BaseAudioContext, at: number) {
+  [784, 1047, 1319].forEach((frequency, i) => {
+    bell(ctx, at + i * 0.07, { frequency, duration: 0.2, volume: 0.13 });
+  });
+  [784, 1047, 1568].forEach((frequency) => {
+    bell(ctx, at + 0.21, { frequency, duration: 0.6, volume: 0.11 });
+  });
 }
 
 function tone(
