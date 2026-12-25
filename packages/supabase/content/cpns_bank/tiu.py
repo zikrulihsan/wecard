@@ -20,7 +20,7 @@ KEHADIRAN = {
 P_KD = "Kecukupan data: uji (1) sendiri, (2) sendiri, baru gabungkan. Jangan hitung sampai tuntas kalau sudah jelas cukup."
 P_KD_KERJA = "Kecukupan data kasus kerja: ubah ke laju per jam, lalu cek apakah tiap laju atau hasil bersama diketahui."
 P_TB = "Tabel: tandai baris dan kolom yang ditanya dulu. Kenaikan persen selalu dibagi nilai awal."
-P_PT = "Perkiraan terdekat: bulatkan ke angka mudah, lalu pilih opsi terdekat."
+P_PT = "Perkiraan terdekat: bulatkan hanya angka yang selisihnya kecil dibanding nilainya. Kalau semua dibulatkan searah, hasilnya meleset ke opsi jebakan."
 P_PK = "Perbandingan: hitung tiap nilai dengan trik pecahan (25% = 1/4, 0,125 = 1/8), baru bandingkan."
 P_SAMA = "Kombinasi hitung yang hasilnya sama: hitung nilai soal dulu, lalu hitung tiap pilihan sampai ketemu yang persis sama."
 P_SC = "Soal cerita pekerjaan: ubah ke satuan orang-hari, dan bulatkan jumlah orang ke atas."
@@ -54,12 +54,12 @@ TOPICS = {
             {"level": 1, "pattern": P_KD, "q": "Apakah a lebih besar daripada b?",
              "statements": ["a + b = 10", "a − b = 4"], "options": KD, "key": KD2,
              "explanation": "(1) tidak menentukan mana yang lebih besar, misalnya 6 dan 4 atau 4 dan 6. (2) a − b = 4 positif, jadi a > b. Hanya (2) yang cukup, tanpa perlu menghitung nilainya."},
-            {"level": 1, "pattern": P_PT, "q": "Nilai yang paling mendekati 49,8 × 20,1 adalah…",
-             "options": ["900", "950", "1.000", "1.050", "1.100"], "key": 2,
-             "explanation": "Bulatkan: 50 × 20 = 1.000. Hasil tepatnya 1.000,98."},
-            {"level": 1, "pattern": P_PT, "q": "Nilai yang paling mendekati 19,9% dari 4.012 adalah…",
-             "options": ["750", "800", "850", "900", "950"], "key": 1,
-             "explanation": "19,9% ≈ 20% dan 4.012 ≈ 4.000. 20% × 4.000 = 800. Hasil sebenarnya sekitar 798,4."},
+            {"level": 1, "pattern": P_PT, "q": "Nilai yang paling mendekati (603 × 58) ÷ 31 adalah…",
+             "options": ["1.060", "1.130", "1.200", "1.270", "1.340"], "key": 1, "jebakan": "600 × 60 ÷ 30",
+             "explanation": "603 ≈ 600 aman dibulatkan, tetapi 58 dan 31 biarkan dulu: 600 ÷ 31 ≈ 19,4, lalu 19,4 × 58 ≈ 1.125. Paling dekat 1.130 (tepatnya sekitar 1.128). Jawaban 1.200 muncul kalau semua dibulatkan: 58 naik ke 60 dan 31 turun ke 30 sama-sama membesarkan hasil."},
+            {"level": 1, "pattern": P_PT, "q": "Nilai yang paling mendekati 24% dari 3.180 adalah…",
+             "options": ["680", "720", "760", "800", "840"], "key": 2, "jebakan": "25% × 3.200",
+             "explanation": "25% dari 3.180 = 795, lalu kurangi 1%-nya, sekitar 32: 795 − 32 = 763. Paling dekat 760. Jawaban 800 muncul kalau 24% dibulatkan ke 25% dan 3.180 ke 3.200, dua-duanya ke atas."},
             {"level": 1, "pattern": P_SAMA,
              "q": "Beras 360 kg dibagi rata ke 12 koperasi. Pembagian berikut yang menghasilkan bagian per koperasi sama besar adalah…",
              "options": ["250 kg untuk 8 koperasi", "320 kg untuk 10 koperasi", "210 kg untuk 6 koperasi", "270 kg untuk 9 koperasi", "300 kg untuk 12 koperasi"], "key": 3, "keep_order": True,
@@ -83,9 +83,9 @@ TOPICS = {
              "q": "x = 0,6 × 0,5, y = 0,15 × 4. Hubungan x dan y adalah…",
              "options": PK, "key": LT,
              "explanation": "x = 0,30 dan y = 0,60, jadi x < y. Pilihan x = 2y adalah jebakan karena yang benar justru y = 2x."},
-            {"level": 2, "pattern": P_PT, "q": "Nilai yang paling mendekati √99 + √63,9 adalah…",
-             "options": ["16", "17", "18", "19", "20"], "key": 2,
-             "explanation": "√99 sedikit di bawah √100 = 10, dan √63,9 sedikit di bawah √64 = 8. Jumlahnya sedikit di bawah 18, jadi paling dekat 18."},
+            {"level": 2, "pattern": P_PT, "q": "Nilai yang paling mendekati √110 + √42 adalah…",
+             "options": ["14", "15", "16", "17", "18"], "key": 3, "jebakan": "10 + 6",
+             "explanation": "√110 berada di antara 10 dan 11, sekitar 10,5. √42 berada di antara 6 dan 7, sekitar 6,5. Jumlahnya sekitar 17. Jawaban 16 muncul kalau kedua akar dibulatkan ke bawah menjadi 10 + 6; dua sisa setengah itu berjumlah 1."},
             {"level": 2, "pattern": P_SAMA,
              "q": "Nilai 0,25 × 168 sama dengan nilai…",
              "options": ["0,4 × 110", "1/6 × 240", "3/8 × 112", "0,75 × 54", "2/7 × 140"], "key": 2, "keep_order": True,
@@ -124,9 +124,9 @@ TOPICS = {
              "q": "Hasil 1,25 × 64 + 36 ÷ 0,75 sama dengan…",
              "options": ["0,8 × 150", "√16.900", "15% × 820", "3/4 × 172", "2⁷"], "key": 4, "keep_order": True,
              "explanation": "1,25 × 64 = 80 dan 36 ÷ 0,75 = 48, jumlahnya 128 = 2⁷. Pilihan lain: 0,8 × 150 = 120, √16.900 = 130, 15% × 820 = 123, 3/4 × 172 = 129."},
-            {"level": 3, "pattern": P_PT, "q": "Nilai yang paling mendekati 0,249 × 812 + 0,502 × 398 adalah…",
-             "options": ["350", "375", "400", "425", "450"], "key": 2,
-             "explanation": "0,249 ≈ 1/4 dan 0,502 ≈ 1/2: 812 ÷ 4 = 203, 398 ÷ 2 = 199. Jumlahnya sekitar 402, paling dekat 400."},
+            {"level": 3, "pattern": P_PT, "q": "Nilai yang paling mendekati 0,23 × 880 + 0,48 × 620 adalah…",
+             "options": ["480", "500", "520", "540", "560"], "key": 1, "jebakan": "0,2 × 900 + 0,5 × 600",
+             "explanation": "Pecah pengalinya: 0,23 × 880 = 176 + 26,4 ≈ 202, dan 0,48 × 620 = 310 − 12,4 ≈ 298. Jumlahnya sekitar 500. Jawaban 480 muncul kalau 0,23 dibulatkan ke 0,2, padahal itu membuang lebih dari sepersepuluh nilainya."},
         ],
         # Slot soal kisi-kisi 2026 (seed_cpns_kisi_2026.sql) di topik ini ikut
         # diganti. Id kartu tetap, jadi progres pemain tidak berubah.
