@@ -120,7 +120,8 @@ export function scheduleSound(ctx: BaseAudioContext, name: SoundName, at = ctx.c
       swish(ctx, at, { sweep: [1500, 700], duration: 0.08, volume: 0.16, attack: 0.006 });
       break;
     case "slide":
-      swish(ctx, at, { sweep: [2400, 900], duration: 0.12, volume: 0.22, attack: 0.036 });
+      // Sependek balik kartu, sedikit lebih terang supaya tetap bisa dibedakan.
+      swish(ctx, at, { sweep: [2400, 1300], duration: 0.07, volume: 0.16, attack: 0.006 });
       break;
     case "correct": {
       // Tiga nada lonceng yang naik; makin panjang beruntunnya, makin tinggi.
