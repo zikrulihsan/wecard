@@ -15,7 +15,7 @@ import { CardDisplay } from "@/components/cards/card-display";
 import { CardTimer } from "@/components/game/card-timer";
 import { GameProgressBar } from "@/components/game/progress-bar";
 import { DeckShuffle } from "@/components/game/deck-shuffle";
-import { QuizScore, scoreQuiz } from "@/components/game/quiz-score";
+import { QuizScore, scoreQuiz, useDoneSound } from "@/components/game/quiz-score";
 import { SoundToggle } from "@/components/game/sound-toggle";
 import { SessionSkeleton } from "@/components/game/session-skeleton";
 import { ExitConfirm } from "@/components/game/exit-confirm";
@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { trackPlayComplete } from "@/lib/analytics";
 import { hasBackSide, skipsCover } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
+import { correctStreak } from "@/lib/game/streak";
 import { playSound } from "@/lib/game/sounds";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
@@ -257,6 +258,7 @@ export default function SessionPage() {
             onPrevious={goPrevious}
             onTapOutside={tapOutside}
             language={deckLanguage}
+            streak={correctStreak(cards, results, currentIndex - 1)}
           />
         </AnimatePresence>
         )}
@@ -342,6 +344,7 @@ function SwipeableCard({
   onPrevious,
   onTapOutside,
   language,
+  streak,
 }: {
   card: GameCard;
   direction: number;
@@ -356,6 +359,7 @@ function SwipeableCard({
   onPrevious: () => void;
   onTapOutside: (event: { target: EventTarget; currentTarget: EventTarget }) => void;
   language: DeckLanguage;
+  streak: number;
 }) {
   // Drag menulis langsung ke motion value — tidak ada setState per frame,
   // React tidak re-render selama jari bergerak.
@@ -398,6 +402,7 @@ function SwipeableCard({
         onResult={onResult}
         language={language}
         sounds
+        streak={streak}
       />
     </m.div>
   );
@@ -419,6 +424,7 @@ function CompletionScreen({
   const t = useT();
   const score = scoreQuiz(cards, results);
   useEffect(() => { trackPlayComplete(); }, []);
+  useDoneSound(true, cards, results);
 
   const navigate = useNavigate();
 
