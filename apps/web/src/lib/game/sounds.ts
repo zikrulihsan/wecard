@@ -108,16 +108,15 @@ export function playSound(name: SoundName) {
 export function scheduleSound(ctx: BaseAudioContext, name: SoundName, at = ctx.currentTime) {
   switch (name) {
     case "shuffle":
-      // Deretan "krek" pendek yang makin rapat, seperti kartu berjatuhan.
-      for (let i = 0; i < 10; i++) {
-        swish(ctx, at + 0.36 * Math.sqrt(i / 10), { from: 2600, to: 1700, duration: 0.035, volume: 0.55 });
-      }
+      // Suara ganti kartu yang lebih panjang, halus tanpa getaran.
+      swish(ctx, at, { sweep: [2600, 1000], duration: 0.3, volume: 0.2, attack: 0.05, soft: true });
       break;
     case "flip":
-      swish(ctx, at, { from: 900, to: 3200, duration: 0.16, volume: 0.4 });
+      // "Siyyyuuwh": desir lembut yang naik lalu turun, sepanjang kartu berputar.
+      swish(ctx, at, { sweep: [1300, 2800, 1300, 450], duration: 0.55, volume: 0.24, attack: 0.2, soft: true });
       break;
     case "slide":
-      swish(ctx, at, { from: 2400, to: 900, duration: 0.12, volume: 0.22 });
+      swish(ctx, at, { sweep: [2400, 900], duration: 0.12, volume: 0.22, attack: 0.036 });
       break;
     case "correct":
       tone(ctx, at, { frequency: 659, duration: 0.16, volume: 0.2 });
@@ -151,31 +150,51 @@ function tone(
   oscillator.stop(at + duration);
 }
 
-/** Desis pendek seperti kertas: derau yang disaring, nadanya bergeser. */
+/**
+ * Desis seperti kertas: derau yang disaring, nadanya bergeser mengikuti
+ * `sweep` (Hz, jaraknya rata sepanjang bunyi).
+ */
 function swish(
   ctx: BaseAudioContext,
   at: number,
-  { from, to, duration, volume }: { from: number; to: number; duration: number; volume: number }
+  { sweep, duration, volume, attack, soft }: {
+    sweep: number[];
+    duration: number;
+    volume: number;
+    attack: number;
+    soft?: boolean;
+  }
 ) {
   const source = ctx.createBufferSource();
   source.buffer = noise(ctx);
   const filter = ctx.createBiquadFilter();
   filter.type = "bandpass";
   filter.Q.value = 0.8;
-  filter.frequency.setValueAtTime(from, at);
-  filter.frequency.exponentialRampToValueAtTime(to, at + duration);
+  sweep.forEach((frequency, i) => {
+    if (i === 0) filter.frequency.setValueAtTime(frequency, at);
+    else filter.frequency.exponentialRampToValueAtTime(frequency, at + (duration * i) / (sweep.length - 1));
+  });
   source.connect(filter);
-  filter.connect(envelope(ctx, at, duration, volume, duration * 0.3));
+  filter.connect(envelope(ctx, at, duration, volume, attack, soft));
   source.start(at);
   source.stop(at + duration);
 }
 
-/** Volume naik cepat lalu meluruh, supaya awal dan akhirnya tidak berbunyi "klik". */
-function envelope(ctx: BaseAudioContext, at: number, duration: number, volume: number, attack: number) {
+/**
+ * Volume naik lalu meluruh, supaya awal dan akhirnya tidak berbunyi "klik".
+ * Bawaannya hentakan pendek; `soft` naik-turun rata, jadi bunyinya terdengar
+ * sepanjang `duration`.
+ */
+function envelope(ctx: BaseAudioContext, at: number, duration: number, volume: number, attack: number, soft = false) {
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.exponentialRampToValueAtTime(volume, at + attack);
-  gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+  if (soft) {
+    gain.gain.linearRampToValueAtTime(volume, at + attack);
+    gain.gain.linearRampToValueAtTime(0.0001, at + duration);
+  } else {
+    gain.gain.exponentialRampToValueAtTime(volume, at + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+  }
   gain.connect(ctx.destination);
   return gain;
 }
@@ -184,7 +203,7 @@ let noiseBuffer: AudioBuffer | null = null;
 
 function noise(ctx: BaseAudioContext): AudioBuffer {
   if (noiseBuffer?.sampleRate === ctx.sampleRate) return noiseBuffer;
-  noiseBuffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.25), ctx.sampleRate);
+  noiseBuffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.6), ctx.sampleRate);
   const data = noiseBuffer.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   return noiseBuffer;
