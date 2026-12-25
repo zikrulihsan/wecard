@@ -10,7 +10,13 @@ Data per materi ada di twk.py, tiu.py, tkp.py. Tiap topik:
 Soal pilihan ganda:  (level, soal, [5 pilihan], indeks_benar, pembahasan[, "cek: ..."])
 Soal TKP (berpoin):  (level, soal, [5 pilihan], [5 poin 1–5], pembahasan[, "cek: ..."])
 
-level = level jalur (1 mudah, 2 sedang, 3 sulit). Elemen ke-6 opsional,
+level = level jalur (1 mudah, 2 sedang, 3 sulit). Untuk TWK, semua soal
+berbobot SKD dan level ditentukan jenis soalnya, bukan pengecohnya:
+    1  satu kasus, satu nilai atau aturan
+    2  membandingkan beberapa hal: pernyataan bernomor, tabel, "paling bertentangan"
+    3  menganalisis: menanggapi pendapat, prosedur hukum, kepentingan berbenturan
+Bahasa Indonesia: 1 ejaan dan kata baku, 2 kalimat efektif dan kepaduan,
+3 isi dan simpulan paragraf. Elemen ke-6 opsional,
 catatan fakta yang perlu dicek; dikumpulkan ke PERLU_DICEK.md.
 
 Soal format baru (stimulus gaya SKD) boleh ditulis sebagai dict, lihat
