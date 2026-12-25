@@ -72,7 +72,7 @@ type Playing = {
   /** Ulangi soal yang salah: tidak dinilai ke server, hanya latihan. */
   review?: boolean;
 };
-type Notice = { text: string; buy?: boolean };
+type Notice = { text: string; buy?: boolean; trial?: boolean };
 type PracticeDeck = { slug: string; name: string; description: string; total: number; free: number };
 type Practice = {
   /** Dek per jenis soal; kosong untuk latihan campuran semua materi. */
@@ -533,9 +533,9 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
   // Ajakan menyimpan progres baru berarti setelah main sekali.
   const played = Boolean(stars && stars.earned > 0) || daily.streak > 0 || daily.today > 0;
 
-  /** Yang terkunci: sebelum tes, mulai tesnya; sesudahnya, buka lembar bayar. */
+  /** Yang terkunci: sebelum tes, jelaskan dan tawarkan tesnya; sesudahnya, buka lembar bayar. */
   function lockedTap(map: PathMap) {
-    if (isTrialing(map) && !trial) startMixed(map);
+    if (isTrialing(map) && !trial) setNotice({ text: t.trialTest.lockedFirst(MIXED_MAX_CARDS), trial: true });
     else askToBuy(t.path.lockedPaid);
   }
 
@@ -763,6 +763,11 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
             {busy ? <span className="flex-1">{t.path.loading}</span> : (
               <>
                 <span className="flex-1">{notice?.text}</span>
+                {notice?.trial && map && (
+                  <button type="button" onClick={() => startMixed(map)} className="shrink-0 cursor-pointer rounded-full bg-white px-4 py-2 font-semibold text-neutral-900">
+                    {t.trialTest.lockedStart}
+                  </button>
+                )}
                 {notice?.buy && (
                   embed
                     ? <button type="button" onClick={() => goBuy()} className="shrink-0 font-semibold text-amber-300">{t.path.buy}</button>

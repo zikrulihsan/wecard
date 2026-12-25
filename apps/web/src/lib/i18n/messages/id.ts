@@ -1015,6 +1015,8 @@ export const id = {
     disclaimerGeneral: (total: number) => `Gambaran awal dari ${total} soal.`,
     start: "Tes kesiapan SKD",
     startHint: (count: number) => `${count} soal, sekitar 5 menit`,
+    lockedFirst: (count: number) => `Masih terkunci. Coba ${count} soal gratis dulu, sekitar 5 menit.`,
+    lockedStart: "Mulai",
     score: (correct: number, total: number) => `Hasil tesmu: ${correct} dari ${total} benar`,
     weakest: (topic: string) => `${topic} paling perlu dikejar`,
     perfect: "Awal yang bagus, benar semua!",
