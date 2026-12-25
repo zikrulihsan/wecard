@@ -116,8 +116,9 @@ export function scheduleSound(ctx: BaseAudioContext, name: SoundName, at = ctx.c
       swish(ctx, at, { sweep: [2600, 1000], duration: 0.3, volume: 0.2, attack: 0.05, soft: true });
       break;
     case "flip":
-      // "Tep" kertas yang singkat. Paling sering berbunyi, jadi pelan dan tidak menyeret.
-      swish(ctx, at, { sweep: [1500, 700], duration: 0.08, volume: 0.16, attack: 0.006 });
+      // "Fit" kertas yang singkat. Paling sering berbunyi, jadi pelan dan tidak menyeret.
+      // Nadanya tinggi dan awalnya landai supaya tidak ada hentakan "deg".
+      swish(ctx, at, { sweep: [2200, 3000], duration: 0.1, volume: 0.09, attack: 0.03, soft: true });
       break;
     case "slide":
       // "Serrk" halus, sengaja lebih panjang dari balik kartu: kartunya memang bergeser.
