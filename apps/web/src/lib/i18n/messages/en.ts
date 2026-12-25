@@ -145,7 +145,7 @@ export const en: Messages = {
         { theme: "indigo", kind: "Quiz", deck: "Self-Test: AI Engineering", content: "What is an embedding?", level: 2 },
         { theme: "sky", kind: "Talk", deck: "Kids & Parents", content: "What's the activity together you look forward to most?" },
         { theme: "teal", kind: "Myth / fact", deck: "Trivia Quiz", content: "Bats are blind.", level: 2 },
-        { theme: "pink", kind: "Action", deck: "Couples", content: "Tell one funny thing from today in the most dramatic way possible 😄" },
+        { theme: "pink", kind: "Action", deck: "Couples", content: "Tell one funny thing from today in the most dramatic way possible" },
         { theme: "sky", kind: "Listening", deck: "Listening Practice", content: "This morning Sarah watered the flowers in the front yard.", level: 2 },
         { theme: "teal", kind: "Guess the clue", deck: "Trivia Quiz", content: "You can find me in the kitchen and in the sea. What am I?", level: 3 },
         { theme: "indigo", kind: "Myth / fact", deck: "Self-Test: AI Engineering", content: "Raising the temperature makes a model's answers more accurate.", level: 2 },

@@ -233,7 +233,7 @@ const TRIAL_DECKS_ID: TrialDeck[] = [
     [
       ["talk", "easy", "Apa hal paling menyenangkan hari ini?"],
       ["talk", "easy", "Apa kebiasaan kecil aku yang kamu suka?"],
-      ["action", "easy", "Ceritakan 1 hal lucu hari ini dengan gaya lebay 😄"],
+      ["action", "easy", "Ceritakan 1 hal lucu hari ini dengan gaya lebay"],
       ["talk", "medium", "Hal apa dari aku yang bikin kamu merasa dicintai?"],
       ["action", "easy", "Ucapkan \"terima kasih\" untuk 3 hal ke pasanganmu"],
       ["talk", "medium", "Apa arti \"rumah\" buat kamu?"],
@@ -555,7 +555,7 @@ const TRIAL_DECKS_EN: TrialDeck[] = [
     [
       ["talk", "easy", "What was the best part of today?"],
       ["talk", "easy", "What's one little habit of mine that you love?"],
-      ["action", "easy", "Tell one funny thing from today in the most dramatic way possible 😄"],
+      ["action", "easy", "Tell one funny thing from today in the most dramatic way possible"],
       ["talk", "medium", "What do I do that makes you feel loved?"],
       ["action", "easy", "Say \"thank you\" to your partner for 3 things"],
       ["talk", "medium", "What does \"home\" mean to you?"],

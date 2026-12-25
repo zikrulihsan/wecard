@@ -32,7 +32,7 @@ INSERT INTO categories (id, slug, name, description, is_free, price_idr, sort_or
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, theme = EXCLUDED.theme, volume = EXCLUDED.volume;
 
 INSERT INTO sections (id, category_id, slug, name, description, icon, sort_order) VALUES
-  ('0a3ada00-0000-0000-0001-000000000001', '0a3ada00-0000-0000-0000-000000000011', 'melek-dulu', 'Melek Dulu', 'Ringan dan lucu, untuk mata yang masih setengah terbuka.', '🥱', 1),
+  ('0a3ada00-0000-0000-0001-000000000001', '0a3ada00-0000-0000-0000-000000000011', 'melek-dulu', 'Melek Dulu', 'Ringan dan lucu, untuk mata yang masih setengah terbuka.', '⏰', 1),
   ('0a3ada00-0000-0000-0001-000000000002', '0a3ada00-0000-0000-0000-000000000011', 'rencana-hari-ini', 'Rencana Hari Ini', 'Satu niat kecil sebelum hari dimulai.', '🌤️', 2),
   ('0a3ada00-0000-0000-0001-000000000003', '0a3ada00-0000-0000-0000-000000000011', 'ramadan-dulu', 'Ramadan Dulu', 'Cerita lama yang belum pernah sempat diceritakan.', '🏮', 3),
   ('0a3ada00-0000-0000-0002-000000000001', '0a3ada00-0000-0000-0000-000000000012', 'nunggu-magrib', 'Nunggu Magrib', 'Permainan dan tantangan supaya waktu terasa cepat.', '🌇', 1),

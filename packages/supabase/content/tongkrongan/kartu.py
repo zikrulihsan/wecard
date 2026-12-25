@@ -215,7 +215,7 @@ EDITIONS = [
         "description": "Tantangan pendek yang bisa dilakukan sambil duduk, tanpa alat. Temanya akting, suara, kata, dan kekompakan.",
         "sections": [
             {
-                "slug": "akting-dadakan", "name": "Akting Dadakan", "description": "Tanpa naskah dan tanpa malu.", "icon": "🎭",
+                "slug": "akting-dadakan", "name": "Akting Dadakan", "description": "Tanpa naskah dan tanpa malu.", "icon": "🎬",
                 "cards": [
                     tantangan("Jadilah pembawa berita yang melaporkan apa yang sedang terjadi di meja ini. 20 detik."), tantangan("Tolak ajakan nongkrong dengan alasan paling mustahil, tetapi tetap meyakinkan."),
                     tantangan("Jual benda terdekat seolah itu barang terakhir di dunia. Ada yang mau beli?"), tantangan("Berpidatolah menerima penghargaan \"Orang Paling Sering Telat\"."),

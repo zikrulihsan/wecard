@@ -116,8 +116,8 @@ export function scheduleSound(ctx: BaseAudioContext, name: SoundName, at = ctx.c
       swish(ctx, at, { sweep: [2600, 1000], duration: 0.3, volume: 0.2, attack: 0.05, soft: true });
       break;
     case "flip":
-      // "Siyyyuuwh" yang samar. Paling sering berbunyi, jadi paling pelan.
-      swish(ctx, at, { sweep: [900, 1700, 900, 400], duration: 0.4, volume: 0.09, attack: 0.14, soft: true });
+      // "Tep" kertas yang singkat. Paling sering berbunyi, jadi pelan dan tidak menyeret.
+      swish(ctx, at, { sweep: [1500, 700], duration: 0.08, volume: 0.16, attack: 0.006 });
       break;
     case "slide":
       swish(ctx, at, { sweep: [2400, 900], duration: 0.12, volume: 0.22, attack: 0.036 });

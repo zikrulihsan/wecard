@@ -28,7 +28,7 @@ EDITIONS = [
                 "slug": "melek-dulu",
                 "name": "Melek Dulu",
                 "description": "Ringan dan lucu, untuk mata yang masih setengah terbuka.",
-                "icon": "🥱",
+                "icon": "⏰",
                 "cards": [
                     ngobrol("Dari 1 sampai 10, seberapa melek kamu sekarang?", "Apa yang bisa menaikkannya satu angka?"),
                     ngobrol("Siapa yang paling susah dibangunkan sahur di rumah ini?", "Cara paling ampuh membangunkannya apa?"),

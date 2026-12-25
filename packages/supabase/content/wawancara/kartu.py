@@ -409,7 +409,7 @@ EDITIONS = [
                 "slug": "giliran-bertanya",
                 "name": "Giliran Kamu Bertanya",
                 "description": "\"Ada yang ingin ditanyakan?\" Jangan jawab \"tidak ada\".",
-                "icon": "🙋",
+                "icon": "❓",
                 "cards": [
                     balik(1, "\"Seperti apa pekerjaan ini di minggu yang biasa?\"",
                           "Kamu jadi tahu tugas nyatanya, bukan hanya yang tertulis di lowongan.",
