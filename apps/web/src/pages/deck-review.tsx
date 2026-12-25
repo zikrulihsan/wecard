@@ -380,7 +380,7 @@ export default function DeckReviewPage() {
                       return (
                         <li key={card.id} className={cn("rounded-xl border border-neutral-200 bg-white p-3", (swapping || acting) && "opacity-60", card.is_hidden && "border-dashed bg-neutral-50")}>
                           <div className={cn("flex items-start gap-3", card.is_hidden && "opacity-60")}>
-                            <span aria-hidden className="pt-0.5 text-lg">{type ? CARD_FORMAT_EMOJI[type] : "🃏"}</span>
+                            <span aria-hidden className="pt-0.5 text-lg">{type ? CARD_FORMAT_EMOJI[type] : "🗂️"}</span>
                             <div className="min-w-0 flex-1 space-y-1">
                               {card.is_hidden && <Badge variant="outline">{t.review.hiddenBadge}</Badge>}
                               <p className="text-sm leading-relaxed">{card.content_text}</p>

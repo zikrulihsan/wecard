@@ -173,7 +173,7 @@ export const id = {
         { theme: "indigo", kind: "Kuis", deck: "Uji Diri: AI Engineering", content: "Apa itu embedding?", level: 2 },
         { theme: "sky", kind: "Talk", deck: "Anak & Orang Tua", content: "Apa kegiatan bareng yang paling kamu tunggu-tunggu?" },
         { theme: "teal", kind: "Mitos / fakta", deck: "Kuis Pengetahuan", content: "Kelelawar itu buta.", level: 2 },
-        { theme: "pink", kind: "Action", deck: "Pasangan", content: "Ceritakan 1 hal lucu hari ini dengan gaya lebay 😄" },
+        { theme: "pink", kind: "Action", deck: "Pasangan", content: "Ceritakan 1 hal lucu hari ini dengan gaya lebay" },
         { theme: "sky", kind: "Mendengar", deck: "Latihan Mendengar", content: "Pagi ini Sari menyiram bunga di halaman rumah.", level: 2 },
         { theme: "teal", kind: "Tebak clue", deck: "Kuis Pengetahuan", content: "Aku bisa ditemukan di dapur dan di laut. Aku ini apa?", level: 3 },
         { theme: "indigo", kind: "Mitos / fakta", deck: "Uji Diri: AI Engineering", content: "Menaikkan temperature membuat jawaban model lebih akurat.", level: 2 },

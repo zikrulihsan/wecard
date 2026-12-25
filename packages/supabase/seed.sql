@@ -24,9 +24,9 @@ INSERT INTO cards (section_id, card_type, difficulty, content_text, sort_order, 
   ('aaaa0001-0000-0000-0000-000000000001', 'talk', 'easy', 'Kalau kita jalan sekarang, kamu ingin ke mana?', 3, false),
   ('aaaa0001-0000-0000-0000-000000000001', 'talk', 'easy', 'Apa makanan favorit kita berdua?', 4, false),
   -- Action
-  ('aaaa0001-0000-0000-0000-000000000001', 'action', 'easy', 'Ceritakan 1 hal lucu hari ini dengan gaya lebay 😄', 5, true),
+  ('aaaa0001-0000-0000-0000-000000000001', 'action', 'easy', 'Ceritakan 1 hal lucu hari ini dengan gaya lebay', 5, true),
   ('aaaa0001-0000-0000-0000-000000000001', 'action', 'easy', 'Tatap pasanganmu 10 detik tanpa bicara', 6, false),
-  ('aaaa0001-0000-0000-0000-000000000001', 'action', 'easy', 'Tiru gaya pasanganmu saat lagi marah 😆', 7, false),
+  ('aaaa0001-0000-0000-0000-000000000001', 'action', 'easy', 'Tiru gaya pasanganmu saat lagi marah', 7, false),
   ('aaaa0001-0000-0000-0000-000000000001', 'action', 'easy', 'Peluk pasanganmu selama 20 detik', 8, false);
 
 -- ============================================================

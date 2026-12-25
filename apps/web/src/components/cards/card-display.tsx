@@ -46,6 +46,8 @@ interface CardDisplayProps {
   quizMode?: boolean;
   /** Efek suara balik kartu dan benar/salah. Hanya di layar main, yang punya tombol suara. */
   sounds?: boolean;
+  /** Benar beruntun sebelum kartu ini, untuk menaikkan nada jawaban benar. */
+  streak?: number;
 }
 
 /** Jeda antara warna benar/salah muncul dan kartu dibalik ke pembahasan. */
@@ -86,6 +88,7 @@ export function CardDisplay({
   language,
   quizMode = false,
   sounds = false,
+  streak = 0,
 }: CardDisplayProps) {
   const t = useT();
   const [localAnswer, setLocalAnswer] = useState(false);
@@ -99,7 +102,7 @@ export function CardDisplay({
   const currentResult = result ?? localResult;
   const record = (correct: boolean) => {
     setLocalResult(correct);
-    if (sounds) playSound(correct ? "correct" : "wrong");
+    if (sounds) playSound(correct ? "correct" : "wrong", streak);
     onResult?.(correct);
   };
 

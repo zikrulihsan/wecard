@@ -12,6 +12,7 @@ import {
 import { X, ChevronLeft, SkipForward } from "lucide-react";
 import { useGameStore } from "@/stores/game-store";
 import { CardDisplay } from "@/components/cards/card-display";
+import { Celebrate } from "@/components/game/celebrate";
 import { CardTimer } from "@/components/game/card-timer";
 import { GameProgressBar } from "@/components/game/progress-bar";
 import { DeckShuffle } from "@/components/game/deck-shuffle";
@@ -23,6 +24,8 @@ import { Button } from "@/components/ui/button";
 import { trackPlayComplete } from "@/lib/analytics";
 import { hasBackSide, skipsCover } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
+import { seriesIcon } from "@/lib/series-covers";
+import { correctStreak } from "@/lib/game/streak";
 import { playSound } from "@/lib/game/sounds";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
@@ -92,6 +95,7 @@ export default function SessionPage() {
     deckId: storedDeckId,
     deckTheme,
     deckLanguage,
+    seriesSlug,
     timer,
     revealCard,
     revealAnswer,
@@ -145,6 +149,7 @@ export default function SessionPage() {
         deckTheme={deckTheme}
         cards={cards}
         results={results}
+        seriesSlug={seriesSlug}
         onEnd={endSession}
       />
     );
@@ -257,6 +262,7 @@ export default function SessionPage() {
             onPrevious={goPrevious}
             onTapOutside={tapOutside}
             language={deckLanguage}
+            streak={correctStreak(cards, results, currentIndex - 1)}
           />
         </AnimatePresence>
         )}
@@ -342,6 +348,7 @@ function SwipeableCard({
   onPrevious,
   onTapOutside,
   language,
+  streak,
 }: {
   card: GameCard;
   direction: number;
@@ -356,6 +363,7 @@ function SwipeableCard({
   onPrevious: () => void;
   onTapOutside: (event: { target: EventTarget; currentTarget: EventTarget }) => void;
   language: DeckLanguage;
+  streak: number;
 }) {
   // Drag menulis langsung ke motion value — tidak ada setState per frame,
   // React tidak re-render selama jari bergerak.
@@ -398,6 +406,7 @@ function SwipeableCard({
         onResult={onResult}
         language={language}
         sounds
+        streak={streak}
       />
     </m.div>
   );
@@ -408,12 +417,14 @@ function CompletionScreen({
   deckTheme,
   cards,
   results,
+  seriesSlug,
   onEnd,
 }: {
   deckId: string;
   deckTheme: DeckTheme;
   cards: GameCard[];
   results: Record<string, boolean>;
+  seriesSlug?: string;
   onEnd: () => void;
 }) {
   const t = useT();
@@ -440,12 +451,13 @@ function CompletionScreen({
         deckThemeStyle(deckTheme).finish
       )}
     >
+      <Celebrate cards={cards} results={results} seriesSlug={seriesSlug} />
       <m.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         className="max-w-md text-center space-y-6"
       >
-        <div className="text-7xl">🎉</div>
+        <div className="text-7xl">{seriesIcon(seriesSlug)}</div>
         <h1 className="text-3xl font-bold">{t.game.done}</h1>
         {score.total > 0 ? (
           <QuizScore {...score} />

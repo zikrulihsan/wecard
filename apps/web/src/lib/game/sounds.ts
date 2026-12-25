@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
  * Efek suara layar main. Semuanya disintesis dengan Web Audio, jadi tidak ada
  * berkas audio yang harus diunduh dan suaranya langsung siap tanpa jeda.
  */
-export type SoundName = "shuffle" | "flip" | "slide" | "correct" | "wrong" | "tick" | "timeUp";
+export type SoundName = "shuffle" | "flip" | "slide" | "correct" | "wrong" | "tick" | "timeUp" | "done" | "doneEmoji" | "doneSoft";
 
 const SOUND_KEY = "flipcard:sound";
 /** Suara yang telat lebih dari ini dibuang, bukan dibunyikan menyusul. */
@@ -85,46 +85,62 @@ function unlockSound() {
   if (ctx && ctx.state !== "running") ctx.resume().catch(() => {});
 }
 
-export function playSound(name: SoundName) {
+/** `streak`: berapa jawaban benar beruntun sebelum ini; nada "correct" makin tinggi. */
+export function playSound(name: SoundName, streak = 0) {
   if (!isEnabled() || document.hidden) return;
   const ctx = getContext();
   if (!ctx) return;
   if (ctx.state === "running") {
-    scheduleSound(ctx, name);
+    scheduleSound(ctx, name, ctx.currentTime, streak);
     return;
   }
   const askedAt = performance.now();
   ctx
     .resume()
     .then(() => {
-      if (isEnabled() && performance.now() - askedAt < MAX_LATE_MS) scheduleSound(ctx, name);
+      if (isEnabled() && performance.now() - askedAt < MAX_LATE_MS) scheduleSound(ctx, name, ctx.currentTime, streak);
     })
     .catch(() => {});
 }
 
 // ---- Bunyi ----
 
+/** Kenaikan nada (setengah nada) tiap tambahan benar beruntun. */
+const STREAK_STEPS = [0, 2, 4, 5, 7];
+
 /** Menyusun satu bunyi di `ctx`, mulai pada detik `at`. */
-export function scheduleSound(ctx: BaseAudioContext, name: SoundName, at = ctx.currentTime) {
+export function scheduleSound(ctx: BaseAudioContext, name: SoundName, at = ctx.currentTime, streak = 0) {
   switch (name) {
     case "shuffle":
       // Suara ganti kartu yang lebih panjang, halus tanpa getaran.
       swish(ctx, at, { sweep: [2600, 1000], duration: 0.3, volume: 0.2, attack: 0.05, soft: true });
       break;
     case "flip":
-      // "Siyyyuuwh": desir lembut yang naik lalu turun, sepanjang kartu berputar.
-      swish(ctx, at, { sweep: [1300, 2800, 1300, 450], duration: 0.55, volume: 0.24, attack: 0.2, soft: true });
+      // "Fit" kertas yang singkat. Paling sering berbunyi, jadi pelan dan tidak menyeret.
+      // Nadanya tinggi dan awalnya landai supaya tidak ada hentakan "deg".
+      swish(ctx, at, { sweep: [2200, 3000], duration: 0.1, volume: 0.09, attack: 0.03, soft: true });
       break;
     case "slide":
-      swish(ctx, at, { sweep: [2400, 900], duration: 0.12, volume: 0.22, attack: 0.036 });
+      // "Serrk" halus, sengaja lebih panjang dari balik kartu: kartunya memang bergeser.
+      swish(ctx, at, { sweep: [2500, 950], duration: 0.22, volume: 0.18, attack: 0.04, soft: true });
       break;
-    case "correct":
-      tone(ctx, at, { frequency: 659, duration: 0.16, volume: 0.2 });
-      tone(ctx, at + 0.09, { frequency: 988, duration: 0.32, volume: 0.2 });
+    case "correct": {
+      // Tiga nada lonceng yang naik; makin panjang beruntunnya, makin tinggi.
+      const raise = 2 ** (STREAK_STEPS[Math.min(streak, STREAK_STEPS.length - 1)] / 12);
+      bell(ctx, at, { frequency: 523 * raise, duration: 0.3, volume: 0.16 });
+      bell(ctx, at + 0.07, { frequency: 659 * raise, duration: 0.35, volume: 0.17 });
+      bell(ctx, at + 0.14, { frequency: 1047 * raise, duration: 0.6, volume: 0.2 });
+      // Mulai benar ketiga berturut-turut: kilau kecil di ujungnya.
+      if (streak >= 2) {
+        bell(ctx, at + 0.24, { frequency: 1568 * raise, duration: 0.35, volume: 0.09 });
+        bell(ctx, at + 0.31, { frequency: 2093 * raise, duration: 0.45, volume: 0.08 });
+      }
       break;
+    }
     case "wrong":
-      tone(ctx, at, { frequency: 370, duration: 0.16, volume: 0.24 });
-      tone(ctx, at + 0.12, { frequency: 277, duration: 0.28, volume: 0.24 });
+      // Dua ketukan empuk yang merosot, seperti "yaah": terasa, tapi tidak menghukum.
+      tone(ctx, at, { frequency: 392, slideTo: 349, duration: 0.2, volume: 0.24 });
+      tone(ctx, at + 0.15, { frequency: 330, slideTo: 233, duration: 0.42, volume: 0.26 });
       break;
     case "tick":
       tone(ctx, at, { frequency: 1050, duration: 0.06, volume: 0.14 });
@@ -134,20 +150,66 @@ export function scheduleSound(ctx: BaseAudioContext, name: SoundName, at = ctx.c
         tone(ctx, at + i * 0.16, { frequency: 784, duration: 0.13, volume: 0.24 });
       }
       break;
+    case "done":
+      // Letupan "pop!" kertas pesta: hentakan rendah, semburan, lalu gemerisik jatuh.
+      tone(ctx, at, { frequency: 420, slideTo: 110, duration: 0.1, volume: 0.4 });
+      swish(ctx, at, { sweep: [3200, 1100], duration: 0.14, volume: 0.6, attack: 0.004 });
+      swish(ctx, at + 0.1, { sweep: [2600, 5200], duration: 0.6, volume: 0.07, attack: 0.08, soft: true });
+      fanfare(ctx, at + 0.1);
+      break;
+    case "doneEmoji":
+      // "Blup-blup" yang makin tinggi, seperti emoji bermunculan.
+      [330, 440, 554, 740].forEach((frequency, i) => {
+        tone(ctx, at + i * 0.065, { frequency, slideTo: frequency * 1.9, duration: 0.075, volume: 0.3 });
+      });
+      fanfare(ctx, at + 0.12);
+      break;
+    case "doneSoft":
+      // Skor rendah: penutup yang hangat, tanpa sorak.
+      [523, 659, 784].forEach((frequency, i) => {
+        bell(ctx, at + 0.05 + i * 0.1, { frequency, duration: 0.5, volume: 0.13 });
+      });
+      break;
   }
+}
+
+/** Tiga nada cepat lalu akor pendek. */
+function fanfare(ctx: BaseAudioContext, at: number) {
+  [784, 1047, 1319].forEach((frequency, i) => {
+    bell(ctx, at + i * 0.07, { frequency, duration: 0.2, volume: 0.13 });
+  });
+  [784, 1047, 1568].forEach((frequency) => {
+    bell(ctx, at + 0.21, { frequency, duration: 0.6, volume: 0.11 });
+  });
 }
 
 function tone(
   ctx: BaseAudioContext,
   at: number,
-  { frequency, duration, volume }: { frequency: number; duration: number; volume: number }
+  { frequency, slideTo, duration, volume }: { frequency: number; slideTo?: number; duration: number; volume: number }
 ) {
   const oscillator = ctx.createOscillator();
   oscillator.type = "triangle";
-  oscillator.frequency.value = frequency;
+  oscillator.frequency.setValueAtTime(frequency, at);
+  if (slideTo) oscillator.frequency.exponentialRampToValueAtTime(slideTo, at + duration);
   oscillator.connect(envelope(ctx, at, duration, volume, 0.008));
   oscillator.start(at);
   oscillator.stop(at + duration);
+}
+
+/** Bunyi lonceng kecil: nada dasar ditambah dua nada atas yang lebih cepat hilang. */
+function bell(
+  ctx: BaseAudioContext,
+  at: number,
+  { frequency, duration, volume }: { frequency: number; duration: number; volume: number }
+) {
+  for (const [multiple, level, length] of [[1, 1, 1], [2, 0.35, 0.6], [3, 0.12, 0.35]]) {
+    const oscillator = ctx.createOscillator();
+    oscillator.frequency.value = frequency * multiple;
+    oscillator.connect(envelope(ctx, at, duration * length, volume * level, 0.006));
+    oscillator.start(at);
+    oscillator.stop(at + duration * length);
+  }
 }
 
 /**

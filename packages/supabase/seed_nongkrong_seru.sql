@@ -46,7 +46,7 @@ INSERT INTO sections (id, category_id, slug, name, description, icon, sort_order
   ('0a5e4000-0000-0000-0003-000000000002', '0a5e4000-0000-0000-0000-000000000013', 'hidup-sehari-hari', 'Hidup Sehari-hari', 'Kebiasaan kecil yang ternyata bikin ribut.', '🛏️', 2),
   ('0a5e4000-0000-0000-0003-000000000003', '0a5e4000-0000-0000-0000-000000000013', 'hp-dan-internet', 'HP & Internet', 'Centang biru, spoiler, dan foto profil.', '🌐', 3),
   ('0a5e4000-0000-0000-0003-000000000004', '0a5e4000-0000-0000-0000-000000000013', 'aturan-nongkrong', 'Aturan Nongkrong', 'Kesepakatan yang belum pernah disepakati.', '🪑', 4),
-  ('0a5e4000-0000-0000-0004-000000000001', '0a5e4000-0000-0000-0000-000000000014', 'akting-dadakan', 'Akting Dadakan', 'Tanpa naskah dan tanpa malu.', '🎭', 1),
+  ('0a5e4000-0000-0000-0004-000000000001', '0a5e4000-0000-0000-0000-000000000014', 'akting-dadakan', 'Akting Dadakan', 'Tanpa naskah dan tanpa malu.', '🎬', 1),
   ('0a5e4000-0000-0000-0004-000000000002', '0a5e4000-0000-0000-0000-000000000014', 'suara-dan-lagu', 'Suara & Lagu', 'Suara fals justru diutamakan.', '🎤', 2),
   ('0a5e4000-0000-0000-0004-000000000003', '0a5e4000-0000-0000-0000-000000000014', 'adu-kata', 'Adu Kata', 'Otak panas, mulut kepeleset.', '🔤', 3),
   ('0a5e4000-0000-0000-0004-000000000004', '0a5e4000-0000-0000-0000-000000000014', 'adu-kompak', 'Adu Kompak', 'Seberapa nyambung kalian sebenarnya?', '🤜', 4)
