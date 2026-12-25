@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { flushSync } from "react-dom";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { m, useReducedMotion } from "framer-motion";
 import { ChevronDown, Crown, Layers, Lock, Medal, Play, RotateCcw, Shuffle, Star, X } from "lucide-react";
@@ -192,8 +191,8 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [reload, setReload] = useState(0);
   const [tab, setTab] = useState(() => Math.max(0, Number(searchParams.get("materi") ?? "1") - 1) || 0);
-  // Chapter yang dibuka di seri bervolume banyak: undefined = belum memilih (ikut langkah berikutnya), null = semua ditutup.
-  const [chapter, setChapter] = useState<number | null | undefined>(() => (searchParams.has("materi") ? tab : undefined));
+  // Chapter yang dibuka di seri bervolume banyak; undefined = belum memilih, ikut langkah berikutnya.
+  const [chapters, setChapters] = useState<number[] | undefined>(() => (searchParams.has("materi") ? [tab] : undefined));
   const [playing, setPlaying] = useState<Playing | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
@@ -239,7 +238,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
     const topic = volume?.topics.find((item) => item.id === request.id);
     if (volume) {
       setTab(map.volumes.indexOf(volume));
-      setChapter(map.volumes.indexOf(volume));
+      setChapters([map.volumes.indexOf(volume)]);
     }
     const scroll = () => window.setTimeout(() => document.getElementById(`topik-${request.id}`)?.scrollIntoView({ block: "center" }), 60);
     if (!volume || !topic || !request.play) {
@@ -521,9 +520,10 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
   const lastVolume = (map?.volumes.length ?? 1) - 1;
   const asChapters = (map?.volumes.length ?? 0) > MAX_VOLUME_TABS;
   const upcoming = map && asChapters ? findNextStep(map) : null;
-  const upcomingIndex = map && upcoming?.kind === "play" ? map.volumes.indexOf(upcoming.node.volume) : 0;
-  const openChapter = chapter === undefined ? upcomingIndex : chapter;
-  const volumeIndex = Math.min(asChapters ? openChapter ?? upcomingIndex : tab, lastVolume);
+  const upcomingIndex = map && upcoming?.kind === "play" ? map.volumes.indexOf(upcoming.node.volume) : -1;
+  // Tidak ada yang bisa dimainkan: semua tertutup, supaya yang terlihat bukan deretan gembok.
+  const openChapters = chapters ?? (upcomingIndex >= 0 ? [upcomingIndex] : []);
+  const volumeIndex = Math.min(asChapters ? Math.max(0, upcomingIndex) : tab, lastVolume);
   const volume = map?.volumes[volumeIndex];
   const theme = map ? deckThemeStyle(map.theme) : null;
   const stars = map ? countStars(map) : null;
@@ -551,11 +551,9 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
     start(map, { kind: "level", volume, topic, level });
   }
 
-  // Chapter di atasnya ikut menutup; geser halaman supaya baris yang ditekan tetap di tempatnya.
-  function toggleChapter(row: HTMLElement, index: number) {
-    const before = row.getBoundingClientRect().top;
-    flushSync(() => setChapter(openChapter === index ? null : index));
-    window.scrollBy({ top: row.getBoundingClientRect().top - before, behavior: "instant" });
+  // Chapter lain dibiarkan apa adanya, jadi halaman tidak bergeser saat satu baris ditekan.
+  function toggleChapter(index: number) {
+    setChapters(openChapters.includes(index) ? openChapters.filter((item) => item !== index) : [...openChapters, index]);
   }
 
   function openExam(map: PathMap, volume: PathVolume, topic: PathTopic) {
@@ -725,8 +723,8 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                         number={index + 1}
                         title={volumeTabLabel(map, item)}
                         volume={item}
-                        open={openChapter === index}
-                        onToggle={(row) => toggleChapter(row, index)}
+                        open={openChapters.includes(index)}
+                        onToggle={() => toggleChapter(index)}
                       >
                         {topicList(map, item, true)}
                       </ChapterRow>
@@ -736,7 +734,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                   <section className="space-y-3">{topicList(map, volume)}</section>
                 )}
 
-                {!volume.owned && (
+                {(asChapters ? map.volumes.some((item) => !item.owned) : !volume.owned) && (
                   buyLink("flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-sm shadow-sm", <>
                     <Crown className="size-5 shrink-0 text-amber-500" />
                     <span className="flex-1 text-muted-foreground">{t.path.paidNote}</span>
@@ -902,13 +900,16 @@ function LevelCaption({ title, stars, free = false, count }: { title: string; st
   );
 }
 
+/** Lama buka-tutup chapter; sama dengan `duration-300` di panelnya. */
+const CHAPTER_MS = 300;
+
 /** Satu chapter di daftar: judulnya selalu terlihat, topiknya muncul saat dibuka. */
 function ChapterRow({ number, title, volume, open, onToggle, children }: {
   number: number;
   title: string;
   volume: PathVolume;
   open: boolean;
-  onToggle: (row: HTMLElement) => void;
+  onToggle: () => void;
   children: ReactNode;
 }) {
   const t = useT();
@@ -916,15 +917,31 @@ function ChapterRow({ number, title, volume, open, onToggle, children }: {
   const passed = levels.filter((level) => level.passed).length;
   const subtitle = volumeSubtitle(volume);
   const panelId = `chapter-${volume.id}`;
+  const reduceMotion = useReducedMotion();
+  const rowRef = useRef<HTMLLIElement>(null);
+  const revealTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(revealTimer.current), []);
+
+  function toggle() {
+    window.clearTimeout(revealTimer.current);
+    onToggle();
+    if (open) return;
+    // Dibuka di dekat tepi bawah: setelah terbuka penuh, geser secukupnya supaya topiknya terlihat.
+    revealTimer.current = window.setTimeout(() => {
+      rowRef.current?.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+    }, reduceMotion ? 0 : CHAPTER_MS);
+  }
+
   return (
-    <li className="rounded-2xl bg-white shadow-sm">
+    // Margin gulir bawah setinggi bilah harga yang menempel di tepi layar.
+    <li ref={rowRef} className="scroll-mb-28 scroll-mt-4 overflow-hidden rounded-2xl bg-white shadow-sm">
       <h3>
         <button
           type="button"
           aria-expanded={open}
           aria-controls={panelId}
-          onClick={(event) => onToggle(event.currentTarget)}
-          className="flex w-full items-center gap-3 rounded-2xl p-4 text-left"
+          onClick={toggle}
+          className="flex w-full cursor-pointer items-center gap-3 rounded-2xl p-4 text-left outline-none transition-colors hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-400 active:bg-neutral-100"
         >
           <span className="min-w-0 flex-1">
             <span className="block text-xs font-medium text-muted-foreground">
@@ -933,11 +950,21 @@ function ChapterRow({ number, title, volume, open, onToggle, children }: {
             <span className="block font-semibold leading-snug">{title}</span>
             {subtitle && <span className="block text-sm leading-snug text-muted-foreground">{subtitle}</span>}
           </span>
-          <ChevronDown aria-hidden className={cn("size-5 shrink-0 text-neutral-400 transition-transform", open && "rotate-180")} />
+          <ChevronDown aria-hidden className={cn("size-5 shrink-0 text-neutral-400 transition-transform duration-300 ease-out motion-reduce:transition-none", open && "rotate-180")} />
         </button>
       </h3>
-      <div id={panelId} hidden={!open} className="divide-y divide-neutral-100 border-t border-neutral-100">
-        {open && children}
+      {/* Tinggi mengikuti isi lewat baris grid 0fr ke 1fr; saat tertutup isinya tidak bisa difokus. */}
+      <div
+        id={panelId}
+        inert={!open}
+        className={cn(
+          "grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none",
+          open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="divide-y divide-neutral-100 border-t border-neutral-100">{children}</div>
+        </div>
       </div>
     </li>
   );
@@ -1018,7 +1045,7 @@ function TopicPath({
                   onClick={() => onLevel(level)}
                   aria-label={`${t.path.level(level.stage)} · ${t.path.levelCards(level.cardTotal)}${!access ? ` · ${t.path.lockedPaid}` : ""}`}
                   className={cn(
-                    "relative flex size-12 items-center justify-center rounded-full text-base font-bold transition-transform active:scale-95",
+                    "relative flex size-12 cursor-pointer items-center justify-center rounded-full text-base font-bold transition-transform hover:scale-105 active:scale-95",
                     (level.passed || current) && cn("bg-gradient-to-br shadow", theme.card),
                     level.passed && "text-white",
                     current && "p-[3px] text-neutral-900",
@@ -1046,7 +1073,7 @@ function TopicPath({
             onClick={onExam}
             aria-label={`${t.path.exam} · ${t.path.examHint(topic.exam.cardTotal)}`}
             className={cn(
-              "flex size-12 items-center justify-center rounded-full transition-transform active:scale-95",
+              "flex size-12 cursor-pointer items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95",
               topic.exam.passed ? "bg-amber-400 text-white shadow"
                 : examOpen ? "bg-white text-amber-600 ring-4 ring-amber-300"
                 : "bg-neutral-100 text-neutral-400"
