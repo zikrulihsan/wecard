@@ -9,6 +9,7 @@ const initialState = {
   deckName: "",
   deckTheme: DEFAULT_DECK_THEME,
   deckLanguage: DEFAULT_DECK_LANGUAGE,
+  seriesSlug: undefined as string | undefined,
   selectedSections: [],
   cards: [] as GameCard[],
   currentIndex: 0,
@@ -27,12 +28,13 @@ export const useGameStore = create<GameStore>()(
     (set, get) => ({
       ...initialState,
 
-      startSession: (deckId, deckName, deckTheme, deckLanguage, sections, cards, timer) => {
+      startSession: (deckId, deckName, deckTheme, deckLanguage, sections, cards, timer, seriesSlug) => {
         set({
           deckId,
           deckName,
           deckTheme,
           deckLanguage,
+          seriesSlug,
           selectedSections: sections,
           cards,
           currentIndex: 0,

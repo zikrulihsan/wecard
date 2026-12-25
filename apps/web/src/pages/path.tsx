@@ -59,6 +59,7 @@ import {
   pickExamCards,
 } from "@/lib/path/rules";
 import { formatIdr } from "@/lib/pricing";
+import { seriesIcon } from "@/lib/series-covers";
 import { useSignedIn } from "@/lib/supabase/use-signed-in";
 import { cn } from "@/lib/utils";
 import NotFound from "@/pages/not-found";
@@ -418,6 +419,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
         language={map.language}
         cards={cards}
         play={source ? { source: "series_practice", deck: `${slug}/${source.deck.slug}` } : { source: "series_mixed", deck: slug }}
+        seriesSlug={slug}
         badge={review ? t.path.reviewBadge : !source ? t.path.mixed : sample ? t.path.typeSampleBadge : source.deck.name}
         timer={levelTimerSettings(levelTimer)}
         quiz
@@ -465,6 +467,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
         language={map.language}
         cards={cards}
         play={{ source: `series_${node.kind}`, deck: slug }}
+        seriesSlug={slug}
         badge={label}
         timer={timer}
         quiz
@@ -1406,7 +1409,7 @@ function ReviewDone({
   return (
     <div style={deckThemeVars(theme)} className={cn("flex min-h-dvh justify-center overflow-y-auto bg-gradient-to-br px-6 py-10", deckThemeStyle(theme).finish)}>
       <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="my-auto w-full max-w-md space-y-5 text-center">
-        <div className="text-6xl">{correct === total ? "💪" : "📚"}</div>
+        <div className="text-6xl">{correct === total ? seriesIcon(seriesSlug) : "📚"}</div>
         <h1 className="text-3xl font-bold">{correct === total ? t.path.reviewAllRight : t.path.reviewDone}</h1>
         <p className="text-muted-foreground">{t.path.reviewBody(correct, total)}</p>
         <DailyProgress outcome={activity} />
@@ -1473,7 +1476,7 @@ function PracticeDone({
   return (
     <div style={deckThemeVars(theme)} className={cn("flex min-h-dvh justify-center overflow-y-auto bg-gradient-to-br px-6 py-10", deckThemeStyle(theme).finish)}>
       <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="my-auto w-full max-w-md space-y-5 text-center">
-        <div className="text-6xl">{correct === total ? "💪" : good ? "👍" : "📚"}</div>
+        <div className="text-6xl">{good ? seriesIcon(map.slug) : "📚"}</div>
         <div className="space-y-1">
           <p className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">{deck?.name ?? t.path.mixed}</p>
           <p className="text-5xl font-extrabold tabular-nums">{correct}/{total}</p>

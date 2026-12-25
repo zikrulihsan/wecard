@@ -227,7 +227,7 @@ EDITIONS = [
                 "slug": "receh-dulu",
                 "name": "Receh Dulu",
                 "description": "Saling tunjuk, saling buka aib yang aman.",
-                "icon": "😂",
+                "icon": "🎈",
                 "cards": [
                     (ACTION, "Hitung sampai tiga, semua tunjuk: siapa yang paling mungkin ketinggalan pesawat? Yang terpilih cerita kejadian yang membuktikannya.", ""),
                     (TALK, "Apa barang paling tidak berguna yang pernah kamu beli dan masih kamu bela?", ""),

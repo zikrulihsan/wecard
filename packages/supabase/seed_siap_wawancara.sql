@@ -40,7 +40,7 @@ INSERT INTO sections (id, category_id, slug, name, description, icon, sort_order
   ('0a11ca00-0000-0000-0002-000000000003', '0a11ca00-0000-0000-0000-000000000012', 'inisiatif-belajar', 'Inisiatif & Belajar', 'Memulai tanpa disuruh, dan belajar hal baru.', '🌱', 3),
   ('0a11ca00-0000-0000-0003-000000000001', '0a11ca00-0000-0000-0000-000000000013', 'pemanasan', 'Pemanasan Bicara', 'Lakukan dengan suara keras, sendiri atau berdua.', '🎙️', 1),
   ('0a11ca00-0000-0000-0003-000000000002', '0a11ca00-0000-0000-0000-000000000013', 'hari-h', 'Situasi Hari-H', 'Apa langkah terbaik kalau ini terjadi?', '🚦', 2),
-  ('0a11ca00-0000-0000-0003-000000000003', '0a11ca00-0000-0000-0000-000000000013', 'giliran-bertanya', 'Giliran Kamu Bertanya', '"Ada yang ingin ditanyakan?" Jangan jawab "tidak ada".', '🙋', 3)
+  ('0a11ca00-0000-0000-0003-000000000003', '0a11ca00-0000-0000-0000-000000000013', 'giliran-bertanya', 'Giliran Kamu Bertanya', '"Ada yang ingin ditanyakan?" Jangan jawab "tidak ada".', '❓', 3)
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, icon = EXCLUDED.icon, sort_order = EXCLUDED.sort_order;
 
 INSERT INTO cards (id, section_id, card_type, difficulty, level, content_text, details, sort_order, is_free_preview) VALUES

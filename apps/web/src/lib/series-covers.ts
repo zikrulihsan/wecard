@@ -21,7 +21,7 @@ export type SeriesCover = {
    * sebagai kartu sendiri di rak Toko.
    */
   editions?: string[];
-  /** Emoji sampul cadangan bila gambar belum ada. */
+  /** Ikon di layar selesai, dan sampul cadangan bila gambar belum ada. */
   emoji?: string;
   /** Kelompok di Toko, mis. "Persiapan ujian". */
   category: { id: string; en: string };
@@ -57,7 +57,7 @@ const COVERS: Record<string, SeriesCover> = {
     banner: "/covers/nongkrong-seru-banner.svg",
     editions: ["tebak-tebakan", "siapa-paling", "debat-receh", "tantangan-meja"]
       .map((name) => `/covers/nongkrong-seru-${name}.svg`),
-    emoji: "🎲",
+    emoji: "☕",
     category: { id: "Main bareng", en: "Party games" },
   },
   "kenal-diri": {
@@ -109,6 +109,11 @@ export const MAKE_YOUR_OWN_COVER = "/covers/buat-sendiri.svg";
 
 export function seriesCover(slug: string): SeriesCover | undefined {
   return COVERS[slug];
+}
+
+/** Ikon besar di layar selesai; deck di luar seri memakai 🎉. */
+export function seriesIcon(slug?: string): string {
+  return (slug && COVERS[slug]?.emoji) || "🎉";
 }
 
 // Rujukannya disimpan supaya gambar tetap ada di memori selama tab terbuka.

@@ -47,7 +47,7 @@ INSERT INTO sections (id, category_id, slug, name, description, icon, sort_order
   ('0b401000-0000-0000-0003-000000000001', '0b401000-0000-0000-0000-000000000013', 'masa-muda', 'Masa Muda Mereka', 'Sebelum jadi orang tua, mereka juga pernah muda.', '📷', 1),
   ('0b401000-0000-0000-0003-000000000002', '0b401000-0000-0000-0000-000000000013', 'jadi-orang-tua', 'Waktu Aku Lahir', 'Cerita jadi orang tua, dari sudut pandang mereka.', '🍼', 2),
   ('0b401000-0000-0000-0003-000000000003', '0b401000-0000-0000-0000-000000000013', 'sekarang-dan-nanti', 'Sekarang & Nanti', 'Kabar yang sebenarnya, harapan, dan pesan untuk disimpan.', '🌿', 3),
-  ('0b401000-0000-0000-0004-000000000001', '0b401000-0000-0000-0000-000000000014', 'receh-dulu', 'Receh Dulu', 'Saling tunjuk, saling buka aib yang aman.', '😂', 1),
+  ('0b401000-0000-0000-0004-000000000001', '0b401000-0000-0000-0000-000000000014', 'receh-dulu', 'Receh Dulu', 'Saling tunjuk, saling buka aib yang aman.', '🎈', 1),
   ('0b401000-0000-0000-0004-000000000002', '0b401000-0000-0000-0000-000000000014', 'cerita-kita', 'Cerita Kita', 'Kenangan bareng dan versi yang belum pernah diceritakan.', '📼', 2),
   ('0b401000-0000-0000-0004-000000000003', '0b401000-0000-0000-0000-000000000014', 'jam-dua-pagi', 'Jam Dua Pagi', 'Obrolan yang biasanya baru muncul setelah malam larut.', '🌙', 3),
   ('0b401000-0000-0000-0005-000000000001', '0b401000-0000-0000-0000-000000000015', 'pecah-es', 'Pecah Es', 'Ringan, cepat, dan aman untuk siapa saja.', '🧊', 1),

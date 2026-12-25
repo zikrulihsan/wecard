@@ -46,6 +46,8 @@ export interface GameSessionState {
   deckTheme: DeckTheme;
   /** Bahasa isi kartu — dipakai suara "Bacakan" untuk memilih suara. */
   deckLanguage: DeckLanguage;
+  /** Seri asal deck ini, kalau ada — menentukan penutup di layar hasil. */
+  seriesSlug?: string;
   selectedSections: string[];
   cards: GameCard[];
   currentIndex: number;
@@ -75,7 +77,8 @@ export interface GameStore extends GameSessionState {
     deckLanguage: DeckLanguage,
     sections: string[],
     cards: GameCard[],
-    timer: CardTimerSettings
+    timer: CardTimerSettings,
+    seriesSlug?: string
   ) => void;
   revealCard: () => void;
   revealAnswer: () => void;

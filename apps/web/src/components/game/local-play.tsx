@@ -5,6 +5,7 @@ import { CardDisplay } from "@/components/cards/card-display";
 import { CardTimer } from "@/components/game/card-timer";
 import { GameProgressBar } from "@/components/game/progress-bar";
 import { DeckShuffle } from "@/components/game/deck-shuffle";
+import { Celebrate } from "@/components/game/celebrate";
 import { SoundToggle } from "@/components/game/sound-toggle";
 import { ExitConfirm } from "@/components/game/exit-confirm";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,8 @@ import { trackPlayComplete, trackPlayStart, type PlayInfo } from "@/lib/analytic
 import { hasBackSide, skipsCover } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
 import { playSound } from "@/lib/game/sounds";
+import { correctStreak } from "@/lib/game/streak";
+import { PASS_PERCENT } from "@/lib/path/rules";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { CardTimerSettings, DeckLanguage, DeckTheme, GameCard } from "@flipcard/types";
@@ -45,6 +48,7 @@ export function LocalPlay({
   timer,
   quiz = false,
   play,
+  seriesSlug,
   onExit,
   renderDone,
 }: {
@@ -63,6 +67,8 @@ export function LocalPlay({
   quiz?: boolean;
   /** Asal permainan, untuk statistik. */
   play: PlayInfo;
+  /** Seri asal kartunya, untuk memilih penutup di layar hasil. */
+  seriesSlug?: string;
   onExit: () => void;
   renderDone: (results: Record<string, boolean>) => ReactNode;
 }) {
@@ -92,7 +98,14 @@ export function LocalPlay({
   const finished = index >= cards.length;
   useEffect(() => { if (finished) trackPlayComplete(); }, [finished]);
 
-  if (finished) return <>{renderDone(results)}</>;
+  if (finished) {
+    return (
+      <>
+        <Celebrate cards={cards} results={results} seriesSlug={seriesSlug} goodPercent={quiz ? PASS_PERCENT : undefined} />
+        {renderDone(results)}
+      </>
+    );
+  }
 
   const card = cards[index];
   // Kartu berjawaban tidak bersampul — soalnya langsung tampil.
@@ -137,11 +150,7 @@ export function LocalPlay({
     goNext();
   };
   // Benar beruntun: dihitung mundur dari soal yang terakhir dijawab.
-  let combo = 0;
-  for (let i = answered ? index : index - 1; i >= 0; i--) {
-    if (results[cards[i].id] !== true) break;
-    combo += 1;
-  }
+  const combo = correctStreak(cards, results, answered ? index : index - 1);
 
   return (
     <div
@@ -244,6 +253,7 @@ export function LocalPlay({
               onResult={(correct) => setResults((value) => ({ ...value, [card.id]: correct }))}
               quizMode={quiz}
               sounds
+              streak={correctStreak(cards, results, index - 1)}
             />
           </m.div>
         </AnimatePresence>
