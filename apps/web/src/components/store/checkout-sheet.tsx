@@ -1,13 +1,16 @@
 import { useState } from "react";
+import { preconnect } from "react-dom";
 import { Link } from "react-router-dom";
 import { Dialog } from "@base-ui/react/dialog";
 import { Check, Loader2, ShieldCheck, X } from "lucide-react";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
+import { PaymentMethodPicker } from "@/components/store/payment-method-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { startCheckout, type CheckoutProduct } from "@/lib/checkout";
 import { suggestEmail } from "@/lib/email-suggestion";
 import { isValidEmail, readGuestEmail, saveGuestEmail } from "@/lib/guest-checkout";
+import { readPaymentMethod, savePaymentMethod } from "@/lib/payment-methods";
 import { useBackFromPayment } from "@/lib/pending-order";
 import { formatIdr } from "@/lib/pricing";
 import { shortVolumeName, type PremiumSeries } from "@/lib/premium";
@@ -54,10 +57,13 @@ export function CheckoutSheet({ series, volumeId, open, signedIn, onClose }: {
 function CheckoutForm({ series, initialVolumeId, signedIn }: { series: PremiumSeries; initialVolumeId: string | null; signedIn: boolean }) {
   const t = useT();
   const s = t.checkout;
+  // Sambungan ke halaman bayar disiapkan selagi pembeli mengisi, supaya terbuka lebih cepat.
+  preconnect("https://checkout.doku.com");
   const [volumeId, setVolumeId] = useState(initialVolumeId);
   const [choosing, setChoosing] = useState(initialVolumeId !== null);
   const [email, setEmail] = useState(() => readGuestEmail() ?? "");
   const [suggestion, setSuggestion] = useState<string | null>(null);
+  const [method, setMethod] = useState(readPaymentMethod);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Tombol Kembali dari halaman bayar memulihkan halaman ini apa adanya,
@@ -79,6 +85,11 @@ function CheckoutForm({ series, initialVolumeId, signedIn }: { series: PremiumSe
       document.getElementById("guest-email")?.focus();
       return;
     }
+    if (!method) {
+      setError(s.chooseMethod);
+      document.querySelector<HTMLInputElement>("#cara-bayar input")?.focus();
+      return;
+    }
     setBusy(true);
     setError(null);
     if (!signedIn) saveGuestEmail(email);
@@ -86,6 +97,7 @@ function CheckoutForm({ series, initialVolumeId, signedIn }: { series: PremiumSe
     const result = await startCheckout(product, { name: volume?.name ?? series.name, priceIdr: price }, {
       guestEmail: signedIn ? undefined : email.trim().toLowerCase(),
       seriesSlug: series.slug,
+      method,
     });
     if (result.error) {
       setBusy(false);
@@ -172,14 +184,21 @@ function CheckoutForm({ series, initialVolumeId, signedIn }: { series: PremiumSe
         </div>
       )}
 
-      {error && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
+      <PaymentMethodPicker
+        value={method}
+        invalid={error === s.chooseMethod}
+        disabled={busy}
+        onChange={(id) => { setMethod(id); savePaymentMethod(id); setError(null); }}
+      />
+
+      {error && <p id="checkout-error" role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
 
       <div className="space-y-2">
         <Button type="submit" size="lg" className="h-13 w-full rounded-full text-base font-semibold" disabled={busy}>
           {busy ? <><Loader2 className="size-5 animate-spin" />{t.store.buying}</> : s.pay(formatIdr(price))}
         </Button>
         <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
-          <ShieldCheck className="size-4 shrink-0 text-emerald-600" />{s.methods}
+          <ShieldCheck className="size-4 shrink-0 text-emerald-600" />{s.secure}
         </p>
       </div>
 

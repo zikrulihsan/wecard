@@ -7,8 +7,8 @@ import { PASS_PERCENT } from "@/lib/path/rules";
 import { examPlan, isExamSeries, type Trial, type TrialVolume } from "@/lib/path/trial";
 import { cn } from "@/lib/utils";
 
-/** Batang skor per materi; dipakai juga untuk contoh hasil di landing page. */
-export function ScoreBars({ volumes }: { volumes: Pick<TrialVolume, "id" | "label" | "correct" | "total">[] }) {
+/** Batang skor per materi. */
+function ScoreBars({ volumes }: { volumes: Pick<TrialVolume, "id" | "label" | "correct" | "total">[] }) {
   // Nama chapter lebih panjang daripada singkatan materi ("TIU").
   const wide = volumes.some((item) => item.label.length > 5);
   return (

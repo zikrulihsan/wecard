@@ -1,5 +1,18 @@
 import type { DeckTheme } from "@flipcard/types";
 
+/** Satu soal asli dari serinya, untuk contoh di landing page. */
+export type SampleQuestion = {
+  subject: string;
+  topic: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  /** Cara mengerjakannya, seperti di sisi belakang kartu. */
+  trick: string;
+};
+
+export type MomentScene = "ojol" | "antre" | "istirahat" | "rebahan";
+
 /**
  * Isi landing page satu tema (misal CPNS). Halamannya satu komponen
  * (pages/theme-landing.tsx). Tema baru cukup: satu objek seperti ini, didaftar
@@ -9,10 +22,16 @@ import type { DeckTheme } from "@flipcard/types";
 export type ThemeLanding = {
   /** Sama dengan slug di meta.ts. */
   slug: string;
-  /** Seri premium yang tes gratisnya dituju semua tombol ajakan. */
+  /** Seri premium yang 10 kartu gratisnya dituju semua tombol ajakan. */
   seriesSlug: string;
   documentTitle: string;
   theme: DeckTheme;
+  cta: {
+    label: string;
+    /** Label tombol kalau perangkat ini sudah memainkan 10 kartunya. */
+    doneLabel: string;
+    note: string;
+  };
   hero: {
     eyebrow: string;
     /** Pengganti `eyebrow` selama tanggal ujian seri ini belum lewat (lib/path/trial.ts). */
@@ -20,40 +39,20 @@ export type ThemeLanding = {
     titleLead: string;
     titleAccent: string;
     body: string;
-    primaryCta: string;
-    /** Label tombol kalau perangkat ini sudah menyelesaikan tesnya. */
-    doneCta: string;
-    footnote: string;
-    /** Tiga kartu bertumpuk di hero, bergerak seperti hero landing utama. */
-    cards: {
-      kind: string;
-      deck: string;
-      content: string;
-      theme: DeckTheme;
-    }[];
+    /** Dimainkan bergantian di layar HP contoh. */
+    demo: SampleQuestion[];
+    demoCorrect: string;
+    demoTrick: string;
   };
-  /** Cara kerja tes gratis, dengan contoh hasilnya. */
-  result: {
-    eyebrow: string;
+  moments: { title: string; body: string; items: { scene: MomentScene; label: string; detail: string }[] };
+  tricks: { title: string; body: string; label: string; items: { subject: string; question: string; trick: string }[] };
+  path: { title: string; body: string; items: { code: string; questions: string; name: string }[] };
+  offer: {
     title: string;
-    steps: { title: string; body: string }[];
-    sampleLabel: string;
-    sampleScore: string;
-    sampleTitle: string;
-    sample: { id: string; label: string; correct: number; total: number }[];
+    free: { title: string; body: string };
+    full: { title: string; price: string; note: string; points: string[]; single: string };
   };
-  topics: {
-    eyebrow: string;
-    title: string;
-    body: string;
-    items: { code: string; questions: string; name: string; emoji: string; body: string }[];
-  };
-  perks: { eyebrow: string; title: string; items: { title: string; body: string }[] };
-  faq: {
-    eyebrow: string;
-    title: string;
-    items: { question: string; answer: string }[];
-  };
+  faq: { title: string; items: { question: string; answer: string }[] };
   finalCta: { title: string; body: string };
   disclaimer: string;
 };
