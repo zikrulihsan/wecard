@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { m, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import type { DeckTheme } from "@flipcard/types";
 import { DeckCard } from "./deck-card";
@@ -26,19 +27,20 @@ type HoveredCard = "left" | "center" | "right" | null;
  * - mobile: parallax mengikuti scroll; tap pertama membuka susunan kartu dan
  *   tap kedua menuju simulasi;
  * - desktop: hover membuka kartu yang dipilih, sedangkan klik langsung menuju
- *   simulasi.
+ *   simulasi;
+ * - dengan `href`, satu ketukan langsung membuka halaman itu di semua layar.
  *
  * Visual yang bergerak berada di dalam tombol dengan hit-area tetap. Karena
  * itu hover kartu tengah tidak putus saat visualnya terangkat dari pointer.
  */
 export function HeroCardStack({
   cards,
-  targetId = "coba-kartu",
+  href,
 }: {
   /** Isi tiga kartu; bawaannya kartu contoh landing utama. */
   cards?: HeroStackCards;
-  /** Id bagian simulasi yang dituju saat kartu dibuka. */
-  targetId?: string;
+  /** Halaman yang dibuka saat kartu diketuk; bawaannya simulasi di landing utama. */
+  href?: string;
 } = {}) {
   const stack = useT().landing.heroStack;
   const deck: HeroStackCards = cards ?? {
@@ -51,6 +53,7 @@ export function HeroCardStack({
   const [hoveredCard, setHoveredCard] = useState<HoveredCard>(null);
   const [activeCard, setActiveCard] = useState<HoveredCard>(null);
   const reduceMotion = useReducedMotion();
+  const navigate = useNavigate();
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ["start end", "end start"],
@@ -85,16 +88,20 @@ export function HeroCardStack({
   const sideTransition = { type: "spring" as const, stiffness: 280, damping: 22 };
 
   function openSimulation() {
+    if (href) {
+      navigate(href);
+      return;
+    }
     setActiveCard(null);
     setHoveredCard(null);
-    document.getElementById(targetId)?.scrollIntoView({
+    document.getElementById("coba-kartu")?.scrollIntoView({
       behavior: reduceMotion ? "auto" : "smooth",
       block: "center",
     });
   }
 
   function activateCard(card: Exclude<HoveredCard, null>) {
-    if (!isMobile || reduceMotion || activeCard !== null) {
+    if (href || !isMobile || reduceMotion || activeCard !== null) {
       openSimulation();
       return;
     }
@@ -103,7 +110,7 @@ export function HeroCardStack({
   }
 
   function cardLabel(name: string) {
-    if (isMobile && !reduceMotion && activeCard === null) {
+    if (!href && isMobile && !reduceMotion && activeCard === null) {
       return stack.animate(name);
     }
 

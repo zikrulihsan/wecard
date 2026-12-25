@@ -15,6 +15,7 @@ import {
 import { cardSizeClass } from "@/lib/cards/size";
 import { STANCE_COPY, stanceOf } from "@/lib/cards/stance";
 import { shuffle } from "@/lib/game/shuffle";
+import { playSound } from "@/lib/game/sounds";
 import { cn } from "@/lib/utils";
 import { LOCALES, guessTextLanguage, useT, type Language } from "@/lib/i18n";
 
@@ -43,6 +44,8 @@ interface CardDisplayProps {
    * bintang level.
    */
   quizMode?: boolean;
+  /** Efek suara balik kartu dan benar/salah. Hanya di layar main, yang punya tombol suara. */
+  sounds?: boolean;
 }
 
 /** Jeda antara warna benar/salah muncul dan kartu dibalik ke pembahasan. */
@@ -82,6 +85,7 @@ export function CardDisplay({
   onResult,
   language,
   quizMode = false,
+  sounds = false,
 }: CardDisplayProps) {
   const t = useT();
   const [localAnswer, setLocalAnswer] = useState(false);
@@ -95,6 +99,7 @@ export function CardDisplay({
   const currentResult = result ?? localResult;
   const record = (correct: boolean) => {
     setLocalResult(correct);
+    if (sounds) playSound(correct ? "correct" : "wrong");
     onResult?.(correct);
   };
 
@@ -106,10 +111,10 @@ export function CardDisplay({
     ? difficultyForLevel(card.level)
     : card.difficulty;
   const style = difficultyStyles[difficulty];
-  const type = {
-    emoji: CARD_FORMAT_EMOJI[card.cardType],
-    ...t.formats[card.cardType],
-  };
+  const openEnded = !!card.details?.openEnded;
+  const type = openEnded
+    ? { emoji: "", label: t.card.openEndedLabel, hint: t.card.openEndedHint }
+    : { emoji: CARD_FORMAT_EMOJI[card.cardType], ...t.formats[card.cardType] };
   const difficultyLabel =
     card.cardType === "talk"
       ? t.card.talkDifficulty[difficulty]
@@ -127,6 +132,12 @@ export function CardDisplay({
   // skipsCover), jadi kartunya dianggap sudah terbuka sejak awal.
   const opened = isRevealed || skipsCover(card.cardType);
   const rotation = !opened ? 0 : withAnswer && answerShown ? 360 : 180;
+  const lastRotation = useRef(rotation);
+  useEffect(() => {
+    if (lastRotation.current === rotation) return;
+    lastRotation.current = rotation;
+    if (sounds) playSound("flip");
+  }, [rotation, sounds]);
   // Sisi yang sedang membelakangi layar memang tak terlihat (backface hidden),
   // tapi Safari iOS tetap menghitungnya saat menentukan elemen mana yang
   // disentuh. Karena sisi belakang ada di atas dalam DOM, geseran jari di sisi
@@ -220,7 +231,7 @@ export function CardDisplay({
         {withAnswer && answerShown ? (
           <Face facing={frontFacing}>
             <FaceHeader
-              label={opinion ? t.card.stanceHeader : quizMode ? card.sectionName : t.card.answerHeader}
+              label={opinion ? t.card.stanceHeader : quizMode ? card.sectionName : openEnded ? t.card.openEndedHeader : t.card.answerHeader}
               badge={badge}
             />
             <div className="flex-1 min-h-0 overflow-y-auto -mx-2 px-2">
@@ -235,7 +246,7 @@ export function CardDisplay({
                 />
               )}
             </div>
-            {hasAnswerSide(card.cardType) && !isAutoGraded(card.cardType) && (
+            {hasAnswerSide(card.cardType) && !isAutoGraded(card.cardType) && !openEnded && (
               <SelfGrade value={currentResult} onChange={record} />
             )}
           </Face>
@@ -683,7 +694,7 @@ function ListeningQuestion({
         <p
           className={cn(
             "font-semibold leading-relaxed text-neutral-800 transition",
-            passage.length > 160 ? "text-base" : "text-lg",
+            passage.length > 110 ? "text-base" : "text-lg",
             hidden && "blur-md select-none"
           )}
         >

@@ -11,6 +11,7 @@ import type { DeckTheme } from "@flipcard/types";
  */
 export function SeriesPoster({
   slug,
+  image,
   name,
   theme,
   showTitle = true,
@@ -18,6 +19,8 @@ export function SeriesPoster({
   children,
 }: {
   slug: string;
+  /** Poster lain dari sampul serinya, mis. poster satu edisi. Dimuat saat terlihat. */
+  image?: string;
   name: string;
   theme: DeckTheme;
   showTitle?: boolean;
@@ -26,10 +29,11 @@ export function SeriesPoster({
   children?: React.ReactNode;
 }) {
   const cover = seriesCover(slug);
+  const src = image ?? cover?.image;
   return (
     <div className={cn("relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-gradient-to-br shadow-lg", DECK_THEME_STYLES[theme].card, className)}>
-      {cover?.image ? (
-        <img src={cover.image} alt="" decoding="sync" className="absolute inset-0 size-full object-cover" />
+      {src ? (
+        <img src={src} alt="" loading={image ? "lazy" : undefined} decoding={image ? "async" : "sync"} className="absolute inset-0 size-full object-cover" />
       ) : (
         <span className="absolute inset-0 flex items-center justify-center pb-10 text-6xl" aria-hidden>{cover?.emoji ?? "🃏"}</span>
       )}

@@ -213,24 +213,26 @@ export async function fetchTopicCards(topicId: string, stage?: number): Promise<
  * yang belum membeli mendapat soal gratis saja. Daftar id diambil dulu,
  * supaya isi kartu yang diunduh hanya yang terpilih.
  */
-export async function fetchMixedCards(map: PathMap): Promise<{ cards: GameCard[]; volumeOf: Record<string, string> }> {
+export async function fetchMixedCards(map: PathMap): Promise<{ cards: GameCard[]; volumeOf: Record<string, string>; topicOf: Record<string, string> }> {
   const volumeIds = map.volumes.map((volume) => volume.id);
   const { data: index, error: indexError } = await createClient()
     .from("cards")
-    .select("id, section:sections!inner(category_id)")
+    .select("id, section_id, section:sections!inner(category_id)")
     .in("section.category_id", volumeIds)
     .eq("is_hidden", false);
   if (indexError) throw indexError;
   const rows = (index ?? []).map((row) => {
     const section = Array.isArray(row.section) ? row.section[0] : row.section;
-    return { id: row.id as string, categoryId: section?.category_id as string | undefined };
+    return { id: row.id as string, topicId: row.section_id as string, categoryId: section?.category_id as string | undefined };
   });
   const ids = pickMixed(volumeIds.map((id) => rows.filter((row) => row.categoryId === id).map((row) => row.id)));
-  if (ids.length === 0) return { cards: [], volumeOf: {} };
+  if (ids.length === 0) return { cards: [], volumeOf: {}, topicOf: {} };
   const { data, error } = await createClient().from("cards").select(CARD_COLUMNS).in("id", ids);
   if (error) throw error;
-  const volumeOf = Object.fromEntries(rows.filter((row) => ids.includes(row.id)).map((row) => [row.id, row.categoryId ?? ""]));
-  return { cards: assignStances(toGameCards(toCards((data ?? []) as CardQueryRow[]))), volumeOf };
+  const picked = rows.filter((row) => ids.includes(row.id));
+  const volumeOf = Object.fromEntries(picked.map((row) => [row.id, row.categoryId ?? ""]));
+  const topicOf = Object.fromEntries(picked.map((row) => [row.id, row.topicId]));
+  return { cards: assignStances(toGameCards(toCards((data ?? []) as CardQueryRow[]))), volumeOf, topicOf };
 }
 
 /**

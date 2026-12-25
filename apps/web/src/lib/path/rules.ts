@@ -10,7 +10,7 @@ export const TWO_STAR_PERCENT = 85;
 export const EXAM_MAX_CARDS = 15;
 /** Latihan campuran: sebentar saja, bisa diselesaikan di sela kesibukan. */
 export const MIXED_MAX_CARDS = 10;
-/** Timer per soal, dipakai ujian bab dan latihan yang timernya dinyalakan. */
+/** Timer per soal di ujian bab, dan bawaan latihan (lib/path/level-timer.ts). */
 export const SECONDS_PER_CARD = 55;
 
 export function pathStars(correct: number, total: number): 0 | 1 | 2 | 3 {

@@ -42,7 +42,7 @@ function TryDeck({ deck }: { deck: TrialDeck }) {
       language={language}
       cards={cards}
       play={{ source: "free_deck", deck: deck.slug }}
-      onExit={() => navigate("/home")}
+      onExit={() => navigate("/")}
       renderDone={(results) => (
         <TryDone
           deck={deck}
@@ -83,7 +83,7 @@ function TryDone({ deck, results, onReplay }: { deck: TrialDeck; results: Record
           <Button size="lg" variant="outline" className="w-full rounded-full bg-white" onClick={onReplay}>
             {t.game.playAgain}
           </Button>
-          <Link to="/home" className="py-2 text-sm font-medium text-muted-foreground hover:text-foreground">
+          <Link to="/" className="py-2 text-sm font-medium text-muted-foreground hover:text-foreground">
             {t.trial.backHome}
           </Link>
         </div>

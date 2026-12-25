@@ -15,9 +15,8 @@ import { useSignedIn } from "@/lib/supabase/use-signed-in";
 import { claimGuestOrders } from "@/lib/guest-checkout";
 import { clearCaches } from "@/lib/cache";
 import { prefetchSeriesCovers } from "@/lib/series-covers";
-import LandingPage from "@/pages/landing";
+import HomePage from "@/pages/home";
 
-const loadHome = () => import("@/pages/home");
 const loadCreate = () => import("@/pages/create");
 const loadPlay = () => import("@/pages/play");
 const loadSession = () => import("@/pages/session");
@@ -27,7 +26,7 @@ const loadCredits = () => import("@/pages/credits");
 
 const LoginPage = lazy(() => import("@/pages/login"));
 const RegisterPage = lazy(() => import("@/pages/register"));
-const HomePage = lazy(loadHome);
+const LandingPage = lazy(() => import("@/pages/landing"));
 const CreatePage = lazy(loadCreate);
 const DeckReviewPage = lazy(() => import("@/pages/deck-review"));
 const PlayPage = lazy(loadPlay);
@@ -54,7 +53,7 @@ const ThemeLandingPage = lazy(() => import("@/pages/theme-landing"));
 function usePrefetchAppPages() {
   useEffect(() => {
     const prefetch = () => {
-      for (const load of [loadHome, loadPlay, loadSession, loadCreate, loadProfile, loadStore]) {
+      for (const load of [loadPlay, loadSession, loadCreate, loadProfile, loadStore]) {
         load().catch(() => {});
       }
     };
@@ -67,11 +66,17 @@ function usePrefetchAppPages() {
   }, []);
 }
 
-function LandingOrCallback() {
+function HomeOrCallback() {
   const { search } = useLocation();
   return new URLSearchParams(search).has("code")
     ? <Navigate to={`/callback${search}`} replace />
-    : <LandingPage />;
+    : <HomePage />;
+}
+
+/** Alamat beranda yang lama. Parameternya (mis. utm_*) ikut terbawa. */
+function HomeRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={`/${search}`} replace />;
 }
 
 function RequireAuth() {
@@ -203,7 +208,9 @@ export default function App() {
       <ErrorBoundary resetKey={pathname} title={t.app.crashTitle} description={t.app.crashDescription}>
       <Suspense fallback={<div className="mx-auto max-w-screen-sm px-4 py-8"><CardLoader label={t.app.openingPage} /></div>}>
       <Routes>
-        <Route path="/" element={<LandingOrCallback />} />
+        {/* Halaman promosi untuk tautan iklan dan media sosial. */}
+        <Route path="/mulai" element={<LandingPage />} />
+        <Route path="/home" element={<HomeRedirect />} />
         <Route element={<AuthLayout />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
@@ -211,7 +218,7 @@ export default function App() {
         </Route>
         <Route path="/callback" element={<CallbackPage />} />
         {/* Coba gratis = langsung masuk aplikasi sebagai tamu. */}
-        <Route path="/coba" element={<Navigate to="/home" replace />} />
+        <Route path="/coba" element={<HomeRedirect />} />
         <Route path="/coba/:deckSlug" element={<TryDeckPage />} />
         <Route path="/main/:token" element={<SharedPlayPage />} />
         <Route path="/seri/:slug" element={<IndonesianSeries><SeriesPage /></IndonesianSeries>} />
@@ -232,7 +239,7 @@ export default function App() {
           {/* Mode tamu: beranda, deck gratis, dan toko bisa dibuka tanpa
               login. Login baru diminta saat membeli, bikin deck AI, atau
               membuka halaman akun. */}
-          <Route path="/home" element={<HomePage />} />
+          <Route path="/" element={<HomeOrCallback />} />
           <Route path="/store" element={<StorePage />} />
           <Route path="/play/:deckId" element={<PlayPage />} />
           <Route element={<RequireAuth />}>

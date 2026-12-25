@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { MailCheck } from "lucide-react";
+import { EmailCodeForm } from "@/components/auth/email-code-form";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { sendSignInLink } from "@/lib/guest-checkout";
 import { useT } from "@/lib/i18n";
+import { takeSignupRedirect } from "@/lib/oauth";
 import { safePath } from "@/lib/safe-path";
 
 /**
@@ -18,6 +20,7 @@ import { safePath } from "@/lib/safe-path";
  */
 export function AuthCard({ mode }: { mode: "login" | "register" }) {
   const t = useT();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   // Batasi tujuan setelah masuk ke path aplikasi ini.
   const redirect = safePath(searchParams.get("redirect"));
@@ -52,6 +55,11 @@ export function AuthCard({ mode }: { mode: "login" | "register" }) {
     }
   }
 
+  function onSignedIn() {
+    takeSignupRedirect();
+    navigate(redirect, { replace: true });
+  }
+
   if (sent) {
     return (
       <Card className="gap-6 rounded-3xl py-8 shadow-xl">
@@ -63,7 +71,8 @@ export function AuthCard({ mode }: { mode: "login" | "register" }) {
             {t.auth.checkEmailRest}
           </CardDescription>
         </CardHeader>
-        <CardContent className="px-6 sm:px-8">
+        <CardContent className="space-y-4 px-6 sm:px-8">
+          <EmailCodeForm email={email} onDone={onSignedIn} />
           <Button type="button" variant="outline" size="lg" className="h-12 w-full rounded-full text-base font-semibold" onClick={() => setSent(false)}>
             {t.auth.changeEmail}
           </Button>

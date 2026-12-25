@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { m, useReducedMotion } from "framer-motion";
-import { Crown, Layers, Lock, Medal, Play, RotateCcw, Shuffle, Star, Timer, X } from "lucide-react";
+import { ChevronDown, Crown, Layers, Lock, Medal, Play, RotateCcw, Shuffle, Star, X } from "lucide-react";
 import type { CardTimerSettings, GameCard } from "@flipcard/types";
 import { LocalPlay } from "@/components/game/local-play";
 import { scoreQuiz } from "@/components/game/quiz-score";
@@ -10,7 +10,9 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { CardLoader } from "@/components/ui/card-loader";
 import { LoadError } from "@/components/ui/load-error";
 import { BackLink } from "@/components/nav/back-link";
+import { LevelTimerPicker } from "@/components/premium/level-timer-picker";
 import { PathLink } from "@/components/premium/path-link";
+import { TrialCard, TrialDone } from "@/components/premium/trial-result";
 import { OPTION_LETTERS } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
 import { useT } from "@/lib/i18n";
@@ -22,7 +24,9 @@ import {
   readPendingResults,
   recordActivity,
 } from "@/lib/path/activity";
-import { useLevelTimer } from "@/lib/path/level-timer";
+import { levelTimerSettings, useLevelTimer } from "@/lib/path/level-timer";
+import { buildTrial, isExamSeries, isTrialing, limitFree, readTrial, saveTrial, type Trial } from "@/lib/path/trial";
+import { trackTrialResult, type OfferSource } from "@/lib/analytics";
 import practiceIndex from "@/content/latihan-per-jenis.json";
 import {
   applyLocalResults,
@@ -68,7 +72,7 @@ type Playing = {
   /** Ulangi soal yang salah: tidak dinilai ke server, hanya latihan. */
   review?: boolean;
 };
-type Notice = { text: string; buy?: boolean };
+type Notice = { text: string; buy?: boolean; trial?: boolean };
 type PracticeDeck = { slug: string; name: string; description: string; total: number; free: number };
 type Practice = {
   /** Dek per jenis soal; kosong untuk latihan campuran semua materi. */
@@ -83,6 +87,10 @@ type Practice = {
   review?: boolean;
   /** Latihan campuran: materi (volume) tiap kartu. */
   volumeOf?: Record<string, string>;
+  /** Latihan campuran: topik tiap kartu. */
+  topicOf?: Record<string, string>;
+  /** Tes gratis satu kali: hasilnya jadi tawaran. */
+  trial?: boolean;
 };
 
 /** Semua soal satu materi: yang ada di jalur dan yang hanya di mode per jenis soal. */
@@ -104,6 +112,14 @@ function volumeTabLabel(map: PathMap, volume: PathVolume) {
   const name = volume.name.startsWith(prefix) ? volume.name.slice(prefix.length) : volume.name;
   const afterVolume = name.replace(/^Vol\.\s*\d+:\s*/, "");
   return afterVolume.split(" — ")[0] || name;
+}
+
+/** Seri dengan banyak volume memakai daftar chapter yang bisa dibuka, bukan tab. */
+const MAX_VOLUME_TABS = 4;
+
+/** Bagian nama setelah " — ": "Kelahiran — Tahun Gajah & Masa Kecil" → "Tahun Gajah & Masa Kecil". */
+function volumeSubtitle(volume: PathVolume) {
+  return volume.name.split(" — ").slice(1).join(" — ");
 }
 
 /** Jawaban benar (atau terbaik, untuk soal berpoin) dalam bentuk teks. */
@@ -131,8 +147,8 @@ function StarRow({ stars, className, size = "size-3" }: { stars: number; classNa
 /**
  * Jalur level seri kuis, dibuka dari halaman seri. Tiap materi (volume) jadi
  * tab, tiap topik (section) berisi level 1..n lalu ujian bab, dan di bawahnya
- * latihan campuran. Level 1 tiap topik gratis, jadi tamu juga bisa mencoba —
- * hasilnya dititip di perangkat dan disimpan ke akun begitu ia masuk.
+ * latihan campuran. Yang belum membeli mendapat satu tes gratis lalu satu level
+ * (lib/path/trial.ts), tanpa harus masuk — hasilnya dititip di perangkat dan disimpan ke akun begitu ia masuk.
  * Tombol "Lanjutkan", target harian, dan hari beruntun membuat orang tahu
  * harus mulai dari mana dan punya alasan kembali besok.
  */
@@ -147,7 +163,7 @@ export type PathEmbed = {
   middle: ReactNode;
   /** Bilah di tepi bawah halaman daftar; tidak ikut ke layar main. */
   bar: ReactNode;
-  onBuy: () => void;
+  onBuy: (from: OfferSource) => void;
   refresh: number;
 };
 
@@ -175,6 +191,8 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [reload, setReload] = useState(0);
   const [tab, setTab] = useState(() => Math.max(0, Number(searchParams.get("materi") ?? "1") - 1) || 0);
+  // Chapter yang dibuka di seri bervolume banyak; undefined = belum memilih, ikut langkah berikutnya.
+  const [chapters, setChapters] = useState<number[] | undefined>(() => (searchParams.has("materi") ? [tab] : undefined));
   const [playing, setPlaying] = useState<Playing | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
@@ -184,7 +202,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
 
   // Menekan yang terkunci: tawarkan langsung kalau lembar bayarnya ada di halaman ini.
   function askToBuy(text: string) {
-    if (embed) embed.onBuy();
+    if (embed) embed.onBuy("locked");
     else setNotice({ text, buy: true });
   }
   const buyRef = useRef(askToBuy);
@@ -199,7 +217,13 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
       params.delete("main");
       return params;
     }, { replace: true });
-    const map = signedIn !== true ? applyLocalResults(loaded, readPendingResults(slug)) : loaded;
+    const trial = readTrial(slug);
+    // Belum membeli dan belum tes: semua ajakan main berawal dari tes.
+    if (request.play && isTrialing(loaded) && !trial) {
+      mixedRef.current?.(loaded);
+      return;
+    }
+    const map = limitFree(signedIn !== true ? applyLocalResults(loaded, readPendingResults(slug)) : loaded, trial);
     if (!request.id) {
       const step = findNextStep(map);
       if (step.kind === "play") {
@@ -212,6 +236,10 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
     }
     const volume = map.volumes.find((item) => item.topics.some((topic) => topic.id === request.id));
     const topic = volume?.topics.find((item) => item.id === request.id);
+    if (volume) {
+      setTab(map.volumes.indexOf(volume));
+      setChapters([map.volumes.indexOf(volume)]);
+    }
     const scroll = () => window.setTimeout(() => document.getElementById(`topik-${request.id}`)?.scrollIntoView({ block: "center" }), 60);
     if (!volume || !topic || !request.play) {
       setAutoPending(false);
@@ -287,7 +315,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
         const cards = await fetchTopicCards(node.topic.id, node.level.stage);
         if (cards.length === 0) throw new Error("tidak ada kartu");
         // Timer level pilihan pemain; kalau habis, soal dihitung salah dan pembahasan dibuka.
-        setPlaying({ node, cards, timer: levelTimer ? { seconds: SECONDS_PER_CARD, autoAdvance: false } : undefined, attempt: Date.now() });
+        setPlaying({ node, cards, timer: levelTimerSettings(levelTimer), attempt: Date.now() });
       } else {
         const cards = pickExamCards(await fetchTopicCards(node.topic.id));
         if (cards.length === 0) throw new Error("tidak ada kartu");
@@ -333,9 +361,9 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
     setBusy(true);
     setNotice(null);
     try {
-      const { cards, volumeOf } = await fetchMixedCards(map);
+      const { cards, volumeOf, topicOf } = await fetchMixedCards(map);
       if (cards.length === 0) throw new Error("tidak ada kartu");
-      setPractice({ cards, deckCards: cards, attempt: Date.now(), sample: false, volumeOf });
+      setPractice({ cards, deckCards: cards, attempt: Date.now(), sample: false, volumeOf, topicOf, trial: isTrialing(map) });
     } catch (cause) {
       console.error("[jalur] gagal membuka latihan campuran", cause);
       // Dari layar selesai ("Acak lagi"): kembali ke peta supaya pesannya terlihat.
@@ -352,25 +380,33 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
         params.delete("campur");
         return params;
       }, { replace: true });
-      startMixed(map).finally(() => setAutoPending(false));
+      // Tes gratis hanya sekali: yang sudah tes melihat hasilnya di halaman ini.
+      if (isTrialing(map) && readTrial(slug)) setAutoPending(false);
+      else startMixed(map).finally(() => setAutoPending(false));
     };
   });
 
   if (state.status === "ready" && !state.map) return <NotFound />;
 
   // Tamu: tempelkan hasil yang dititip di perangkat supaya kemajuannya terlihat.
-  const map = state.map && signedIn !== true ? applyLocalResults(state.map, readPendingResults(slug)) : state.map;
+  const trial = readTrial(slug);
+  const map = state.map
+    ? limitFree(signedIn !== true ? applyLocalResults(state.map, readPendingResults(slug)) : state.map, trial)
+    : state.map;
+  const trialing = Boolean(map && isTrialing(map));
+  // Level gratis dari materi terlemah, selama belum lulus.
+  const freeNode = map && trial && trialing ? freeLevel(map, trial) : null;
   const pagePath = embed ? `/seri/${slug}` : `/seri/${slug}/jalur`;
   // Di halaman detail lembar bayar muncul di atas layar yang sedang dibuka.
   const goBuy = embed
-    ? () => {
+    ? (from: OfferSource = "locked") => {
       setNotice(null);
-      embed.onBuy();
+      embed.onBuy(from);
     }
     : () => navigate(`/seri/${slug}`);
   const goSignIn = () => navigate(`/login?redirect=${encodeURIComponent(pagePath)}`);
   const buyLink = (className: string, children: ReactNode) => embed
-    ? <button type="button" onClick={goBuy} className={cn("w-full text-left", className)}>{children}</button>
+    ? <button type="button" onClick={() => goBuy()} className={cn("w-full text-left", className)}>{children}</button>
     : <Link to={`/seri/${slug}`} className={className}>{children}</Link>;
 
   if (practice && map) {
@@ -383,10 +419,22 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
         cards={cards}
         play={source ? { source: "series_practice", deck: `${slug}/${source.deck.slug}` } : { source: "series_mixed", deck: slug }}
         badge={review ? t.path.reviewBadge : !source ? t.path.mixed : sample ? t.path.typeSampleBadge : source.deck.name}
-        timer={levelTimer ? { seconds: SECONDS_PER_CARD, autoAdvance: false } : undefined}
+        timer={levelTimerSettings(levelTimer)}
         quiz
         onExit={() => setPractice(null)}
-        renderDone={(results) => (
+        renderDone={(results) => practice.trial && !review && state.map ? (
+          <TrialOutcome
+            key={attempt}
+            map={state.map}
+            practice={practice}
+            results={results}
+            busy={busy}
+            onBuy={() => goBuy("trial_result")}
+            onReview={(wrong) => setPractice({ ...practice, cards: wrong, attempt: Date.now(), review: true })}
+            onFree={(node) => { setPractice(null); start(map, node); }}
+            onBack={(volumeIndex) => { setPractice(null); setTab(volumeIndex); window.scrollTo(0, 0); }}
+          />
+        ) : (
           <PracticeDone
             seriesSlug={slug}
             theme={source?.volume.theme ?? map.theme}
@@ -397,7 +445,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
             onReview={(wrong) => setPractice({ ...practice, cards: wrong, attempt: Date.now(), review: true })}
             onBack={() => setPractice(null)}
             map={map}
-            onBuy={goBuy}
+            onBuy={() => goBuy()}
           />
         )}
       />
@@ -441,7 +489,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
             attempt={attempt}
             onBack={() => setPlaying(null)}
             onStart={(next) => start(map, next)}
-            onBuy={goBuy}
+            onBuy={() => goBuy()}
           />
         ) : (
           <PathDone
@@ -458,7 +506,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
             onBack={() => setPlaying(null)}
             onStart={(next) => start(map, next)}
             onSignIn={goSignIn}
-            onBuy={goBuy}
+            onBuy={() => goBuy("free_level")}
           />
         )}
       />
@@ -469,21 +517,31 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
     return <div className="flex min-h-dvh items-center justify-center bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-6"><CardLoader label={t.path.opening} /></div>;
   }
 
-  const volumeIndex = Math.min(tab, (map?.volumes.length ?? 1) - 1);
+  const lastVolume = (map?.volumes.length ?? 1) - 1;
+  const asChapters = (map?.volumes.length ?? 0) > MAX_VOLUME_TABS;
+  const upcoming = map && asChapters ? findNextStep(map) : null;
+  const upcomingIndex = map && upcoming?.kind === "play" ? map.volumes.indexOf(upcoming.node.volume) : -1;
+  // Tidak ada yang bisa dimainkan: semua tertutup, supaya yang terlihat bukan deretan gembok.
+  const openChapters = chapters ?? (upcomingIndex >= 0 ? [upcomingIndex] : []);
+  const volumeIndex = Math.min(asChapters ? Math.max(0, upcomingIndex) : tab, lastVolume);
   const volume = map?.volumes[volumeIndex];
-  // Tab chapter muat sebaris sampai empat; lebih dari itu digeser ke samping supaya namanya tetap terbaca.
-  const manyVolumes = (map?.volumes.length ?? 0) > 4;
   const theme = map ? deckThemeStyle(map.theme) : null;
   const stars = map ? countStars(map) : null;
   const daily = readDailyStatus(slug);
   const nextStep = map ? findNextStep(map, volumeIndex) : null;
-  const decks = volume ? practiceDecks(slug, volume) : [];
+  const decks = volume && !asChapters ? practiceDecks(slug, volume) : [];
   // Ajakan menyimpan progres baru berarti setelah main sekali.
   const played = Boolean(stars && stars.earned > 0) || daily.streak > 0 || daily.today > 0;
 
+  /** Yang terkunci: sebelum tes, jelaskan dan tawarkan tesnya; sesudahnya, buka lembar bayar. */
+  function lockedTap(map: PathMap) {
+    if (isTrialing(map) && !trial) setNotice({ text: t.trialTest.lockedFirst(MIXED_MAX_CARDS), trial: true });
+    else askToBuy(t.path.lockedPaid);
+  }
+
   function openLevel(map: PathMap, volume: PathVolume, topic: PathTopic, level: PathLevel) {
     if (!canAccessLevel(volume, level)) {
-      askToBuy(t.path.lockedPaid);
+      lockedTap(map);
       return;
     }
     if (!isLevelUnlocked(topic, level)) {
@@ -491,6 +549,11 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
       return;
     }
     start(map, { kind: "level", volume, topic, level });
+  }
+
+  // Chapter lain dibiarkan apa adanya, jadi halaman tidak bergeser saat satu baris ditekan.
+  function toggleChapter(index: number) {
+    setChapters(openChapters.includes(index) ? openChapters.filter((item) => item !== index) : [...openChapters, index]);
   }
 
   function openExam(map: PathMap, volume: PathVolume, topic: PathTopic) {
@@ -503,6 +566,21 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
       return;
     }
     start(map, { kind: "exam", volume, topic });
+  }
+
+  function topicList(map: PathMap, volume: PathVolume, flat = false) {
+    return volume.topics.map((topic) => (
+      <TopicPath
+        key={topic.id}
+        volume={volume}
+        topic={topic}
+        flat={flat}
+        disabled={busy}
+        highlight={nextStep?.kind === "play" && nextStep.node.kind === "level" && nextStep.node.topic.id === topic.id ? nextStep.node.level.stage : null}
+        onLevel={(level) => openLevel(map, volume, topic, level)}
+        onExam={() => openExam(map, volume, topic)}
+      />
+    ));
   }
 
   return (
@@ -520,21 +598,33 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
               {embed && (
                 <>
                   <div className="space-y-2">
-                    <PathLink
-                      seriesSlug={map.slug}
-                      title={t.path.playNow}
-                      badge={map.volumes.every((item) => item.owned) ? undefined : t.path.free}
-                      hint={t.path.playNowHint(MIXED_MAX_CARDS, levelTimer ? SECONDS_PER_CARD : null)}
-                      disabled={busy}
-                      onClick={() => startMixed(map)}
-                    />
-                    <PlayNext map={map} disabled={busy} onStart={(node) => start(map, node)} />
+                    {trialing && trial ? (
+                      <TrialCard
+                        slug={slug}
+                        trial={trial}
+                        freeCount={freeNode?.level.cardTotal ?? 0}
+                        topicName={freeNode?.topic.name ?? ""}
+                        busy={busy}
+                        onFree={() => { if (freeNode) start(map, freeNode); }}
+                        onBuy={() => goBuy("trial_result")}
+                      />
+                    ) : (
+                      <PathLink
+                        seriesSlug={map.slug}
+                        title={!trialing ? t.path.playNow : isExamSeries(slug) ? t.trialTest.start : t.trialTest.startGeneral}
+                        badge={trialing ? t.path.free : undefined}
+                        hint={trialing ? t.trialTest.startHint(MIXED_MAX_CARDS) : t.path.playNowHint(MIXED_MAX_CARDS, levelTimer || null)}
+                        disabled={busy}
+                        onClick={() => startMixed(map)}
+                      />
+                    )}
+                    {!trialing && <PlayNext map={map} disabled={busy} onStart={(node) => start(map, node)} />}
                   </div>
                   {embed.middle}
                 </>
               )}
 
-              {signedIn === false && (!embed || played) && (
+              {signedIn === false && !trialing && (!embed || played) && (
                 <Link
                   to={`/login?redirect=${encodeURIComponent(pagePath)}`}
                   className="block rounded-2xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900"
@@ -545,30 +635,24 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
 
               {embed && <h2 id="pilih-topik" className="scroll-mt-4 pt-2 text-lg font-semibold">{t.path.pickTopicTitle}</h2>}
 
-              <nav
-                className={manyVolumes
-                  ? "-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                  : "grid auto-cols-fr grid-flow-col gap-2"}
-                aria-label={t.premium.volumes}
-              >
-                {map.volumes.map((item, index) => {
-                  return (
+              {!asChapters && (
+                <nav className="grid auto-cols-fr grid-flow-col gap-2" aria-label={t.premium.volumes}>
+                  {map.volumes.map((item, index) => (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => setTab(index)}
                       className={cn(
-                        "rounded-full py-2.5 text-sm font-semibold transition-colors",
-                        manyVolumes ? "shrink-0 px-4" : "min-w-0 truncate px-3",
+                        "min-w-0 truncate rounded-full px-3 py-2.5 text-sm font-semibold transition-colors",
                         item.id === volume.id ? "bg-neutral-900 text-white" : "bg-white text-neutral-600 shadow-sm"
                       )}
                       aria-pressed={item.id === volume.id}
                     >
                       {volumeTabLabel(map, item)}
                     </button>
-                  );
-                })}
-              </nav>
+                  ))}
+                </nav>
+              )}
 
               {decks.length > 0 && (
                 <div className="grid grid-cols-2 gap-1 rounded-full bg-white p-1 shadow-sm" role="tablist" aria-label={t.path.modeLabel}>
@@ -591,51 +675,35 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                 </div>
               )}
 
-              <button
-                type="button"
-                role="switch"
-                aria-checked={levelTimer}
-                onClick={() => setLevelTimer(!levelTimer)}
-                className="flex w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left shadow-sm"
-              >
-                <Timer className="size-5 shrink-0 text-neutral-500" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">{t.path.timerTitle}</span>
-                  <span className="block text-xs text-muted-foreground">{t.path.timerHint(SECONDS_PER_CARD)}</span>
-                </span>
-                <span
-                  aria-hidden
-                  className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors", levelTimer ? "bg-emerald-500" : "bg-neutral-200")}
-                >
-                  <span className={cn("absolute top-0.5 size-5 rounded-full bg-white shadow transition-all", levelTimer ? "left-[1.375rem]" : "left-0.5")} />
-                </span>
-              </button>
+              <LevelTimerPicker value={levelTimer} onChange={setLevelTimer} />
 
               {mode === "type" && decks.length > 0 ? (
                 <section className="space-y-3">
                   <p className="text-sm leading-relaxed text-muted-foreground">{t.path.typeIntro}</p>
                   <ul className="space-y-3">
-                    {decks.map((deck) => (
-                      <li key={deck.slug}>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => startPractice(volume, deck)}
-                          className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm transition-transform active:scale-[0.99] disabled:opacity-60"
-                        >
-                          <span className="min-w-0 flex-1 space-y-1">
-                            <span className="block font-semibold leading-snug">{deck.name}</span>
-                            <span className="block text-xs leading-relaxed text-muted-foreground">{deck.description}</span>
-                            <span className="block text-xs font-medium text-neutral-500">
-                              {volume.owned ? t.path.typeCount(deck.total) : t.path.typeCountFree(deck.total, deck.free)}
+                    {decks.map((deck) => {
+                      return (
+                        <li key={deck.slug}>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => (volume.owned ? startPractice(volume, deck) : lockedTap(map))}
+                            className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm transition-transform active:scale-[0.99] disabled:opacity-60"
+                          >
+                            <span className="min-w-0 flex-1 space-y-1">
+                              <span className="block font-semibold leading-snug">{deck.name}</span>
+                              <span className="block text-xs leading-relaxed text-muted-foreground">{deck.description}</span>
+                              <span className="block text-xs font-medium text-neutral-500">
+                                {t.path.typeCount(deck.total)}
+                              </span>
                             </span>
-                          </span>
-                          {volume.owned || deck.free > 0
-                            ? <Play className="size-5 shrink-0 text-primary" />
-                            : <Lock className="size-5 shrink-0 text-neutral-400" />}
-                        </button>
-                      </li>
-                    ))}
+                            {volume.owned
+                              ? <Play className="size-5 shrink-0 text-primary" />
+                              : <Lock className="size-5 shrink-0 text-neutral-400" />}
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                   {!volume.owned && (
                     buyLink("flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-sm shadow-sm", <>
@@ -647,21 +715,26 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                 </section>
               ) : (
                 <>
-                <section className="space-y-3">
-                  {volume.topics.map((topic) => (
-                    <TopicPath
-                      key={topic.id}
-                      volume={volume}
-                      topic={topic}
-                      disabled={busy}
-                      highlight={nextStep.kind === "play" && nextStep.node.kind === "level" && nextStep.node.topic.id === topic.id ? nextStep.node.level.stage : null}
-                      onLevel={(level) => openLevel(map, volume, topic, level)}
-                      onExam={() => openExam(map, volume, topic)}
-                    />
-                  ))}
-                </section>
+                {asChapters ? (
+                  <ol className="space-y-3">
+                    {map.volumes.map((item, index) => (
+                      <ChapterRow
+                        key={item.id}
+                        number={index + 1}
+                        title={volumeTabLabel(map, item)}
+                        volume={item}
+                        open={openChapters.includes(index)}
+                        onToggle={() => toggleChapter(index)}
+                      >
+                        {topicList(map, item, true)}
+                      </ChapterRow>
+                    ))}
+                  </ol>
+                ) : (
+                  <section className="space-y-3">{topicList(map, volume)}</section>
+                )}
 
-                {!volume.owned && (
+                {(asChapters ? map.volumes.some((item) => !item.owned) : !volume.owned) && (
                   buyLink("flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-sm shadow-sm", <>
                     <Crown className="size-5 shrink-0 text-amber-500" />
                     <span className="flex-1 text-muted-foreground">{t.path.paidNote}</span>
@@ -672,7 +745,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                 </>
               )}
 
-              <p className="text-center text-xs text-muted-foreground">{t.path.rules(PASS_PERCENT, map.volumes.every((item) => item.owned))}</p>
+              {!trialing && <p className="text-center text-xs text-muted-foreground">{t.path.rules(PASS_PERCENT)}</p>}
             </>
           )}
       </div>
@@ -690,9 +763,14 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
             {busy ? <span className="flex-1">{t.path.loading}</span> : (
               <>
                 <span className="flex-1">{notice?.text}</span>
+                {notice?.trial && map && (
+                  <button type="button" onClick={() => startMixed(map)} className="shrink-0 cursor-pointer rounded-full bg-white px-4 py-2 font-semibold text-neutral-900">
+                    {t.trialTest.lockedStart}
+                  </button>
+                )}
                 {notice?.buy && (
                   embed
-                    ? <button type="button" onClick={goBuy} className="shrink-0 font-semibold text-amber-300">{t.path.buy}</button>
+                    ? <button type="button" onClick={() => goBuy()} className="shrink-0 font-semibold text-amber-300">{t.path.buy}</button>
                     : <Link to={`/seri/${slug}`} className="shrink-0 font-semibold text-amber-300">{t.path.buy}</Link>
                 )}
                 <button type="button" onClick={() => setNotice(null)} aria-label={t.path.close} className="shrink-0">
@@ -746,6 +824,57 @@ function PlayNext({ map, disabled, onStart }: { map: PathMap; disabled: boolean;
   );
 }
 
+/** Level gratis dari materi terlemah; null kalau sudah lulus. */
+function freeLevel(map: PathMap, trial: Trial): Extract<PathNode, { kind: "level" }> | null {
+  for (const volume of map.volumes) {
+    const topic = volume.topics.find((item) => item.id === trial.topicId);
+    const level = topic?.levels.find((item) => item.free && !item.passed);
+    if (topic && level) return { kind: "level", volume, topic, level };
+  }
+  return null;
+}
+
+/** Tes gratis selesai: simpan hasilnya sekali, lalu tampilkan hasil dan tawaran. */
+function TrialOutcome({ map: raw, practice, results, busy, onBuy, onReview, onFree, onBack }: {
+  /** Peta dari server, sebelum level gratisnya dibatasi. */
+  map: PathMap;
+  practice: Practice;
+  results: Record<string, boolean>;
+  busy: boolean;
+  onBuy: () => void;
+  onReview: (wrong: GameCard[]) => void;
+  onFree: (node: PathNode) => void;
+  onBack: (volumeIndex: number) => void;
+}) {
+  const { cards, attempt } = practice;
+  const [trial] = useState(() => buildTrial(raw, cards, results, practice.volumeOf ?? {}, practice.topicOf ?? {},
+    (volume) => ({ label: volumeTabLabel(raw, volume), questions: volumeTotal(raw, volume) })));
+  useActivityOnce(raw.slug, attempt, Object.keys(results).length, () => {
+    if (!trial) return;
+    saveTrial(raw.slug, trial);
+    trackTrialResult(raw.slug, trial.correct, trial.volumes.find((item) => item.id === trial.weakestId)?.label ?? "");
+  });
+  if (!trial) return null;
+  const node = freeLevel(limitFree(raw, trial), trial);
+  const wrong = cards.filter((card) => results[card.id] !== true);
+  return (
+    <div style={deckThemeVars(raw.theme)}>
+      <TrialDone
+        slug={raw.slug}
+        trial={trial}
+        priceIdr={raw.priceIdr}
+        freeCount={node?.level.cardTotal ?? 0}
+        busy={busy}
+        onBuy={onBuy}
+        onFree={() => { if (node) onFree(node); }}
+        onBack={() => onBack(Math.max(0, raw.volumes.findIndex((volume) => volume.id === trial.weakestId)))}
+      >
+        {wrong.length > 0 && <WrongList wrong={wrong} onReview={() => onReview(wrong)} />}
+      </TrialDone>
+    </div>
+  );
+}
+
 /** Tawaran di layar selesai: satu alasan, harga, satu tombol. */
 function OfferCard({ title, body, priceIdr, onBuy }: { title: string; body: string; priceIdr: number; onBuy: () => void }) {
   const t = useT();
@@ -776,9 +905,80 @@ function LevelCaption({ title, stars, free = false, count }: { title: string; st
   );
 }
 
+/** Lama buka-tutup chapter; sama dengan `duration-300` di panelnya. */
+const CHAPTER_MS = 300;
+
+/** Satu chapter di daftar: judulnya selalu terlihat, topiknya muncul saat dibuka. */
+function ChapterRow({ number, title, volume, open, onToggle, children }: {
+  number: number;
+  title: string;
+  volume: PathVolume;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  const t = useT();
+  const levels = volume.topics.flatMap((topic) => topic.levels);
+  const passed = levels.filter((level) => level.passed).length;
+  const subtitle = volumeSubtitle(volume);
+  const panelId = `chapter-${volume.id}`;
+  const reduceMotion = useReducedMotion();
+  const rowRef = useRef<HTMLLIElement>(null);
+  const revealTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(revealTimer.current), []);
+
+  function toggle() {
+    window.clearTimeout(revealTimer.current);
+    onToggle();
+    if (open) return;
+    // Dibuka di dekat tepi bawah: setelah terbuka penuh, geser secukupnya supaya topiknya terlihat.
+    revealTimer.current = window.setTimeout(() => {
+      rowRef.current?.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+    }, reduceMotion ? 0 : CHAPTER_MS);
+  }
+
+  return (
+    // Margin gulir bawah setinggi bilah harga yang menempel di tepi layar.
+    <li ref={rowRef} className="scroll-mb-28 scroll-mt-4 overflow-hidden rounded-2xl bg-white shadow-sm">
+      <h3>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={toggle}
+          className="flex w-full cursor-pointer items-center gap-3 rounded-2xl p-4 text-left outline-none transition-colors hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-400 active:bg-neutral-100"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-medium text-muted-foreground">
+              {t.premium.chapter(number)}{passed > 0 && ` · ${t.path.levelsPassed(passed, levels.length)}`}
+            </span>
+            <span className="block font-semibold leading-snug">{title}</span>
+            {subtitle && <span className="block text-sm leading-snug text-muted-foreground">{subtitle}</span>}
+          </span>
+          <ChevronDown aria-hidden className={cn("size-5 shrink-0 text-neutral-400 transition-transform duration-300 ease-out motion-reduce:transition-none", open && "rotate-180")} />
+        </button>
+      </h3>
+      {/* Tinggi mengikuti isi lewat baris grid 0fr ke 1fr; saat tertutup isinya tidak bisa difokus. */}
+      <div
+        id={panelId}
+        inert={!open}
+        className={cn(
+          "grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none",
+          open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="divide-y divide-neutral-100 border-t border-neutral-100">{children}</div>
+        </div>
+      </div>
+    </li>
+  );
+}
+
 function TopicPath({
   volume,
   topic,
+  flat = false,
   disabled,
   highlight,
   onLevel,
@@ -786,6 +986,8 @@ function TopicPath({
 }: {
   volume: PathVolume;
   topic: PathTopic;
+  /** Di dalam kartu chapter: tanpa kartu sendiri. */
+  flat?: boolean;
   disabled: boolean;
   /** Level yang jadi langkah berikutnya di seluruh jalur; hanya ia yang berdenyut. */
   highlight: number | null;
@@ -798,7 +1000,7 @@ function TopicPath({
   const passedCount = topic.levels.filter((level) => level.passed).length;
   const reduceMotion = useReducedMotion();
   return (
-    <article id={`topik-${topic.id}`} className="scroll-mt-4 space-y-3 rounded-2xl bg-white p-4 shadow-sm">
+    <article id={`topik-${topic.id}`} className={cn("scroll-mt-4 space-y-3 p-4", !flat && "rounded-2xl bg-white shadow-sm")}>
       <header className="flex items-center gap-2">
         <span className="text-xl" aria-hidden>{topic.icon ?? "📘"}</span>
         <h2 className="flex-1 font-semibold leading-snug">{topic.name}</h2>
@@ -848,7 +1050,7 @@ function TopicPath({
                   onClick={() => onLevel(level)}
                   aria-label={`${t.path.level(level.stage)} · ${t.path.levelCards(level.cardTotal)}${!access ? ` · ${t.path.lockedPaid}` : ""}`}
                   className={cn(
-                    "relative flex size-12 items-center justify-center rounded-full text-base font-bold transition-transform active:scale-95",
+                    "relative flex size-12 cursor-pointer items-center justify-center rounded-full text-base font-bold transition-transform hover:scale-105 active:scale-95",
                     (level.passed || current) && cn("bg-gradient-to-br shadow", theme.card),
                     level.passed && "text-white",
                     current && "p-[3px] text-neutral-900",
@@ -876,7 +1078,7 @@ function TopicPath({
             onClick={onExam}
             aria-label={`${t.path.exam} · ${t.path.examHint(topic.exam.cardTotal)}`}
             className={cn(
-              "flex size-12 items-center justify-center rounded-full transition-transform active:scale-95",
+              "flex size-12 cursor-pointer items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95",
               topic.exam.passed ? "bg-amber-400 text-white shadow"
                 : examOpen ? "bg-white text-amber-600 ring-4 ring-amber-300"
                 : "bg-neutral-100 text-neutral-400"
@@ -1143,6 +1345,15 @@ function PathDone({
             <Button size="lg" variant="outline" className="w-full rounded-full" onClick={onRetry}>{t.path.retryForStars}</Button>
           )}
         </div>
+
+        {!passed && !node.volume.owned && (
+          <OfferCard
+            title={t.checkout.doneTitle(map.volumes.reduce((count, volume) => count + volumeTotal(map, volume), 0))}
+            body={t.checkout.doneBody}
+            priceIdr={map.priceIdr}
+            onBuy={onBuy}
+          />
+        )}
 
         {wrong.length > 0 && <WrongList wrong={wrong} onReview={() => onReview(wrong)} />}
 

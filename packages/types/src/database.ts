@@ -130,6 +130,11 @@ export interface CardDetails {
   clues?: string[];
   items?: string[];
   questions?: ListeningQuestion[];
+  /**
+   * Kartu listening berisi kasus tanpa jawaban benar atau salah: jawabannya
+   * tampil sebagai contoh, dan kartunya tidak dinilai maupun dihitung ke skor.
+   */
+  openEnded?: boolean;
 }
 export type CardDifficulty = "easy" | "medium" | "hard";
 

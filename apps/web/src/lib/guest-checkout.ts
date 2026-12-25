@@ -1,3 +1,4 @@
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { SIGNUP_REDIRECT_KEY } from "@/lib/oauth";
 
@@ -41,6 +42,21 @@ export async function sendSignInLink(email: string, redirect = "/store"): Promis
   });
   if (error) console.error("[masuk] link masuk gagal dikirim", error);
   return !error;
+}
+
+/**
+ * Masuk dengan kode angka dari email yang sama dengan link-nya
+ * (`{{ .Token }}` di template). Berbeda dari link, kode diketik di browser
+ * tempat pembelinya membayar, jadi jalan juga di browser dalam aplikasi.
+ */
+export async function verifySignInCode(email: string, code: string): Promise<"ok" | "invalid" | "unreachable"> {
+  try {
+    const { error } = await createClient().auth.verifyOtp({ email: email.trim().toLowerCase(), token: code, type: "email" });
+    if (!error) return "ok";
+    return isAuthRetryableFetchError(error) ? "unreachable" : "invalid";
+  } catch {
+    return "unreachable";
+  }
 }
 
 /** Link untuk pesanan ini sudah dikirim otomatis (cegah kirim ganda saat muat ulang). */

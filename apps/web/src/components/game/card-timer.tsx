@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Pause, RotateCcw, Timer } from "lucide-react";
+import { playSound } from "@/lib/game/sounds";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 
@@ -8,6 +9,9 @@ function formatTime(totalSeconds: number) {
   const seconds = totalSeconds % 60;
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
+
+/** Detik-detik terakhir yang diberi bunyi detak. */
+const TICK_SECONDS = 5;
 
 /**
  * Hitung mundur untuk satu kartu. Dipasang dengan `key` id kartu, jadi setiap
@@ -68,12 +72,18 @@ export function CardTimer({
   useEffect(() => {
     if (!expired) return;
     navigator.vibrate?.(200);
+    playSound("timeUp");
     const id = window.setTimeout(() => onExpireRef.current(), 800);
     return () => window.clearTimeout(id);
   }, [expired]);
 
   const remainingSeconds = Math.ceil(remainingMs / 1000);
   const warning = !expired && remainingSeconds <= 10 && running;
+  const ticking = active && remainingSeconds <= TICK_SECONDS;
+  useEffect(() => {
+    if (ticking) playSound("tick");
+  }, [ticking, remainingSeconds]);
+
   const canReset = running && remainingMs < seconds * 1000;
 
   const reset = () => {
