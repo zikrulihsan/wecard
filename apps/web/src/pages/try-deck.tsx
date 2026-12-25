@@ -70,7 +70,7 @@ function TryDone({ deck, results, onReplay }: { deck: TrialDeck; results: Record
       className={cn("flex min-h-dvh items-center justify-center bg-gradient-to-br px-6 py-12", deckThemeStyle(deck.theme).finish)}
     >
       <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md space-y-6 text-center">
-        <div className="text-7xl" aria-hidden>🎉</div>
+        <div className="text-7xl" aria-hidden>{deck.emoji}</div>
         <h1 className="text-3xl font-bold">{t.trial.deckDone(deck.name)}</h1>
         {score.total > 0 && <QuizScore {...score} />}
         <p className="leading-relaxed text-muted-foreground">

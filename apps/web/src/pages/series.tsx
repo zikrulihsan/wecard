@@ -3,7 +3,7 @@ import { Link, useLocation, useParams, useSearchParams } from "react-router-dom"
 import { m } from "framer-motion";
 import { Check, ChevronRight, Gift, Lock, Play } from "lucide-react";
 import { SeriesBanner } from "@/components/store/series-poster";
-import { seriesCover } from "@/lib/series-covers";
+import { seriesCover, seriesIcon } from "@/lib/series-covers";
 import { readSeriesTrial, saveSeriesTrial } from "@/lib/series-trial";
 import PathPage from "@/pages/path";
 import { CheckoutSheet } from "@/components/store/checkout-sheet";
@@ -227,7 +227,7 @@ export default function SeriesPage() {
           <Finished key={volume.id} onFinish={() => markTried(volume.id, true)}>
           <div style={deckThemeVars(volume.theme)} className={cn("flex min-h-dvh items-center justify-center bg-gradient-to-br px-6", deckThemeStyle(volume.theme).finish)}>
             <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md space-y-5 text-center">
-              <div className="text-7xl">✨</div>
+              <div className="text-7xl">{seriesIcon(slug)}</div>
               <h1 className="text-3xl font-bold">{t.premium.previewDoneTitle}</h1>
               <p className="leading-relaxed text-muted-foreground">{t.premium.previewDoneBody(volume.cardTotal - volume.previewCount)}</p>
               <Button size="lg" className="w-full rounded-full" onClick={() => { setPreview(null); openOffer("trial_result"); }}>{t.checkout.offerCta(formatIdr(series.priceIdr))}</Button>

@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { trackPlayComplete } from "@/lib/analytics";
 import { hasBackSide, skipsCover } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
-import { seriesCelebration } from "@/lib/game/celebration";
+import { seriesIcon } from "@/lib/series-covers";
 import { correctStreak } from "@/lib/game/streak";
 import { playSound } from "@/lib/game/sounds";
 import { cn } from "@/lib/utils";
@@ -457,7 +457,7 @@ function CompletionScreen({
         animate={{ opacity: 1, y: 0 }}
         className="max-w-md text-center space-y-6"
       >
-        <div className="text-7xl">{seriesCelebration(seriesSlug) === "calm" ? "✅" : "🎉"}</div>
+        <div className="text-7xl">{seriesIcon(seriesSlug)}</div>
         <h1 className="text-3xl font-bold">{t.game.done}</h1>
         {score.total > 0 ? (
           <QuizScore {...score} />
