@@ -56,7 +56,7 @@ export function MomentIllustration({ scene, className }: { scene: MomentScene; c
           <g transform="translate(6 0) rotate(5 160 74)">
             <path d="M136 36h44v72l-7-5-7 5-8-5-7 5-8-5-7 5Z" fill="#fff" />
             <text x="158" y="54" textAnchor="middle" fontSize="8" fill="#525252" fontFamily="inherit">Nomormu</text>
-            <text x="158" y="76" textAnchor="middle" fontSize="17" fontWeight="800" fill="#171717" fontFamily="inherit">A 027</text>
+            <text x="158" y="76" textAnchor="middle" fontSize="13" fontWeight="800" fill="#171717" fontFamily="inherit">A 027</text>
             <path d="M144 88h28" stroke="#d4d4d4" strokeWidth="3" strokeLinecap="round" />
           </g>
           <Phone x={114} y={90} rotate={-5} />
