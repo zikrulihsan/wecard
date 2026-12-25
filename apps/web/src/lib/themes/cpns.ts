@@ -23,7 +23,7 @@ export const CPNS_LANDING: ThemeLanding = {
     eyebrow: "Latihan soal SKD CPNS",
     examEyebrow: (days) => `SKD CPNS mulai 2 Februari 2027, ${days} hari lagi`,
     titleLead: "Belajar SKD CPNS",
-    titleAccent: "di waktu luang",
+    titleAccent: "di\u00a0waktu\u00a0luang",
     body: "Lagi antre, nunggu jemputan, atau rebahan? Buka beberapa kartu, tebak jawabannya, lalu balik untuk lihat pembahasannya.",
     primaryCta: "Main 10 kartu gratis",
     doneCta: "Lanjut main",
