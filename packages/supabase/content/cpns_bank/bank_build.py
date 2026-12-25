@@ -120,8 +120,16 @@ def tiu_extra(errors: list[str]) -> dict[str, list[dict]]:
     decks: dict[str, list[dict]] = defaultdict(list)
     for deck, items in bank_tiu.LAMA.items():
         decks[deck].extend(items)
-    for item in bank_tiu.SAMA:
-        decks["hitung-hasil-sama"].append({"pattern": bank_tiu.P_SAMA, **item})
+    for index, item in enumerate(bank_tiu.SAMA):
+        item = {"pattern": bank_tiu.P_SAMA, **item}
+        if not item.get("keep_order"):
+            # Pilihan berawalan angka tidak diacak build.py, dan kuncinya ditulis pertama:
+            # geser supaya jawabannya tidak selalu di pilihan pertama.
+            shift = (index * 2 + 1) % 5
+            item["options"] = item["options"][-shift:] + item["options"][:-shift] if shift else item["options"]
+            item["key"] = (item["key"] + shift) % 5
+            item["keep_order"] = True
+        decks["hitung-hasil-sama"].append(item)
     decks["tabel-grafik"].extend(bank_tiu.TABEL)
     decks["kecukupan-data"].extend(bank_tiu.KECUKUPAN)
     decks["perbandingan-x-y"].extend(bank_tiu.PERBANDINGAN)
