@@ -983,6 +983,8 @@ export const en: Messages = {
     disclaimerGeneral: (total: number) => `An early picture from ${total} questions.`,
     start: "SKD readiness test",
     startHint: (count: number) => `${count} questions, about 5 minutes`,
+    lockedFirst: (count: number) => `Still locked. Try ${count} questions free first, about 5 minutes.`,
+    lockedStart: "Start",
     score: (correct: number, total: number) => `Your result: ${correct} of ${total} right`,
     weakest: (topic: string) => `${topic} needs the most work`,
     perfect: "Great start, all correct!",
