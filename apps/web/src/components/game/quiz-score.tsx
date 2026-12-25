@@ -21,20 +21,22 @@ export function scoreQuiz(
 }
 
 /**
- * Suara penutup, sekali saat permainan selesai. Kuis dengan skor di bawah
- * `goodPercent` mendapat penutup yang lebih tenang, bukan sorak.
+ * Penutup permainan: bunyi sekali saat selesai, dan `true` kalau layar
+ * hasilnya pantas diberi `Confetti`. Kuis dengan skor di bawah `goodPercent`
+ * mendapat penutup yang lebih tenang, bukan sorak.
  */
-export function useDoneSound(
+export function useCelebration(
   finished: boolean,
   cards: Parameters<typeof scoreQuiz>[0],
   results: Record<string, boolean>,
   goodPercent = 50
-) {
+): boolean {
   const { correct, total } = scoreQuiz(cards, results);
   const good = correct * 100 >= goodPercent * total;
   useEffect(() => {
     if (finished) playSound(good ? "done" : "doneSoft");
   }, [finished, good]);
+  return finished && good;
 }
 
 /** Skor akhir sesi yang berisi kartu kuis. */

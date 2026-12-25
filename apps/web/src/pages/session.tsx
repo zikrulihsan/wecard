@@ -12,10 +12,11 @@ import {
 import { X, ChevronLeft, SkipForward } from "lucide-react";
 import { useGameStore } from "@/stores/game-store";
 import { CardDisplay } from "@/components/cards/card-display";
+import { Confetti } from "@/components/game/confetti";
 import { CardTimer } from "@/components/game/card-timer";
 import { GameProgressBar } from "@/components/game/progress-bar";
 import { DeckShuffle } from "@/components/game/deck-shuffle";
-import { QuizScore, scoreQuiz, useDoneSound } from "@/components/game/quiz-score";
+import { QuizScore, scoreQuiz, useCelebration } from "@/components/game/quiz-score";
 import { SoundToggle } from "@/components/game/sound-toggle";
 import { SessionSkeleton } from "@/components/game/session-skeleton";
 import { ExitConfirm } from "@/components/game/exit-confirm";
@@ -424,7 +425,7 @@ function CompletionScreen({
   const t = useT();
   const score = scoreQuiz(cards, results);
   useEffect(() => { trackPlayComplete(); }, []);
-  useDoneSound(true, cards, results);
+  const celebrate = useCelebration(true, cards, results);
 
   const navigate = useNavigate();
 
@@ -446,6 +447,7 @@ function CompletionScreen({
         deckThemeStyle(deckTheme).finish
       )}
     >
+      {celebrate && <Confetti />}
       <m.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}

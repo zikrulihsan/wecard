@@ -1,0 +1,73 @@
+import { useEffect, useRef } from "react";
+import { useReducedMotion } from "framer-motion";
+
+const COLORS = ["#f43f5e", "#f59e0b", "#10b981", "#0ea5e9", "#8b5cf6", "#facc15"];
+const PIECES = 110;
+/** Lama kertas jatuh; di detik terakhir memudar. */
+const DURATION_MS = 3200;
+const FADE_MS = 700;
+
+/**
+ * Kertas warna-warni berjatuhan di atas layar hasil. Sekali jalan, tidak
+ * menghalangi sentuhan, dan tidak tampil kalau pemain memilih gerak minimal.
+ */
+export function Confetti() {
+  const reduceMotion = useReducedMotion();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const draw = canvas?.getContext("2d");
+    if (!canvas || !draw) return;
+
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    draw.scale(ratio, ratio);
+
+    const random = (min: number, max: number) => min + Math.random() * (max - min);
+    const pieces = Array.from({ length: PIECES }, (_, i) => ({
+      x: random(0, width),
+      // Mulai dari ketinggian berbeda di atas layar supaya jatuhnya bergantian.
+      y: random(-height * 0.7, -10),
+      speed: random(0.45, 0.8) * height, // px per detik
+      sway: random(10, 34),
+      swaySpeed: random(2, 4.5),
+      phase: random(0, Math.PI * 2),
+      spin: random(-5, 5),
+      flip: random(5, 11),
+      width: random(6, 10),
+      height: random(9, 15),
+      color: COLORS[i % COLORS.length],
+    }));
+
+    let start: number | undefined;
+    let frame = requestAnimationFrame(function tick(now) {
+      start ??= now;
+      const elapsed = now - start;
+      draw.clearRect(0, 0, width, height);
+      if (elapsed >= DURATION_MS) return;
+      const time = elapsed / 1000;
+      draw.globalAlpha = Math.min(1, (DURATION_MS - elapsed) / FADE_MS);
+      for (const piece of pieces) {
+        const y = piece.y + piece.speed * time;
+        if (y < -20 || y > height + 20) continue;
+        draw.save();
+        draw.translate(piece.x + Math.sin(piece.phase + piece.swaySpeed * time) * piece.sway, y);
+        draw.rotate(piece.phase + piece.spin * time);
+        // Kertas berbolak-balik: tingginya menipis lalu melebar lagi.
+        draw.scale(1, Math.cos(piece.phase + piece.flip * time));
+        draw.fillStyle = piece.color;
+        draw.fillRect(-piece.width / 2, -piece.height / 2, piece.width, piece.height);
+        draw.restore();
+      }
+      frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [reduceMotion]);
+
+  if (reduceMotion) return null;
+  return <canvas ref={canvasRef} aria-hidden className="pointer-events-none fixed inset-0 z-50 size-full" />;
+}

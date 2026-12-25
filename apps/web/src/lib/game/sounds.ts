@@ -149,21 +149,18 @@ export function scheduleSound(ctx: BaseAudioContext, name: SoundName, at = ctx.c
       }
       break;
     case "done":
-      // Menunggu suara kartu terakhir lewat, lalu nada naik ditutup akor.
+      // Tiga nada cepat lalu akor pendek; semuanya di bawah satu detik.
       [784, 1047, 1319].forEach((frequency, i) => {
-        bell(ctx, at + 0.15 + i * 0.11, { frequency, duration: 0.35, volume: 0.15 });
+        bell(ctx, at + 0.05 + i * 0.07, { frequency, duration: 0.2, volume: 0.15 });
       });
-      [523, 784, 1047, 1319, 1568].forEach((frequency) => {
-        bell(ctx, at + 0.52, { frequency, duration: 1.4, volume: 0.1 });
-      });
-      [2093, 2637, 3136].forEach((frequency, i) => {
-        bell(ctx, at + 0.66 + i * 0.09, { frequency, duration: 0.5, volume: 0.05 });
+      [784, 1047, 1568].forEach((frequency) => {
+        bell(ctx, at + 0.26, { frequency, duration: 0.6, volume: 0.12 });
       });
       break;
     case "doneSoft":
       // Skor rendah: penutup yang hangat, tanpa sorak.
       [523, 659, 784].forEach((frequency, i) => {
-        bell(ctx, at + 0.15 + i * 0.18, { frequency, duration: 0.9, volume: 0.13 });
+        bell(ctx, at + 0.05 + i * 0.1, { frequency, duration: 0.5, volume: 0.13 });
       });
       break;
   }
