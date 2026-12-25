@@ -146,7 +146,7 @@ TOPIC = {
          "passage": "Pemerintah kota menambah jumlah bus kota dari 20 menjadi 35 unit dan memperpendek waktu tunggu di halte menjadi sekitar 15 menit. Dalam enam bulan, jumlah penumpang harian naik hampir dua kali lipat. Survei dinas perhubungan juga mencatat sebagian penumpang baru sebelumnya memakai sepeda motor pribadi. Meski demikian, kemacetan pada jam sibuk belum banyak berkurang.",
          "q": "Simpulan yang paling tepat dari paragraf tersebut adalah…",
          "options": [
-             "Armada tambahan dan waktu tunggu singkat menarik lebih banyak penumpang, tetapi belum mengurai kemacetan",
+             "Bus tambahan menarik lebih banyak penumpang, tetapi belum mengurai kemacetan",
              "Penambahan bus kota berhasil menghilangkan kemacetan pada jam sibuk di seluruh ruas jalan kota",
              "Sebagian besar pengendara sepeda motor di kota itu sudah beralih menjadi penumpang bus kota",
              "Bus kota tetap kurang diminati warga karena kemacetan pada jam sibuk masih sering terjadi",
@@ -246,7 +246,7 @@ TOPIC = {
          "passage": "Sejak tahun lalu, Kabupaten Sukamaju memberi keringanan pajak bumi dan bangunan bagi pemilik lahan yang tidak mengalihfungsikan sawahnya menjadi perumahan. Data dinas pertanian menunjukkan luas sawah yang beralih fungsi turun dari 120 hektare menjadi 45 hektare dalam setahun. Pada periode yang sama, harga gabah di tingkat petani naik cukup tinggi sehingga bertani kembali dianggap menguntungkan.",
          "q": "Pernyataan yang TIDAK dapat disimpulkan dari paragraf tersebut adalah…",
          "options": [
-             "Keringanan pajak menjadi satu-satunya penyebab turunnya alih fungsi sawah",
+             "Keringanan pajak menjadi satu-satunya penyebab turunnya alih fungsi",
              "Alih fungsi sawah di Kabupaten Sukamaju berkurang dalam setahun",
              "Ada lebih dari satu perubahan yang terjadi pada periode yang sama",
              "Pemilik lahan yang mempertahankan sawahnya mendapat keringanan pajak",
