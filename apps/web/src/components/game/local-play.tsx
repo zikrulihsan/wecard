@@ -5,11 +5,13 @@ import { CardDisplay } from "@/components/cards/card-display";
 import { CardTimer } from "@/components/game/card-timer";
 import { GameProgressBar } from "@/components/game/progress-bar";
 import { DeckShuffle } from "@/components/game/deck-shuffle";
+import { SoundToggle } from "@/components/game/sound-toggle";
 import { ExitConfirm } from "@/components/game/exit-confirm";
 import { Button } from "@/components/ui/button";
 import { trackPlayComplete, trackPlayStart, type PlayInfo } from "@/lib/analytics";
 import { hasBackSide, skipsCover } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
+import { playSound } from "@/lib/game/sounds";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { CardTimerSettings, DeckLanguage, DeckTheme, GameCard } from "@flipcard/types";
@@ -99,6 +101,7 @@ export function LocalPlay({
   const revealAnswer = () => setOpenAnswers((value) => ({ ...value, [card.id]: true }));
   const awaitingAnswer = revealed && hasBackSide(card.cardType) && !answerRevealed;
   const goNext = () => {
+    playSound("slide");
     setDirection(1);
     setRevealed(false);
     setOpenAnswers({});
@@ -106,6 +109,7 @@ export function LocalPlay({
   };
   const goPrevious = () => {
     if (index === 0) return;
+    playSound("slide");
     setDirection(-1);
     setRevealed(false);
     setOpenAnswers({});
@@ -148,7 +152,7 @@ export function LocalPlay({
         <Button variant="ghost" size="icon" onClick={exit} className="shrink-0 rounded-full" aria-label={t.common.exit}>
           <X className="size-5" />
         </Button>
-        <div className="flex-1 px-2">
+        <div className="min-w-20 flex-1 px-2">
           {quiz && cards.length <= 20 ? (
             <QuizDots cards={cards} index={index} results={results} />
           ) : (
@@ -186,8 +190,9 @@ export function LocalPlay({
             }
           />
         )}
+        <SoundToggle />
         {badge && (
-          <span className="max-w-[8rem] shrink-0 truncate rounded-full bg-white/70 px-2.5 py-1 text-xs font-medium text-neutral-600">
+          <span className="min-w-0 max-w-[8rem] truncate rounded-full bg-white/70 px-2.5 py-1 text-xs font-medium text-neutral-600">
             {badge}
           </span>
         )}
@@ -238,6 +243,7 @@ export function LocalPlay({
               result={results[card.id]}
               onResult={(correct) => setResults((value) => ({ ...value, [card.id]: correct }))}
               quizMode={quiz}
+              sounds
             />
           </m.div>
         </AnimatePresence>

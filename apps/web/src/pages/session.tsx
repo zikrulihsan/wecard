@@ -16,12 +16,14 @@ import { CardTimer } from "@/components/game/card-timer";
 import { GameProgressBar } from "@/components/game/progress-bar";
 import { DeckShuffle } from "@/components/game/deck-shuffle";
 import { QuizScore, scoreQuiz } from "@/components/game/quiz-score";
+import { SoundToggle } from "@/components/game/sound-toggle";
 import { SessionSkeleton } from "@/components/game/session-skeleton";
 import { ExitConfirm } from "@/components/game/exit-confirm";
 import { Button } from "@/components/ui/button";
 import { trackPlayComplete } from "@/lib/analytics";
 import { hasBackSide, skipsCover } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
+import { playSound } from "@/lib/game/sounds";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 import type { DeckLanguage, DeckTheme, GameCard } from "@flipcard/types";
@@ -158,6 +160,7 @@ export default function SessionPage() {
     const now = Date.now();
     if (now - lastAdvanceRef.current < 400) return;
     lastAdvanceRef.current = now;
+    playSound("slide");
     setDirection(1);
     nextCard();
   };
@@ -171,11 +174,13 @@ export default function SessionPage() {
   const goPrevious = () => {
     // Klik yang menyusul geseran ke kanan jangan langsung maju lagi.
     lastAdvanceRef.current = Date.now();
+    playSound("slide");
     setDirection(-1);
     previousCard();
   };
 
   const goSkip = () => {
+    playSound("slide");
     setDirection(1);
     skipCard();
   };
@@ -217,16 +222,15 @@ export default function SessionPage() {
         <div className="flex-1 px-2">
           <GameProgressBar current={currentIndex} total={cards.length} />
         </div>
-        {timer.seconds > 0 ? (
+        {timer.seconds > 0 && (
           <CardTimer
             key={currentCard.id}
             seconds={timer.seconds}
             running={!dealing && isCardRevealed}
             onExpire={timer.autoAdvance ? goNext : noop}
           />
-        ) : (
-          <div className="size-8 shrink-0" />
         )}
+        <SoundToggle />
       </header>
 
       {/* Card area — kedua kartu absolut sejak awal, jadi kartu masuk dan
@@ -393,6 +397,7 @@ function SwipeableCard({
         result={result}
         onResult={onResult}
         language={language}
+        sounds
       />
     </m.div>
   );

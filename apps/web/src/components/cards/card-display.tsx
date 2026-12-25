@@ -15,6 +15,7 @@ import {
 import { cardSizeClass } from "@/lib/cards/size";
 import { STANCE_COPY, stanceOf } from "@/lib/cards/stance";
 import { shuffle } from "@/lib/game/shuffle";
+import { playSound } from "@/lib/game/sounds";
 import { cn } from "@/lib/utils";
 import { LOCALES, guessTextLanguage, useT, type Language } from "@/lib/i18n";
 
@@ -43,6 +44,8 @@ interface CardDisplayProps {
    * bintang level.
    */
   quizMode?: boolean;
+  /** Efek suara balik kartu dan benar/salah. Hanya di layar main, yang punya tombol suara. */
+  sounds?: boolean;
 }
 
 /** Jeda antara warna benar/salah muncul dan kartu dibalik ke pembahasan. */
@@ -82,6 +85,7 @@ export function CardDisplay({
   onResult,
   language,
   quizMode = false,
+  sounds = false,
 }: CardDisplayProps) {
   const t = useT();
   const [localAnswer, setLocalAnswer] = useState(false);
@@ -95,6 +99,7 @@ export function CardDisplay({
   const currentResult = result ?? localResult;
   const record = (correct: boolean) => {
     setLocalResult(correct);
+    if (sounds) playSound(correct ? "correct" : "wrong");
     onResult?.(correct);
   };
 
@@ -127,6 +132,12 @@ export function CardDisplay({
   // skipsCover), jadi kartunya dianggap sudah terbuka sejak awal.
   const opened = isRevealed || skipsCover(card.cardType);
   const rotation = !opened ? 0 : withAnswer && answerShown ? 360 : 180;
+  const lastRotation = useRef(rotation);
+  useEffect(() => {
+    if (lastRotation.current === rotation) return;
+    lastRotation.current = rotation;
+    if (sounds) playSound("flip");
+  }, [rotation, sounds]);
   // Sisi yang sedang membelakangi layar memang tak terlihat (backface hidden),
   // tapi Safari iOS tetap menghitungnya saat menentukan elemen mana yang
   // disentuh. Karena sisi belakang ada di atas dalam DOM, geseran jari di sisi
