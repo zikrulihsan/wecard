@@ -10,8 +10,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { findCreditPack } from "../../src/lib/credits";
 import { findPaymentMethod } from "../../src/lib/payment-methods";
 
-// Dekat database (Singapura) dan DOKU (Indonesia); bawaan Netlify ada di Ohio.
-export const config: Config = { path: "/api/credits/checkout", region: "sin" };
+export const config: Config = { path: "/api/credits/checkout" };
 
 /**
  * Mulai pembelian: paket kredit, satu volume deck premium, atau satu seri —

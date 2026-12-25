@@ -5,7 +5,8 @@ import type { ThemeLanding } from "./types";
  * "Latihan SKD CPNS" (packages/supabase/seed_cpns.sql), yang halaman serinya
  * sudah punya preview gratis dan tombol beli.
  *
- * Halamannya hanya punya satu ajakan: tes gratis 10 soal di aplikasinya.
+ * Halamannya hanya punya satu ajakan: main 10 kartu soal gratis di aplikasinya.
+ * Nadanya belajar sambil main; FlipCard bukan lembaga yang menilai siap atau tidaknya orang.
  * Teksnya hanya bahasa Indonesia: tema ini untuk calon ASN di Indonesia.
  *
  * Jumlah soal per materi dan harga di FAQ ditulis tetap karena halaman ini tidak
@@ -21,11 +22,11 @@ export const CPNS_LANDING: ThemeLanding = {
   hero: {
     eyebrow: "Latihan soal SKD CPNS",
     examEyebrow: (days) => `SKD CPNS mulai 2 Februari 2027, ${days} hari lagi`,
-    titleLead: "Seberapa siap kamu",
-    titleAccent: "untuk SKD CPNS?",
-    body: "Jawab 10 soal TWK, TIU, dan TKP. Di akhir, kamu tahu materi mana yang paling perlu dilatih sebelum hari tes.",
-    primaryCta: "Mulai tes gratis",
-    doneCta: "Lihat hasil tesku",
+    titleLead: "Belajar SKD CPNS,",
+    titleAccent: "serasa main kartu",
+    body: "Buka kartunya, tebak jawabannya, lalu balik untuk lihat pembahasannya. TWK, TIU, dan TKP jadi ringan karena dicicil sedikit demi sedikit.",
+    primaryCta: "Main 10 kartu gratis",
+    doneCta: "Lanjut main",
     footnote: "Gratis, tanpa daftar, langsung di browser.",
     cards: [
       { kind: "TWK", deck: "Pancasila", theme: "sky", content: "Kapan PPKI mengesahkan Pancasila sebagai dasar negara?" },
@@ -34,16 +35,16 @@ export const CPNS_LANDING: ThemeLanding = {
     ],
   },
   result: {
-    eyebrow: "Cara kerjanya",
-    title: "Tahu dulu yang lemah, baru latihan",
+    eyebrow: "Cara mainnya",
+    title: "Tebak, balik, langsung paham",
     steps: [
-      { title: "Jawab 10 soal campuran", body: "Ketuk jawabanmu, kartu berbalik, dan pembahasannya langsung tampil." },
-      { title: "Lihat hasil per materi", body: "Skor TWK, TIU, dan TKP, plus jumlah soal per hari yang perlu dikerjakan sampai hari tes." },
-      { title: "Latih materi terlemahmu", body: "Satu level dari materi itu juga gratis. Kalau cocok, buka semua soalnya." },
+      { title: "Main 10 kartu campuran", body: "Ketuk jawabanmu, kartu berbalik, dan pembahasannya langsung tampil. Salah pun jadi tahu hal baru." },
+      { title: "Lihat skor mainmu", body: "Per materi: TWK, TIU, dan TKP, plus saran main berapa soal sehari supaya semuanya kebagian." },
+      { title: "Lanjut naik level", body: "Satu level berikutnya juga gratis. Kalau seru, buka semua soalnya." },
     ],
-    sampleLabel: "Contoh hasil",
+    sampleLabel: "Contoh skor",
     sampleScore: "6 dari 10 benar",
-    sampleTitle: "TIU paling perlu dikejar",
+    sampleTitle: "Lanjut main TIU, yuk",
     sample: [
       { id: "twk", label: "TWK", correct: 3, total: 3 },
       { id: "tiu", label: "TIU", correct: 1, total: 3 },
@@ -102,7 +103,7 @@ export const CPNS_LANDING: ThemeLanding = {
     items: [
       {
         question: "Apakah harus daftar dulu?",
-        answer: "Untuk mencoba, tidak. Kerjakan tes 10 soal, lalu main satu level gratis dari materi terlemahmu. Akun dibutuhkan setelah kamu membeli, supaya paketmu bisa dibuka lagi kapan saja.",
+        answer: "Untuk mencoba, tidak. Main 10 kartu, lalu lanjut satu level gratis. Akun dibutuhkan setelah kamu membeli, supaya paketmu bisa dibuka lagi kapan saja.",
       },
       {
         question: "Berapa harganya?",
@@ -119,8 +120,8 @@ export const CPNS_LANDING: ThemeLanding = {
     ],
   },
   finalCta: {
-    title: "Cek kesiapanmu sekarang",
-    body: "10 soal, gratis, tanpa daftar. Hasilnya langsung keluar.",
+    title: "Yuk, main kartu pertamamu",
+    body: "10 kartu, gratis, tanpa daftar. Sekitar 5 menit.",
   },
   disclaimer: "FlipCard tidak berafiliasi dengan BKN maupun Kementerian PANRB. Soal di sini adalah soal latihan, bukan soal resmi.",
 };
