@@ -16,7 +16,7 @@ export function PaymentMethodPicker({ value, invalid, disabled, onChange }: {
     <label
       key={method.id}
       className={cn(
-        "flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-xl border px-2 py-2 text-center text-sm font-medium leading-tight has-focus-visible:ring-2 has-focus-visible:ring-ring",
+        "relative flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-xl border px-2 py-2 text-center text-sm font-medium leading-tight has-focus-visible:ring-2 has-focus-visible:ring-ring",
         value === method.id ? "border-primary bg-primary/5 ring-1 ring-primary" : invalid ? "border-destructive/50" : "border-neutral-200",
       )}
     >
