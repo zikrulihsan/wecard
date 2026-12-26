@@ -15,7 +15,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { BackLink } from "@/components/nav/back-link";
 import { LevelTimerPicker } from "@/components/premium/level-timer-picker";
 import { PathLink } from "@/components/premium/path-link";
-import { TrialCard, TrialDone } from "@/components/premium/trial-result";
+import { TrialCard, TrialDone, TrialPickCard, TrialPickScreen } from "@/components/premium/trial-result";
 import { OPTION_LETTERS } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
 import { prepareSounds } from "@/lib/game/sounds";
@@ -29,8 +29,19 @@ import {
   recordActivity,
 } from "@/lib/path/activity";
 import { levelTimerSettings, useLevelTimer } from "@/lib/path/level-timer";
-import { buildTrial, isExamSeries, isTrialing, limitFree, readTrial, saveTrial, type Trial } from "@/lib/path/trial";
-import { trackTrialResult, type OfferSource } from "@/lib/analytics";
+import {
+  MIXED_PICK,
+  SECOND_ROUND_CARDS,
+  buildTrial,
+  hasPickRound,
+  isExamSeries,
+  isTrialing,
+  limitFree,
+  readTrial,
+  saveTrial,
+  type Trial,
+} from "@/lib/path/trial";
+import { trackTrialPick, trackTrialResult, type OfferSource } from "@/lib/analytics";
 import practiceIndex from "@/content/latihan-per-jenis.json";
 import {
   applyLocalResults,
@@ -93,8 +104,8 @@ type Practice = {
   volumeOf?: Record<string, string>;
   /** Latihan campuran: topik tiap kartu. */
   topicOf?: Record<string, string>;
-  /** Tes gratis satu kali: hasilnya jadi tawaran. */
-  trial?: boolean;
+  /** Putaran gratis; yang kedua dari materi pilihan pemain (`pick`). */
+  trial?: { round: 1 } | { round: 2; first: Trial; pick: string };
 };
 
 /** Semua soal satu materi: yang ada di jalur dan yang hanya di mode per jenis soal. */
@@ -126,6 +137,11 @@ function volumeSubtitle(volume: PathVolume) {
   return volume.name.split(" — ").slice(1).join(" — ");
 }
 
+/** Nama panjang tiap volume menurut id. */
+function volumeNames(map: PathMap) {
+  return Object.fromEntries(map.volumes.map((volume) => [volume.id, volumeSubtitle(volume)]));
+}
+
 /** Jawaban benar (atau terbaik, untuk soal berpoin) dalam bentuk teks. */
 function answerText(card: GameCard) {
   const options = card.details?.options ?? [];
@@ -151,8 +167,9 @@ function StarRow({ stars, className, size = "size-3" }: { stars: number; classNa
 /**
  * Jalur level seri kuis, dibuka dari halaman seri. Tiap materi (volume) jadi
  * tab, tiap topik (section) berisi level 1..n lalu ujian bab, dan di bawahnya
- * latihan campuran. Yang belum membeli mendapat satu tes gratis lalu satu level
- * (lib/path/trial.ts), tanpa harus masuk — hasilnya dititip di perangkat dan disimpan ke akun begitu ia masuk.
+ * latihan campuran. Yang belum membeli mendapat dua putaran gratis
+ * (lib/path/trial.ts) tanpa harus masuk; hasilnya dititip di perangkat dan
+ * disimpan ke akun begitu ia masuk.
  * Tombol "Lanjutkan", target harian, dan hari beruntun membuat orang tahu
  * harus mulai dari mana dan punya alasan kembali besok.
  */
@@ -167,7 +184,8 @@ export type PathEmbed = {
   middle: ReactNode;
   /** Bilah di tepi bawah halaman daftar; tidak ikut ke layar main. */
   bar: ReactNode;
-  onBuy: (from: OfferSource) => void;
+  /** `volumeId`: materi yang langsung terpilih di lembar bayar. */
+  onBuy: (from: OfferSource, volumeId?: string) => void;
   refresh: number;
 };
 
@@ -375,8 +393,21 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
     if (mixed.cards.length === 0) throw new Error("tidak ada kartu");
     return mixed;
   }, ({ cards, volumeOf, topicOf }) => {
-    setPractice({ cards, deckCards: cards, attempt: Date.now(), sample: false, volumeOf, topicOf, trial: isTrialing(map) });
+    setPractice({ cards, deckCards: cards, attempt: Date.now(), sample: false, volumeOf, topicOf, trial: isTrialing(map) ? { round: 1 } : undefined });
   }), [openPack]);
+
+  /** Putaran gratis kedua, dari materi yang dipilih pemain. */
+  function startPick(map: PathMap, first: Trial, pick: string) {
+    const volume = map.volumes.find((item) => item.id === pick);
+    trackTrialPick(slug, volume ? volumeTabLabel(map, volume) : MIXED_PICK);
+    void openPack(volume?.theme ?? map.theme, async () => {
+      const picked = await fetchMixedCards(map, { volumeId: volume?.id, max: SECOND_ROUND_CARDS, skip: first.seen });
+      if (picked.cards.length === 0) throw new Error("tidak ada kartu");
+      return picked;
+    }, ({ cards, volumeOf, topicOf }) => {
+      setPractice({ cards, deckCards: cards, attempt: Date.now(), sample: false, volumeOf, topicOf, trial: { round: 2, first, pick } });
+    });
+  }
 
   /** Keluar dari layar main. */
   function leavePlay() {
@@ -418,9 +449,9 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
   const pagePath = embed ? `/seri/${slug}` : `/seri/${slug}/jalur`;
   // Di halaman detail lembar bayar muncul di atas layar yang sedang dibuka.
   const goBuy = embed
-    ? (from: OfferSource = "locked") => {
+    ? (from: OfferSource = "locked", volumeId?: string) => {
       setNotice(null);
-      embed.onBuy(from);
+      embed.onBuy(from, volumeId);
     }
     : () => navigate(`/seri/${slug}`);
   const goSignIn = () => navigate(`/login?redirect=${encodeURIComponent(pagePath)}`);
@@ -440,17 +471,19 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
 
   if (practice && map) {
     const { source, cards, attempt, sample, review } = practice;
+    const pickedId = practice.trial?.round === 2 ? practice.trial.pick : null;
+    const picked = map.volumes.find((item) => item.id === pickedId);
     return (
       <>
       {pack}
       <LocalPlay
         key={attempt}
-        theme={source?.volume.theme ?? map.theme}
+        theme={source?.volume.theme ?? picked?.theme ?? map.theme}
         language={map.language}
         cards={cards}
         play={source ? { source: "series_practice", deck: `${slug}/${source.deck.slug}` } : { source: "series_mixed", deck: slug }}
         seriesSlug={slug}
-        badge={review ? t.path.reviewBadge : !source ? t.path.mixed : sample ? t.path.typeSampleBadge : source.deck.name}
+        badge={review ? t.path.reviewBadge : picked ? volumeTabLabel(map, picked) : !source ? t.path.mixed : sample ? t.path.typeSampleBadge : source.deck.name}
         timer={levelTimerSettings(levelTimer)}
         quiz
         onExit={() => setPractice(null)}
@@ -460,7 +493,8 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
             map={state.map}
             practice={practice}
             results={results}
-            onBuy={() => goBuy("trial_result")}
+            onBuy={(volumeId) => goBuy("trial_result", volumeId)}
+            onPick={(first, pick) => startPick(map, first, pick)}
             onReview={(wrong) => setPractice({ ...practice, cards: wrong, attempt: Date.now(), review: true })}
             onFree={(node) => { setPractice(null); start(map, node); }}
             onBack={(volumeIndex) => { setPractice(null); setTab(volumeIndex); window.scrollTo(0, 0); }}
@@ -619,14 +653,16 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
               {embed && (
                 <>
                   <div className="space-y-2">
-                    {trialing && trial ? (
+                    {trialing && trial && hasPickRound(slug) && !trial.second ? (
+                      <TrialPickCard trial={trial} names={volumeNames(map)} onPick={(pick) => startPick(map, trial, pick)} />
+                    ) : trialing && trial ? (
                       <TrialCard
                         slug={slug}
-                        trial={trial}
+                        trial={trial.second?.result ?? trial}
                         freeCount={freeNode?.level.cardTotal ?? 0}
                         topicName={freeNode?.topic.name ?? ""}
                                     onFree={() => { if (freeNode) start(map, freeNode); }}
-                        onBuy={() => goBuy("trial_result")}
+                        onBuy={() => goBuy("trial_result", trial.second && trial.second.pick !== MIXED_PICK ? trial.second.pick : undefined)}
                       />
                     ) : (
                       <PathLink
@@ -847,28 +883,57 @@ function freeLevel(map: PathMap, trial: Trial): Extract<PathNode, { kind: "level
   return null;
 }
 
-/** Tes gratis selesai: simpan hasilnya sekali, lalu tampilkan hasil dan tawaran. */
-function TrialOutcome({ map: raw, practice, results, onBuy, onReview, onFree, onBack }: {
+/**
+ * Putaran gratis selesai: simpan hasilnya sekali, lalu tampilkan langkah
+ * berikutnya. Setelah putaran pertama di CPNS itu memilih materi untuk main
+ * sekali lagi; selebihnya hasil dan tawaran.
+ */
+function TrialOutcome({ map: raw, practice, results, onBuy, onPick, onReview, onFree, onBack }: {
   /** Peta dari server, sebelum level gratisnya dibatasi. */
   map: PathMap;
   practice: Practice;
   results: Record<string, boolean>;
-  onBuy: () => void;
+  onBuy: (volumeId?: string) => void;
+  onPick: (first: Trial, pick: string) => void;
   onReview: (wrong: GameCard[]) => void;
   onFree: (node: PathNode) => void;
   onBack: (volumeIndex: number) => void;
 }) {
   const { cards, attempt } = practice;
+  const second = practice.trial?.round === 2 ? practice.trial : null;
   const [trial] = useState(() => buildTrial(raw, cards, results, practice.volumeOf ?? {}, practice.topicOf ?? {},
     (volume) => ({ label: volumeTabLabel(raw, volume), questions: volumeTotal(raw, volume) })));
   useActivityOnce(raw.slug, attempt, Object.keys(results).length, () => {
     if (!trial) return;
-    saveTrial(raw.slug, trial);
-    trackTrialResult(raw.slug, trial.correct, trial.volumes.find((item) => item.id === trial.weakestId)?.label ?? "");
+    saveTrial(raw.slug, second
+      ? { ...second.first, second: { pick: second.pick, result: trial } }
+      : { ...trial, seen: cards.map((card) => card.id) });
+    trackTrialResult(raw.slug, second ? 2 : 1, trial.correct, trial.volumes.find((item) => item.id === trial.weakestId)?.label ?? "");
   });
   if (!trial) return null;
   const node = freeLevel(limitFree(raw, trial), trial);
   const wrong = cards.filter((card) => results[card.id] !== true);
+  const hero = <WonFan cards={cards} results={results} seriesSlug={raw.slug} />;
+  const wrongList = wrong.length > 0 && <WrongList wrong={wrong} onReview={() => onReview(wrong)} />;
+  const back = () => onBack(Math.max(0, raw.volumes.findIndex((volume) => volume.id === trial.weakestId)));
+  if (!second && hasPickRound(raw.slug)) {
+    return (
+      <div style={deckThemeVars(raw.theme)}>
+        <TrialPickScreen
+          trial={trial}
+          names={volumeNames(raw)}
+          priceIdr={raw.priceIdr}
+          hero={hero}
+          onPick={(pick) => onPick({ ...trial, seen: cards.map((card) => card.id) }, pick)}
+          onBuy={() => onBuy()}
+          onBack={back}
+        >
+          {wrongList}
+        </TrialPickScreen>
+      </div>
+    );
+  }
+  const picked = raw.volumes.find((volume) => volume.id === second?.pick);
   return (
     <div style={deckThemeVars(raw.theme)}>
       <TrialDone
@@ -876,12 +941,17 @@ function TrialOutcome({ map: raw, practice, results, onBuy, onReview, onFree, on
         trial={trial}
         priceIdr={raw.priceIdr}
         freeCount={node?.level.cardTotal ?? 0}
-        hero={<WonFan cards={cards} results={results} seriesSlug={raw.slug} />}
-        onBuy={onBuy}
+        hero={hero}
+        single={picked && picked.priceIdr > 0 ? {
+          priceIdr: picked.priceIdr,
+          all: raw.volumes.reduce((sum, volume) => sum + volumeTotal(raw, volume), 0),
+          onBuy: () => onBuy(picked.id),
+        } : undefined}
+        onBuy={() => onBuy()}
         onFree={() => { if (node) onFree(node); }}
-        onBack={() => onBack(Math.max(0, raw.volumes.findIndex((volume) => volume.id === trial.weakestId)))}
+        onBack={back}
       >
-        {wrong.length > 0 && <WrongList wrong={wrong} onReview={() => onReview(wrong)} />}
+        {wrongList}
       </TrialDone>
     </div>
   );
@@ -1519,9 +1589,12 @@ function PracticeDone({
           {sample && deck && (
             <Button size="lg" className="w-full rounded-full" onClick={onBuy}>{t.path.typeUnlock(deck.total)}</Button>
           )}
-          <Button size="lg" variant={sample || showOffer ? "outline" : "default"} className="w-full rounded-full" onClick={onRetry}>
-            {deck ? <RotateCcw className="size-4" /> : <Shuffle className="size-4" />}{deck ? t.path.typeRetry : showOffer ? t.path.mixedRetryFree : t.path.mixedRetry}
-          </Button>
+          {/* Putaran gratis tidak bisa diulang dari sini. */}
+          {!(review && practice.trial) && (
+            <Button size="lg" variant={sample || showOffer ? "outline" : "default"} className="w-full rounded-full" onClick={onRetry}>
+              {deck ? <RotateCcw className="size-4" /> : <Shuffle className="size-4" />}{deck ? t.path.typeRetry : showOffer ? t.path.mixedRetryFree : t.path.mixedRetry}
+            </Button>
+          )}
           <button type="button" onClick={onBack} className={buttonVariants({ variant: "ghost", className: "w-full rounded-full" })}>
             {deck ? t.path.typeBack : t.path.backToMap}
           </button>

@@ -221,8 +221,14 @@ export async function fetchTopicCards(topicId: string, stage?: number): Promise<
  * yang belum membeli mendapat soal gratis saja. Daftar id diambil dulu,
  * supaya isi kartu yang diunduh hanya yang terpilih.
  */
-export async function fetchMixedCards(map: PathMap): Promise<{ cards: GameCard[]; volumeOf: Record<string, string>; topicOf: Record<string, string> }> {
-  const volumeIds = map.volumes.map((volume) => volume.id);
+export async function fetchMixedCards(map: PathMap, { volumeId, max, skip = [] }: {
+  /** Hanya dari satu materi. */
+  volumeId?: string;
+  max?: number;
+  /** Soal yang baru saja dimainkan; tetap dipakai kalau sisanya tidak cukup. */
+  skip?: string[];
+} = {}): Promise<{ cards: GameCard[]; volumeOf: Record<string, string>; topicOf: Record<string, string> }> {
+  const volumeIds = volumeId ? [volumeId] : map.volumes.map((volume) => volume.id);
   const { data: index, error: indexError } = await createClient()
     .from("cards")
     .select("id, section_id, section:sections!inner(category_id)")
@@ -233,7 +239,10 @@ export async function fetchMixedCards(map: PathMap): Promise<{ cards: GameCard[]
     const section = Array.isArray(row.section) ? row.section[0] : row.section;
     return { id: row.id as string, topicId: row.section_id as string, categoryId: section?.category_id as string | undefined };
   });
-  const ids = pickMixed(volumeIds.map((id) => rows.filter((row) => row.categoryId === id).map((row) => row.id)));
+  const pools = volumeIds.map((id) => rows.filter((row) => row.categoryId === id).map((row) => row.id));
+  const fresh = pools.map((pool) => pool.filter((id) => !skip.includes(id)));
+  const enough = fresh.every((pool) => pool.length >= Math.ceil((max ?? 0) / volumeIds.length));
+  const ids = pickMixed(enough ? fresh : pools, max);
   if (ids.length === 0) return { cards: [], volumeOf: {}, topicOf: {} };
   const { data, error } = await createClient().from("cards").select(CARD_COLUMNS).in("id", ids);
   if (error) throw error;

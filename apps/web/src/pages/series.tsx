@@ -402,7 +402,7 @@ export default function SeriesPage() {
           ),
           middle: <div className="space-y-3">{renderBuy(series)}</div>,
           bar: buyBar(series),
-          onBuy: (from) => openOffer(from),
+          onBuy: openOffer,
           refresh,
         }}
       />

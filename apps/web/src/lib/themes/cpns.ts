@@ -125,7 +125,7 @@ export const CPNS_LANDING: ThemeLanding = {
   },
   offer: {
     title: "Coba dulu. Suka? Sekali bayar.",
-    free: { title: "Gratis", body: "10 kartu campuran, lalu satu level penuh." },
+    free: { title: "Gratis", body: "10 kartu campuran, lalu 15 soal lagi dari materi yang kamu pilih." },
     full: {
       title: "Paket lengkap",
       price: "Rp\u00a049.000",
