@@ -7,13 +7,14 @@ import type { SampleQuestion } from "@/lib/themes/types";
 import { cn } from "@/lib/utils";
 
 /**
- * Hampir empat detik per kartu: tiga detik terasa terburu-buru. Ketukan
- * pertamanya lebih cepat (FIRST_AIM_MS) supaya pengunjung langsung sadar ini
- * permainan. Jari menuju pilihan, mengetuk, benar/salahnya muncul, kartunya
- * berbalik ke jawabannya, lalu digeser.
+ * Sekitar lima detik per kartu, hampir dua detik di antaranya untuk membaca
+ * soal sebelum dijawab. Kartu pertama dijawab lebih cepat (FIRST_AIM_MS) supaya
+ * pengunjung langsung sadar ini permainan. Jarinya berjalan pelan selama soal
+ * dibaca, mengetuk, benar/salahnya muncul, kartunya berbalik ke jawabannya,
+ * lalu digeser.
  */
 const PHASES = [
-  { name: "aim", ms: 750 },
+  { name: "aim", ms: 1800 },
   { name: "tap", ms: 110 },
   { name: "picked", ms: 500 },
   { name: "flip", ms: 450 },
@@ -21,7 +22,7 @@ const PHASES = [
   { name: "swipe", ms: 320 },
 ] as const;
 
-const FIRST_AIM_MS = 350;
+const FIRST_AIM_MS = 1200;
 
 type Phase = (typeof PHASES)[number]["name"];
 
@@ -182,7 +183,7 @@ export function PhoneDemo({ seriesSlug, questions, labels, className }: {
               className="absolute top-0 left-0 z-10 transition-transform duration-[320ms] ease-out"
               style={{
                 transform: translate(REST),
-                transitionDuration: phase === "aim" ? (card === 0 ? "300ms" : "520ms") : undefined,
+                transitionDuration: phase === "aim" ? (card === 0 ? "1000ms" : "1500ms") : undefined,
               }}
             >
               <div className={cn("-mt-4 -ml-4 transition duration-150", phase === "tap" && "scale-75", (phase === "flip" || phase === "explain") && "opacity-0")}>
