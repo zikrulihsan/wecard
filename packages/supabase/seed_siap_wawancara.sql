@@ -26,9 +26,9 @@ INSERT INTO series (id, slug, name, description, theme, language, price_idr, sor
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description;
 
 INSERT INTO categories (id, slug, name, description, is_free, price_idr, sort_order, theme, mode, language, series_id, volume, is_active) VALUES
-  ('0a11ca00-0000-0000-0000-000000000011', 'siap-wawancara-pertanyaan-hrd', 'Siap Wawancara Kerja · Pertanyaan HRD', 'Dari "ceritakan tentang dirimu" sampai soal gaji. Tiap kartu berisi maksud pertanyaan, contoh jawaban, dan yang perlu dihindari.', false, 10000, 101, 'sky', 'kuis', 'id', '0a11ca00-0000-0000-0000-000000000001', 1, false),
-  ('0a11ca00-0000-0000-0000-000000000012', 'siap-wawancara-cerita-pengalaman', 'Siap Wawancara Kerja · Cerita Pengalaman', 'Pertanyaan "ceritakan saat kamu..." dengan pola STAR: situasi, tugas, aksi, hasil. Pakai cerita kerja, kuliah, atau organisasi.', false, 10000, 102, 'violet', 'kuis', 'id', '0a11ca00-0000-0000-0000-000000000001', 2, false),
-  ('0a11ca00-0000-0000-0000-000000000013', 'siap-wawancara-simulasi', 'Siap Wawancara Kerja · Simulasi & Situasi', 'Latihan bicara dengan pengatur waktu, 10 situasi hari-H, dan pertanyaan bagus untuk kamu ajukan ke pewawancara.', false, 10000, 103, 'amber', 'kuis', 'id', '0a11ca00-0000-0000-0000-000000000001', 3, false)
+  ('0a11ca00-0000-0000-0000-000000000011', 'siap-wawancara-pertanyaan-hrd', 'Siap Wawancara Kerja · Pertanyaan HRD', 'Dari "ceritakan tentang dirimu" sampai soal gaji. Tiap kartu berisi maksud pertanyaan, contoh jawaban, dan yang perlu dihindari.', false, 15000, 101, 'sky', 'kuis', 'id', '0a11ca00-0000-0000-0000-000000000001', 1, false),
+  ('0a11ca00-0000-0000-0000-000000000012', 'siap-wawancara-cerita-pengalaman', 'Siap Wawancara Kerja · Cerita Pengalaman', 'Pertanyaan "ceritakan saat kamu..." dengan pola STAR: situasi, tugas, aksi, hasil. Pakai cerita kerja, kuliah, atau organisasi.', false, 15000, 102, 'violet', 'kuis', 'id', '0a11ca00-0000-0000-0000-000000000001', 2, false),
+  ('0a11ca00-0000-0000-0000-000000000013', 'siap-wawancara-simulasi', 'Siap Wawancara Kerja · Simulasi & Situasi', 'Latihan bicara dengan pengatur waktu, 10 situasi hari-H, dan pertanyaan bagus untuk kamu ajukan ke pewawancara.', false, 15000, 103, 'amber', 'kuis', 'id', '0a11ca00-0000-0000-0000-000000000001', 3, false)
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, theme = EXCLUDED.theme, volume = EXCLUDED.volume;
 
 INSERT INTO sections (id, category_id, slug, name, description, icon, sort_order) VALUES

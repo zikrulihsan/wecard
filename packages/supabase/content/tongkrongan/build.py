@@ -23,7 +23,7 @@ if __name__ == "__main__":
         theme="orange",
         prefix="0a5e4000",
         price_series=30000,
-        price_volume=10000,
+        price_volume=15000,
         sort_order=9,
         volume_order=110,
         editions=EDITIONS,
