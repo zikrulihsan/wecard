@@ -45,13 +45,14 @@ export function packJustSeen() {
   return packsOnScreen > 0 || performance.now() - packGoneAt < 150;
 }
 
-const FLIGHT_MS = 500;
+const FLIGHT_MS = 420;
 /** Lintasan yang terakhir dimulai, supaya bisa diteruskan kalau layarnya berganti di tengah jalan. */
 let flight: { at: number; frames: Keyframe[] } | null = null;
 
 /**
- * Bungkusnya keluar dari tombol yang diketuk: tombolnya tertekan, lalu
- * bungkusnya terbang membesar ke tengah layar dan mengendap di tempatnya.
+ * Bungkusnya keluar dari tombol yang diketuk: langsung melesat, bersamaan
+ * dengan tombolnya yang tertekan, lalu membesar ke tengah layar dan mengendap
+ * di tempatnya.
  * Tanpa ketukan (link main dibuka langsung) bungkusnya naik dari bawah.
  */
 function flightFrames(target: DOMRect): Keyframe[] {
@@ -61,13 +62,13 @@ function flightFrames(target: DOMRect): Keyframe[] {
   const y = from ? from.top + from.height / 2 - (target.top + target.height / 2) : target.height * 0.6;
   const scale = from ? Math.min(0.45, Math.max(0.16, Math.min(from.width / target.width, from.height / target.height))) : 0.5;
   const tilt = x > 20 ? 12 : -12;
-  tap?.element.animate([{ scale: 1 }, { scale: 0.94, offset: 0.35 }, { scale: 1 }], { duration: 240, easing: "ease-out" });
+  tap?.element.animate([{ scale: 1 }, { scale: 0.96, offset: 0.3 }, { scale: 1 }], { duration: 160, easing: "ease-out" });
   const place = (dx: number, dy: number, rotate: number, size: number) =>
     `translate(${dx}px, ${dy}px) rotate(${rotate}deg) scale(${size})`;
   return [
     { transform: place(x, y, tilt, scale), opacity: 0, easing: "linear" },
-    { transform: place(x * 0.88, y * 0.88, tilt, scale * 1.15), opacity: 1, offset: 0.12, easing: "cubic-bezier(0.3, 0.2, 0.2, 1)" },
-    { transform: place(0, -8, 1.5, 1.04), opacity: 1, offset: 0.72, easing: "cubic-bezier(0.4, 0, 0.3, 1)" },
+    { transform: place(x * 0.9, y * 0.9, tilt, scale * 1.2), opacity: 1, offset: 0.05, easing: "cubic-bezier(0.12, 0.6, 0.3, 1)" },
+    { transform: place(0, -8, 1.5, 1.04), opacity: 1, offset: 0.68, easing: "cubic-bezier(0.4, 0, 0.3, 1)" },
     { transform: place(0, 0, 0, 1), opacity: 1 },
   ];
 }

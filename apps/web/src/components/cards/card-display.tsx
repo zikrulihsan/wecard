@@ -25,6 +25,8 @@ export type LiveCard = {
   strip?: string;
   /** Seri yang tenang (Sirah): tanpa percikan dan emoji pesta. */
   calm?: boolean;
+  /** Kilau sekali saat kartunya mendarat: hanya untuk kartu pertama. */
+  shine?: boolean;
 };
 
 interface CardDisplayProps {
@@ -65,8 +67,11 @@ interface CardDisplayProps {
 
 /** Jeda antara warna benar/salah muncul dan pembahasannya naik. */
 const EXPLAIN_DELAY_MS = 450;
-/** Jeda menahan napas antara pilihan diketuk dan benar/salahnya muncul. */
-const HOLD_MS = 380;
+/**
+ * Pilihan tertekan sebentar sebelum benar/salahnya muncul. Cukup untuk terasa
+ * ditekan; lebih lama dari ini terasa lambat.
+ */
+const HOLD_MS = 110;
 /** Isi yang lebih panjang dari ini butuh seluruh tinggi kartu, tanpa hiasan. */
 const STRIP_MAX_CHARS = 230;
 
@@ -300,7 +305,7 @@ export function CardDisplay({
       >
         {/* Sisi depan: sampul sebelum dibuka, jawaban setelah dibalik lagi */}
         {withAnswer && answerShown && !inPlace ? (
-          <Face facing={frontFacing} shine={!!live}>
+          <Face facing={frontFacing}>
             <FaceHeader
               strip={live && stripFits(card, true) ? live.strip : undefined}
               label={opinion ? t.card.stanceHeader : quizMode ? card.sectionName : openEnded ? t.card.openEndedHeader : t.card.answerHeader}
@@ -350,7 +355,7 @@ export function CardDisplay({
         )}
 
         {/* Sisi belakang: pertanyaan / isi kartu */}
-        <Face back facing={!frontFacing} shine={!!live}>
+        <Face back facing={!frontFacing} shine={live?.shine}>
           <QuestionFace
             card={card}
             quizMode={quizMode}
@@ -427,7 +432,9 @@ function QuestionFace({ card, quizMode, strip, badge, bodyRef, hint, children, e
         badge={badge}
         slim={explained}
       />
-      <div ref={bodyRef} className="flex-1 min-h-0 touch-pan-y overflow-y-auto -mx-2 px-2 flex flex-col">
+      {/* Selebar kartunya: kotak yang bisa digulir memotong isinya, sedangkan
+          pilihan yang benar membesar melewati lebarnya sendiri. */}
+      <div ref={bodyRef} className="-mx-6 -my-1 flex min-h-0 flex-1 touch-pan-y flex-col overflow-y-auto px-6 py-1 sm:-mx-8 sm:px-8">
         <QuestionBody card={card} details={card.details ?? {}} explained={explained} {...question} />
       </div>
       {children || (
@@ -495,7 +502,7 @@ function Face({
   back?: boolean;
   /** Sisi ini sedang menghadap layar. Kalau tidak, ia tak menerima sentuhan. */
   facing: boolean;
-  /** Kilau yang menyapu sekali tiap sisi ini terbuka. */
+  /** Kilau yang menyapu sekali saat sisi ini muncul. */
   shine?: boolean;
   children: ReactNode;
 }) {
@@ -641,10 +648,10 @@ function QuestionBody({
                   animate={
                     state === "wrong" || state === "close" ? { x: [0, -7, 7, -5, 5, 0] }
                       : state === "held" ? { scale: 0.955 }
-                      : state === "right" && index === feedback ? { scale: [0.98, 1.08, 1] }
+                      : state === "right" && index === feedback ? { scale: [null, 1.08, 1] }
                       : { x: 0, scale: 1 }
                   }
-                  transition={{ duration: 0.4 }}
+                  transition={state === "held" ? { duration: HOLD_MS / 1000, ease: "easeOut" } : { duration: 0.4 }}
                   aria-label={optionFigures ? `${OPTION_LETTERS[index]}. ${option}` : undefined}
                   className={cn(
                     optionFigures
@@ -712,7 +719,7 @@ function QuestionBody({
                   onPick(index, right, event.currentTarget);
                 }}
                 className={cn(
-                  "rounded-xl border py-3 text-sm font-semibold transition",
+                  "rounded-xl border py-3 text-sm font-semibold transition duration-100",
                   state === "idle" && "border-neutral-200 text-neutral-800 hover:border-primary/50 hover:bg-primary/5",
                   state === "held" && "scale-95 border-primary bg-primary/10 text-neutral-900",
                   state === "right" && "border-emerald-500 bg-emerald-50 text-emerald-900",

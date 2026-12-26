@@ -254,7 +254,7 @@ export default function SessionPage() {
               result={results[currentCard.id]}
               onResult={(correct) => recordResult(currentCard.id, correct)}
               language={deckLanguage}
-              live={{ strip: cover?.banner, calm: isCalm(seriesSlug) }}
+              live={{ strip: cover?.banner, calm: isCalm(seriesSlug), shine: currentIndex === 0 && move.direction === 1 }}
               onPicking={() => setPickingId(currentCard.id)}
               streak={correctStreak(cards, results, currentIndex - 1)}
             />

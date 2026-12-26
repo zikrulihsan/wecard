@@ -196,9 +196,9 @@ export function scheduleSound(ctx: BaseAudioContext, from: Samples, name: SoundN
 
   switch (name) {
     case "launch":
-      // Tombol tertekan, lalu bungkusnya melesat ke tengah.
+      // Tombol tertekan dan bungkusnya melesat ke tengah.
       play("tap", 0, 0.16);
-      play("slide1", 0.05, 0.2, 0.82);
+      play("slide1", 0.02, 0.2, 0.9);
       break;
     case "tear":
       play("tear", 0, 0.2);

@@ -229,7 +229,7 @@ export function LocalPlay({
               result={results[card.id]}
               onResult={(correct) => setResults((value) => ({ ...value, [card.id]: correct }))}
               quizMode={quiz}
-              live={{ strip: cover?.banner, calm: isCalm(seriesSlug) }}
+              live={{ strip: cover?.banner, calm: isCalm(seriesSlug), shine: index === 0 && move.direction === 1 }}
               onPicking={() => setPickingId(card.id)}
               streak={correctStreak(cards, results, index - 1)}
             />
