@@ -104,7 +104,7 @@ export const id = {
       center: {
         kind: "Talk",
         deck: "Pasangan",
-        content: "Apa kebiasaan kecil aku yang kamu suka?",
+        content: "Kebiasaanku yang mana yang bikin kamu gemas, tapi jangan sampai aku berhenti?",
       },
       right: {
         kind: "Kuis",
@@ -169,9 +169,9 @@ export const id = {
       // seed_kuis_mendengar.sql, dan deck coba — kecuali kartu tebak clue,
       // yang menampilkan clue pertamanya digabung dengan pertanyaannya.
       cards: [
-        { theme: "pink", kind: "Talk", deck: "Pasangan", content: "Hal apa dari aku yang bikin kamu merasa dicintai?" },
+        { theme: "pink", kind: "Talk", deck: "Pasangan", content: "Waktu kamu lagi capek, apa yang aku lakukan dan langsung bikin lega?" },
         { theme: "indigo", kind: "Kuis", deck: "Uji Diri: AI Engineering", content: "Apa itu embedding?", level: 2 },
-        { theme: "sky", kind: "Talk", deck: "Anak & Orang Tua", content: "Apa kegiatan bareng yang paling kamu tunggu-tunggu?" },
+        { theme: "sky", kind: "Talk", deck: "Anak & Orang Tua", content: "Kalau hari Minggu ini cuma boleh satu kegiatan bareng, kamu pilih apa?" },
         { theme: "teal", kind: "Mitos / fakta", deck: "Kuis Pengetahuan", content: "Kelelawar itu buta.", level: 2 },
         { theme: "pink", kind: "Action", deck: "Pasangan", content: "Ceritakan 1 hal lucu hari ini dengan gaya lebay" },
         { theme: "sky", kind: "Mendengar", deck: "Latihan Mendengar", content: "Pagi ini Sari menyiram bunga di halaman rumah.", level: 2 },
