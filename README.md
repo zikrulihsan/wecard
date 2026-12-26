@@ -363,7 +363,11 @@ Pesanan baru tetap ke Midtrans sampai `PAYMENT_PROVIDER=doku` diset.
    Di deploy preview `orders-reconcile` tidak terjadwal, jadi jalankan lewat **Run now**
    di halaman fungsinya di Netlify. Setelah pindah ke live, pastikan satu
    notifikasi benar-benar masuk (Settings → HTTP Notifications di DOKU).
-4. Biarkan `MIDTRANS_SERVER_KEY` terpasang minimal 7 hari, supaya pesanan lama
+4. Cara bayar yang muncul di lembar bayar FlipCard ada di
+   `apps/web/src/lib/payment-methods.ts`. Pembeli memilih di sana lalu langsung
+   sampai di halaman metode itu di DOKU. Setelah satu metode aktif di akun live
+   (mis. QRIS), isi Notification URL-nya, ubah `active` menjadi `true`, lalu rilis.
+5. Biarkan `MIDTRANS_SERVER_KEY` terpasang minimal 7 hari, supaya pesanan lama
    yang masih menunggu tetap bisa lunas. Untuk kembali ke Midtrans, hapus
    `PAYMENT_PROVIDER` lalu redeploy.
 

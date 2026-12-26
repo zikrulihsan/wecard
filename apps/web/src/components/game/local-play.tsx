@@ -10,7 +10,7 @@ import { SoundToggle } from "@/components/game/sound-toggle";
 import { ExitConfirm } from "@/components/game/exit-confirm";
 import { Button } from "@/components/ui/button";
 import { trackPlayComplete, trackPlayStart, type PlayInfo } from "@/lib/analytics";
-import { hasBackSide, skipsCover } from "@/lib/cards/formats";
+import { hasBackSide, isAnswered, skipsCover } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
 import { playSound } from "@/lib/game/sounds";
 import { correctStreak } from "@/lib/game/streak";
@@ -184,9 +184,9 @@ export function LocalPlay({
           <CardTimer
             key={card.id}
             seconds={timer.seconds}
-            // Mode latihan: waktu berhenti begitu soal dijawab atau dibuka
-            // pembahasannya, dan tidak berjalan selama kartu dikocok.
-            running={quiz ? shuffled && revealed && !answered && !answerRevealed : shuffled && revealed}
+            // Waktu berhenti begitu soal dijawab atau dibuka jawabannya, dan
+            // tidak berjalan selama kartu dikocok.
+            running={shuffled && revealed && !isAnswered(card.cardType, answerRevealed, results[card.id])}
             controls={!quiz}
             onExpire={
               timer.autoAdvance ? goNext

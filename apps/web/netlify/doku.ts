@@ -78,6 +78,8 @@ export async function createDokuCheckout(params: {
   email: string | undefined;
   finishUrl: string;
   notificationUrl: string;
+  /** Kode metode DOKU. Dengan satu metode, DOKU langsung membuka halamannya tanpa daftar pilihan. */
+  methodType?: string;
 }): Promise<string> {
   const body = JSON.stringify({
     order: {
@@ -95,7 +97,10 @@ export async function createDokuCheckout(params: {
         quantity: 1,
       }],
     },
-    payment: { payment_due_date: PAYMENT_DUE_MINUTES },
+    payment: {
+      payment_due_date: PAYMENT_DUE_MINUTES,
+      payment_method_types: params.methodType ? [params.methodType] : undefined,
+    },
     // DOKU membatasi email 128 karakter.
     customer: params.email && params.email.length <= 128 ? { email: params.email } : undefined,
     additional_info: { override_notification_url: params.notificationUrl },

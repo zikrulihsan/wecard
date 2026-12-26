@@ -26,7 +26,7 @@ export const THEME_PAGES: ThemePageMeta[] = [
     slug: "cpns",
     title: "Latihan Soal SKD CPNS: TWK, TIU, TKP | FlipCard",
     description:
-      "Latihan soal SKD CPNS dalam bentuk kartu. Jawab, balik, langsung baca pembahasannya. TKP lengkap dengan poin 1–5 tiap pilihan. Coba soalnya gratis.",
+      "Daripada scroll, mending main soal CPNS. Satu kartu, satu soal, langsung tahu caranya. Main 10 kartu gratis, sekitar 5 menit, tanpa daftar.",
     image: "/og/cpns.png",
   },
 ];
