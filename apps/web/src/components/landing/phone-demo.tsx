@@ -8,19 +8,23 @@ import type { SampleQuestion } from "@/lib/themes/types";
 import { cn } from "@/lib/utils";
 
 /**
- * Sekitar dua detik per kartu: pengunjung harus langsung sadar ini permainan.
+ * Sekitar tiga detik per kartu: dua detik terasa terburu-buru, empat detik
+ * terasa lambat. Ketukan pertamanya lebih cepat (FIRST_AIM_MS) supaya
+ * pengunjung langsung sadar ini permainan.
  * Jari menuju pilihan, mengetuk, benar/salahnya muncul, kartunya berbalik ke
  * jawabannya, lalu
  * digeser. Jarinya bergerak sejak awal tiap kartu, jadi tidak ada
  * saat yang diam menunggu.
  */
 const PHASES = [
-  { name: "aim", ms: 320 },
-  { name: "tap", ms: 90 },
-  { name: "picked", ms: 280 },
-  { name: "explain", ms: 1250 },
-  { name: "swipe", ms: 260 },
+  { name: "aim", ms: 600 },
+  { name: "tap", ms: 110 },
+  { name: "picked", ms: 420 },
+  { name: "explain", ms: 1650 },
+  { name: "swipe", ms: 320 },
 ] as const;
+
+const FIRST_AIM_MS = 350;
 
 type Phase = (typeof PHASES)[number]["name"];
 
@@ -84,7 +88,7 @@ export function PhoneDemo({ seriesSlug, questions, labels, className }: {
 
   useEffect(() => {
     if (!inView || reduceMotion) return;
-    const timer = window.setTimeout(() => setStep((value) => value + 1), ms);
+    const timer = window.setTimeout(() => setStep((value) => value + 1), step === 0 ? FIRST_AIM_MS : ms);
     return () => window.clearTimeout(timer);
   }, [inView, reduceMotion, ms, step]);
 
@@ -159,10 +163,10 @@ export function PhoneDemo({ seriesSlug, questions, labels, className }: {
           {!reduceMotion && (
             <div
               ref={finger}
-              className="absolute top-0 left-0 z-10 transition-transform duration-[260ms] ease-out"
+              className="absolute top-0 left-0 z-10 transition-transform duration-[320ms] ease-out"
               style={{
                 transform: translate(REST),
-                transitionDuration: phase === "aim" ? "280ms" : undefined,
+                transitionDuration: phase === "aim" ? (card === 0 ? "300ms" : "520ms") : undefined,
               }}
             >
               <div className={cn("-mt-4 -ml-4 transition duration-150", phase === "tap" && "scale-75", phase === "explain" && "opacity-0")}>
@@ -216,13 +220,13 @@ function DemoCard({ item, phase, labels, targetRef }: {
   return (
     <div
       className={cn(
-        "absolute inset-0 transition duration-[260ms] ease-in",
+        "absolute inset-0 transition duration-[320ms] ease-in",
         phase === null && "scale-95",
         phase === "swipe" && "-translate-x-[125%] -rotate-12",
       )}
     >
       <div className={cn("size-full perspective-[900px]", phase === "picked" && (right ? "demo-bounce" : "demo-shake"))}>
-        <div className={cn("relative size-full transition-transform duration-[380ms] ease-in-out transform-3d", explained && "rotate-y-180")}>
+        <div className={cn("relative size-full transition-transform duration-[450ms] ease-in-out transform-3d", explained && "rotate-y-180")}>
           <div className={cn(FACE, "p-3.5")} style={HIDDEN_BACKFACE}>
             <p className="text-[11px] font-semibold text-pink-600">{item.subject} · {item.topic}</p>
             <div className="mt-3 space-y-2.5">
