@@ -235,6 +235,16 @@ body {
 @keyframes demo-finger {
   to { transform: translateY(-5px); }
 }
+.demo-clock {
+  animation: demo-clock 30s linear infinite;
+}
+@keyframes demo-clock {
+  to { transform: rotate(1turn); }
+}
+/* Terang di depan jarum, memudar sampai belakangnya: satu putaran tanpa lompatan. */
+.demo-clock-face {
+  background-image: conic-gradient(var(--color-primary), transparent);
+}
 .demo-spark {
   animation: demo-spark 0.8s cubic-bezier(0.15, 0.7, 0.4, 1) both;
 }
@@ -265,6 +275,6 @@ body {
   60% { transform: scale(1.15); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .demo-finger, .demo-spark, .demo-glow, .demo-shake, .demo-pop { animation: none; }
+  .demo-finger, .demo-clock, .demo-spark, .demo-glow, .demo-shake, .demo-pop { animation: none; }
   .demo-spark, .demo-glow { display: none; }
 }
