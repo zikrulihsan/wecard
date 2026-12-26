@@ -231,14 +231,14 @@ const TRIAL_DECKS_ID: TrialDeck[] = [
     "Buat date night atau ngobrol santai sebelum tidur.",
     "pink",
     [
-      ["talk", "easy", "Apa hal paling menyenangkan hari ini?"],
-      ["talk", "easy", "Apa kebiasaan kecil aku yang kamu suka?"],
+      ["talk", "easy", "Tebak: apa yang hari ini bikin aku paling kesal? 💡 Lanjut: Kalau salah, kamu dengarkan ceritanya."],
+      ["talk", "easy", "Kebiasaanku yang mana yang bikin kamu gemas, tapi jangan sampai aku berhenti?"],
       ["action", "easy", "Ceritakan 1 hal lucu hari ini dengan gaya lebay"],
-      ["talk", "medium", "Hal apa dari aku yang bikin kamu merasa dicintai?"],
-      ["action", "easy", "Ucapkan \"terima kasih\" untuk 3 hal ke pasanganmu"],
-      ["talk", "medium", "Apa arti \"rumah\" buat kamu?"],
-      ["talk", "medium", "Momen paling romantis kita menurut kamu?"],
-      ["talk", "medium", "Apa harapan kamu untuk hubungan ini?"],
+      ["talk", "medium", "Waktu kamu lagi capek, apa yang aku lakukan dan langsung bikin lega? 💡 Lanjut: Apa yang malah bikin tambah capek?"],
+      ["action", "easy", "Ucapkan terima kasih untuk satu kejadian minggu ini, dengan gaya pidato menerima piala"],
+      ["talk", "medium", "Kalau lagi jauh dan kangen pulang, yang kamu bayangkan duluan kasur, masakan, atau aku? 💡 Lanjut: Jawab jujur."],
+      ["talk", "medium", "Momen kita yang mana yang nggak ada fotonya, tapi masih kamu ingat jelas?"],
+      ["talk", "medium", "Kejadian kita yang mana yang bakal masih kita tertawakan waktu rambut sudah putih?"],
     ]
   ),
   deck(
