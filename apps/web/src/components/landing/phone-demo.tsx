@@ -20,7 +20,8 @@ const PHASES = [
   { name: "aim", ms: 600 },
   { name: "tap", ms: 110 },
   { name: "picked", ms: 350 },
-  { name: "explain", ms: 1650 },
+  { name: "flip", ms: 450 },
+  { name: "explain", ms: 1200 },
   { name: "swipe", ms: 320 },
 ] as const;
 
@@ -46,7 +47,7 @@ const SPARKS = Array.from({ length: 22 }, (_, index) => {
 const LIGHTS = 10;
 
 /** Sisa waktu di latar. Contohnya dipercepat, jadi jamnya juga. */
-const CLOCK_LEFT: Record<Phase, number> = { swipe: 1, aim: 0.75, tap: 0.62, picked: 0.6, explain: 0.6 };
+const CLOCK_LEFT: Record<Phase, number> = { swipe: 1, aim: 0.75, tap: 0.62, picked: 0.6, flip: 0.6, explain: 0.6 };
 
 const FACE = "absolute inset-0 flex flex-col overflow-hidden rounded-2xl bg-white shadow-lg";
 // Safari lama (iOS < 15.4) hanya mengenal versi berawalan -webkit-.
@@ -99,7 +100,7 @@ export function PhoneDemo({ seriesSlug, questions, labels, className }: {
     const moveTo = (point: { x: number; y: number }) => {
       if (finger.current) finger.current.style.transform = translate(point);
     };
-    if (phase === "explain") moveTo(REST);
+    if (phase === "flip") moveTo(REST);
     if (phase === "swipe") moveTo({ x: 20, y: REST.y - 20 });
     if (phase !== "aim") return;
     let x = 0;
@@ -117,6 +118,8 @@ export function PhoneDemo({ seriesSlug, questions, labels, className }: {
   }, [inView, reduceMotion, phase, card]);
 
   const position = card % questions.length;
+  /** Kartu di belakang hilang selama kartu di atasnya berbalik. */
+  const flipping = phase === "flip";
   const answered = reached(phase, "picked");
   const won = answered && isRight(questions[position]);
   const done = questions.slice(0, answered ? position + 1 : position);
@@ -141,14 +144,14 @@ export function PhoneDemo({ seriesSlug, questions, labels, className }: {
             <Garland lights={lights} star={false} />
           </div>
           <div className="relative h-[22rem]">
-            {/* Kartu berikutnya sudah ada di bawahnya, tapi soalnya baru muncul
-                saat digeser: jangan terlihat di belakang kartu yang berbalik. */}
+            {/* Kartu berikutnya sudah ada di bawahnya, jadi begitu digeser
+                langsung terlihat. */}
             {[card + 1, card].map((number) => (
               <DemoCard
                 key={number}
                 item={questions[number % questions.length]}
                 phase={number === card ? phase : null}
-                blank={number !== card && phase !== "swipe"}
+                hidden={number !== card && flipping}
                 labels={labels}
                 targetRef={number === card ? target : undefined}
               />
@@ -170,7 +173,7 @@ export function PhoneDemo({ seriesSlug, questions, labels, className }: {
                 transitionDuration: phase === "aim" ? (card === 0 ? "300ms" : "520ms") : undefined,
               }}
             >
-              <div className={cn("-mt-4 -ml-4 transition duration-150", phase === "tap" && "scale-75", phase === "explain" && "opacity-0")}>
+              <div className={cn("-mt-4 -ml-4 transition duration-150", phase === "tap" && "scale-75", (phase === "flip" || phase === "explain") && "opacity-0")}>
                 <div className="demo-finger size-8 rounded-full border-2 border-white bg-pink-500/60 shadow-lg shadow-pink-900/30" />
               </div>
             </div>
@@ -182,16 +185,15 @@ export function PhoneDemo({ seriesSlug, questions, labels, className }: {
 }
 
 /** `phase` kosong: kartu ini masih menunggu di bawah kartu yang dimainkan. */
-function DemoCard({ item, phase, blank, labels, targetRef }: {
+function DemoCard({ item, phase, hidden, labels, targetRef }: {
   item: SampleQuestion;
   phase: Phase | null;
-  /** Isinya belum boleh terlihat. */
-  blank: boolean;
+  hidden: boolean;
   labels: DemoLabels;
   targetRef?: Ref<HTMLDivElement>;
 }) {
   const answered = phase !== null && reached(phase, "picked");
-  const explained = phase !== null && reached(phase, "explain");
+  const explained = phase !== null && reached(phase, "flip");
   const pickedIndex = item.pickedIndex ?? item.correctIndex;
   const right = isRight(item);
 
@@ -225,12 +227,13 @@ function DemoCard({ item, phase, blank, labels, targetRef }: {
       className={cn(
         "absolute inset-0 transition duration-[320ms] ease-in",
         phase === null && "scale-95",
+        hidden && "opacity-0 duration-100",
         phase === "swipe" && "-translate-x-[125%] -rotate-12",
       )}
     >
       <div className={cn("size-full perspective-[900px]", phase === "picked" && !right && "demo-shake")}>
         <div className={cn("relative size-full transition-transform duration-[450ms] ease-in-out transform-3d", explained && "rotate-y-180")}>
-          <div className={cn(FACE, "p-3.5 [&>*]:transition-opacity [&>*]:duration-150", blank && "[&>*]:opacity-0")} style={HIDDEN_BACKFACE}>
+          <div className={cn(FACE, "p-3.5")} style={HIDDEN_BACKFACE}>
             <p className="text-[11px] font-semibold text-pink-600">{item.subject} · {item.topic}</p>
             <div className="mt-3 space-y-2.5">
               <p className={cn("text-center font-semibold leading-snug text-neutral-900", item.question.length > 60 ? "text-[13px]" : "text-base")}>{item.question}</p>

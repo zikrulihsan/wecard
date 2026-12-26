@@ -61,12 +61,16 @@ interface CardDisplayProps {
   live?: LiveCard;
   /** Jawaban diketuk, hasilnya menyusul sesaat lagi lewat `onResult`. */
   onPicking?: () => void;
+  /** Kartunya mulai (`true`) dan selesai (`false`) berbalik. */
+  onFlipping?: (flipping: boolean) => void;
   /** Benar beruntun sebelum kartu ini, untuk menaikkan nada jawaban benar. */
   streak?: number;
 }
 
 /** Jeda antara warna benar/salah muncul dan kartu dibalik ke jawabannya. */
 const FLIP_DELAY_MS = 350;
+/** Lama kartu berbalik di layar main. */
+const LIVE_FLIP_MS = 500;
 /**
  * Pilihan tertekan sebentar sebelum benar/salahnya muncul. Cukup untuk terasa
  * ditekan; lebih lama dari ini terasa lambat.
@@ -111,6 +115,7 @@ export function CardDisplay({
   quizMode = false,
   live,
   onPicking,
+  onFlipping,
   streak = 0,
 }: CardDisplayProps) {
   const t = useT();
@@ -177,6 +182,25 @@ export function CardDisplay({
     lastRotation.current = rotation;
     if (live) playSound("flip");
   }, [rotation, live]);
+  const onFlippingRef = useRef(onFlipping);
+  useEffect(() => {
+    onFlippingRef.current = onFlipping;
+  });
+  const settledRotation = useRef(rotation);
+  useEffect(() => {
+    if (settledRotation.current === rotation || reduceMotion) return;
+    onFlippingRef.current?.(true);
+    const settle = () => {
+      settledRotation.current = rotation;
+      onFlippingRef.current?.(false);
+    };
+    const timer = window.setTimeout(settle, LIVE_FLIP_MS);
+    // Kartunya diganti atau dibalik lagi sebelum selesai.
+    return () => {
+      window.clearTimeout(timer);
+      settle();
+    };
+  }, [rotation, reduceMotion]);
   // Sisi yang sedang membelakangi layar memang tak terlihat (backface hidden),
   // tapi Safari iOS tetap menghitungnya saat menentukan elemen mana yang
   // disentuh. Karena sisi belakang ada di atas dalam DOM, geseran jari di sisi
@@ -282,7 +306,7 @@ export function CardDisplay({
         initial={false}
         className="relative w-full h-full will-change-transform"
         animate={{ rotateY: rotation }}
-        transition={reduceMotion ? { duration: 0 } : { duration: live ? 0.5 : 0.6, ease: [0.4, 0, 0.2, 1] }}
+        transition={reduceMotion ? { duration: 0 } : { duration: live ? LIVE_FLIP_MS / 1000 : 0.6, ease: [0.4, 0, 0.2, 1] }}
         style={{ transformStyle: "preserve-3d" }}
       >
         {/* Sisi depan: sampul sebelum dibuka, jawaban setelah dibalik lagi */}
@@ -428,7 +452,7 @@ const noPick = () => {};
 
 /**
  * Kartu soal yang diam, persis seperti di layar main tapi tanpa jawaban dan
- * tidak bisa disentuh: untuk kocokan dan layar hasil. Mengisi
+ * tidak bisa disentuh: untuk kocokan, tumpukan, dan layar hasil. Mengisi
  * induknya.
  */
 export const CardPreview = memo(function CardPreview({ card, quizMode = false, strip }: {
