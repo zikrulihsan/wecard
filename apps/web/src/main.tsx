@@ -3,6 +3,7 @@ import { BrowserRouter } from "react-router-dom";
 import App from "@/App";
 import { installTapMemory } from "@/lib/game/last-tap";
 import { installSoundUnlock } from "@/lib/game/sounds";
+import { preparePage } from "@/pages/preloaded";
 import "@/styles.css";
 
 /**
@@ -27,6 +28,13 @@ window.addEventListener("vite:preloadError", () => {
 installSoundUnlock();
 installTapMemory();
 
-createRoot(document.getElementById("root")!).render(
-  <BrowserRouter><App /></BrowserRouter>,
-);
+function render() {
+  createRoot(document.getElementById("root")!).render(
+    <BrowserRouter><App /></BrowserRouter>,
+  );
+}
+
+// Gagal diunduh pun tetap digambar: halamannya mencoba lagi, lalu ErrorBoundary.
+const page = preparePage(window.location.pathname);
+if (page) void page.then(render, render);
+else render();

@@ -183,6 +183,11 @@ rute di `apps/web/src/App.tsx`; URL lain dijawab 404, jadi jangan tambahkan
 `/* → /index.html`. File `apps/web/netlify.toml` dipakai plugin Netlify saat
 `pnpm dev` dijalankan dari workspace web.
 
+Halaman yang sering dibuka langsung dari iklan atau tautan punya HTML sendiri
+(`entryPages()` di `vite.config.ts`): `/cpns` isinya sudah ditulis saat build
+lewat `src/prerender.tsx`, dan `/seri/:slug` langsung mengunduh kode halamannya.
+Komponen di halaman tema harus bisa dirender tanpa `window`.
+
 Halaman publik baru perlu ditambahkan ke `apps/web/public/sitemap.xml`.
 
 ### Halaman kebijakan dan kontak

@@ -1,4 +1,5 @@
 import type { DeckLanguage, DeckTheme, GameCard } from "@flipcard/types";
+import { takeEarly } from "@/lib/cache";
 import { assignStances } from "@/lib/cards/stance";
 import { toGameCards } from "@/lib/cards/to-game-cards";
 import { resolveDeckLanguage } from "@/lib/deck-language";
@@ -78,7 +79,14 @@ type RawMap = {
   }[];
 };
 
-export async function fetchPathMap(slug: string): Promise<PathMap | null> {
+export const PATH_MAP_KEY = "path-map:";
+
+export function fetchPathMap(slug: string): Promise<PathMap | null> {
+  const load = () => loadPathMap(slug);
+  return takeEarly<PathMap | null>(PATH_MAP_KEY + slug)?.catch(load) ?? load();
+}
+
+export async function loadPathMap(slug: string): Promise<PathMap | null> {
   const { data, error } = await createClient().rpc("path_map", { p_slug: slug });
   if (error) throw error;
   if (!data) return null;
