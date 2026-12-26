@@ -8,8 +8,11 @@ import { readSeriesTrial, saveSeriesTrial } from "@/lib/series-trial";
 import PathPage from "@/pages/path";
 import { CheckoutSheet } from "@/components/store/checkout-sheet";
 import { OrderNotice, useOrderStatus } from "@/components/store/order-notice";
+import { WonFan } from "@/components/game/won-fan";
 import { LocalPlay } from "@/components/game/local-play";
+import { PackScreen, packShown } from "@/components/game/pack";
 import { trackOfferOpen, trackSale, type OfferSource } from "@/lib/analytics";
+import { prepareSounds } from "@/lib/game/sounds";
 import { assignStances } from "@/lib/cards/stance";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { BackLink } from "@/components/nav/back-link";
@@ -27,7 +30,7 @@ import { useSignedIn } from "@/lib/supabase/use-signed-in";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import NotFound from "@/pages/not-found";
-import type { GameCard } from "@flipcard/types";
+import type { DeckTheme, GameCard } from "@flipcard/types";
 
 type State = { status: "loading" | "error" | "ready"; series?: PremiumSeries | null };
 
@@ -62,6 +65,8 @@ export default function SeriesPage() {
     const cached = cachedPremiumCatalog()?.find((series) => series.slug === slug);
     return cached ? { status: "ready", series: cached } : { status: "loading" };
   });
+  // Supaya bunyinya sudah siap saat tombol mulai diketuk.
+  useEffect(() => { prepareSounds(); }, []);
   const [retry, setRetry] = useState(0);
   const [preview, setPreview] = useState<{ volume: PremiumVolume; cards: GameCard[] } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -156,14 +161,20 @@ export default function SeriesPage() {
     setTried(trial);
   }
 
+  /** Soalnya sedang diunduh: bungkus kartunya sudah tampil, berwarna tema ini. */
+  const [opening, setOpening] = useState<DeckTheme | null>(null);
+  const openingId = useRef(0);
   async function openPreview(volume: PremiumVolume) {
-    setBusy(`preview:${volume.id}`);
-    const { data, error: fetchError } = await createClient()
+    const id = ++openingId.current;
+    setOpening(volume.theme);
+    // Bungkus kartunya langsung tampil; soalnya diunduh di belakangnya.
+    const [{ data, error: fetchError }] = await Promise.all([createClient()
       .from("cards")
       .select("id, content_text, card_type, difficulty, special_kind, details, level, sort_order, section:sections!inner(name, slug, sort_order, category_id)")
       .eq("section.category_id", volume.id)
-      .eq("is_free_preview", true);
-    setBusy(null);
+      .eq("is_free_preview", true), packShown()]);
+    if (id !== openingId.current) return;
+    setOpening(null);
     if (fetchError || !data) {
       console.error("[seri] gagal mengambil kartu preview", fetchError);
       setError(t.premium.buyError);
@@ -211,6 +222,22 @@ export default function SeriesPage() {
     }
   }
 
+  // Dibuka dari tombol main di halaman lain: bungkusnya tampil sejak katalog dimuat.
+  const autoPlay = searchParams.get("main") === "1" || searchParams.get("campur") === "1";
+  const pack = (opening || (tryVolume && state.status !== "error") || (autoPlay && state.status === "loading")) && (
+    <PackScreen
+      theme={opening ?? state.series?.volumes[0]?.theme}
+      seriesSlug={slug}
+      quizMode={autoPlay}
+      onExit={() => {
+        openingId.current++;
+        setOpening(null);
+        setTryVolume(null);
+        setSearchParams({}, { replace: true });
+      }}
+    />
+  );
+
   if (preview && state.series) {
     const series = state.series;
     const { volume, cards } = preview;
@@ -223,11 +250,11 @@ export default function SeriesPage() {
         seriesSlug={slug}
         badge={t.premium.previewBadge}
         onExit={() => setPreview(null)}
-        renderDone={() => (
+        renderDone={(results) => (
           <Finished key={volume.id} onFinish={() => markTried(volume.id, true)}>
           <div style={deckThemeVars(volume.theme)} className={cn("flex min-h-dvh items-center justify-center bg-gradient-to-br px-6", deckThemeStyle(volume.theme).finish)}>
             <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md space-y-5 text-center">
-              <div className="text-7xl">{seriesIcon(slug)}</div>
+              <WonFan cards={cards} results={results} seriesSlug={slug} fallback={<div className="text-7xl">{seriesIcon(slug)}</div>} />
               <h1 className="text-3xl font-bold">{t.premium.previewDoneTitle}</h1>
               <p className="leading-relaxed text-muted-foreground">{t.premium.previewDoneBody(volume.cardTotal - volume.previewCount)}</p>
               <Button size="lg" className="w-full rounded-full" onClick={() => { setPreview(null); openOffer("trial_result"); }}>{t.checkout.offerCta(formatIdr(series.priceIdr))}</Button>
@@ -386,9 +413,10 @@ export default function SeriesPage() {
 
   return (
     <div className="relative min-h-dvh bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-4 pt-8 pb-32">
+      {pack}
       <div className="mx-auto max-w-screen-sm space-y-6">
         <BackLink href="/store" right={<LanguageSwitcher />}>{t.store.title}</BackLink>
-        {state.status === "loading" || (tryVolume && state.status === "ready") ? <CardLoader label={t.premium.loading} /> :
+        {state.status === "loading" ? <CardLoader label={t.premium.loading} /> :
           state.status === "error" || !series || !theme ? (
             <LoadError title={t.premium.notFoundTitle} onRetry={() => { setState({ status: "loading" }); setRetry((v) => v + 1); }} />
           ) : (

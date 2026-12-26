@@ -1,20 +1,15 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import {
-  AnimatePresence,
-  m,
-  useMotionValue,
-  useReducedMotion,
-  useTransform,
-  type PanInfo,
-  type Variants,
-} from "framer-motion";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { X, ChevronLeft, SkipForward } from "lucide-react";
 import { useGameStore } from "@/stores/game-store";
 import { CardDisplay } from "@/components/cards/card-display";
 import { Celebrate } from "@/components/game/celebrate";
 import { CardTimer } from "@/components/game/card-timer";
-import { GameProgressBar } from "@/components/game/progress-bar";
+import { CardStack, PlayCard, type CardMove } from "@/components/game/play-card";
+import { PlayProgress } from "@/components/game/play-progress";
+import { PlaySky } from "@/components/game/play-sky";
+import { WonFan } from "@/components/game/won-fan";
 import { DeckShuffle } from "@/components/game/deck-shuffle";
 import { QuizScore, scoreQuiz } from "@/components/game/quiz-score";
 import { SoundToggle } from "@/components/game/sound-toggle";
@@ -22,14 +17,16 @@ import { SessionSkeleton } from "@/components/game/session-skeleton";
 import { ExitConfirm } from "@/components/game/exit-confirm";
 import { Button } from "@/components/ui/button";
 import { trackPlayComplete } from "@/lib/analytics";
-import { hasBackSide, isAnswered, skipsCover } from "@/lib/cards/formats";
+import { hasBackSide, isAnswered } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
-import { seriesIcon } from "@/lib/series-covers";
+import { isCalm } from "@/lib/game/atmosphere";
+import { playWarmth } from "@/lib/game/warmth";
+import { seriesCover, seriesIcon } from "@/lib/series-covers";
 import { correctStreak } from "@/lib/game/streak";
-import { playSound } from "@/lib/game/sounds";
+import { playSound, prepareSounds } from "@/lib/game/sounds";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
-import type { DeckLanguage, DeckTheme, GameCard } from "@flipcard/types";
+import type { DeckTheme, GameCard } from "@flipcard/types";
 
 // Gerbang hidrasi: false saat SSR/hidrasi, true setelahnya — store zustand
 // baru terisi dari localStorage di client, jadi render pertama harus netral.
@@ -43,37 +40,6 @@ const useMounted = () =>
 
 const noop = () => {};
 
-// direction: 1 = maju (kartu baru masuk dari kanan), -1 = mundur (dari kiri).
-// Jarak masuk sengaja pendek (56px) — kartu baru lebih banyak muncul lewat
-// fade + scale daripada meluncur jauh, jadi tidak terbaca "melompat".
-const cardVariants: Variants = {
-  enter: (direction: number) => ({
-    opacity: 0,
-    scale: 0.96,
-    x: direction * 56,
-  }),
-  center: {
-    opacity: 1,
-    scale: 1,
-    x: 0,
-    transition: {
-      x: { type: "spring", stiffness: 420, damping: 38, mass: 0.7 },
-      opacity: { duration: 0.16, ease: "easeOut" },
-      scale: { duration: 0.22, ease: "easeOut" },
-    },
-  },
-  exit: (direction: number) => ({
-    opacity: 0,
-    scale: 0.96,
-    x: direction * -300,
-    transition: {
-      x: { duration: 0.2, ease: [0.4, 0, 1, 1] },
-      opacity: { duration: 0.14, ease: "easeIn" },
-      scale: { duration: 0.2 },
-    },
-  }),
-};
-
 export default function SessionPage() {
   const t = useT();
   const navigate = useNavigate();
@@ -81,14 +47,17 @@ export default function SessionPage() {
   const deckId = params.deckId ?? "";
 
   const mounted = useMounted();
-  // Arah navigasi: 1 = maju, -1 = mundur. Di-set bersamaan dengan aksi store
-  // di handler yang sama, jadi keduanya ter-batch dalam satu render.
-  const [direction, setDirection] = useState(1);
+  // Cara kartu berpindah. Di-set bersamaan dengan aksi store di handler yang
+  // sama, jadi keduanya ter-batch dalam satu render.
+  const [move, setMove] = useState<CardMove>({ direction: 1 });
+  /** Kartu yang jawabannya sudah diketuk tapi belum ketahuan benar atau salah. */
+  const [pickingId, setPickingId] = useState<string | null>(null);
+  const [clockHost, setClockHost] = useState<HTMLDivElement | null>(null);
+  useEffect(() => { prepareSounds(); }, []);
 
   const {
     cards,
     currentIndex,
-    isCardRevealed: coverOpened,
     isAnswerRevealed,
     results,
     isActive,
@@ -97,7 +66,6 @@ export default function SessionPage() {
     deckLanguage,
     seriesSlug,
     timer,
-    revealCard,
     revealAnswer,
     recordResult,
     nextCard,
@@ -107,7 +75,7 @@ export default function SessionPage() {
   } = useGameStore();
 
   // Pembuka kocok kartu, sama seperti jalur level: hanya saat sesi baru
-  // dimulai (kartu pertama, belum dibuka, belum ada hasil). Sesi yang
+  // dimulai (kartu pertama, belum ada hasil). Sesi yang
   // dilanjutkan langsung ke kartunya. "pending" = belum diputuskan karena
   // store baru terisi dari localStorage setelah mount.
   const reduceMotion = useReducedMotion();
@@ -115,7 +83,7 @@ export default function SessionPage() {
   // Diputuskan sekali, saat render pertama setelah store terisi (setState
   // ketika render, dijaga kondisi, supaya tidak ada render kosong tambahan).
   if (intro === "pending" && mounted && isActive) {
-    const fresh = currentIndex === 0 && !coverOpened && Object.keys(results).length === 0;
+    const fresh = currentIndex === 0 && !isAnswerRevealed && Object.keys(results).length === 0;
     setIntro(fresh && !reduceMotion ? "show" : "done");
   }
   // Ketukan yang menyusul geseran (atau ketukan ganda) jangan sampai
@@ -156,37 +124,38 @@ export default function SessionPage() {
   }
 
   const theme = deckThemeStyle(deckTheme);
-  // Kartu berjawaban tidak bersampul — soalnya langsung tampil.
-  const isCardRevealed = coverOpened || skipsCover(currentCard.cardType);
   const awaitingAnswer =
-    isCardRevealed && hasBackSide(currentCard.cardType) && !isAnswerRevealed;
+    hasBackSide(currentCard.cardType) && !isAnswerRevealed;
 
-  const goNext = () => {
+  const goNext = (speed?: number) => {
     const now = Date.now();
     if (now - lastAdvanceRef.current < 400) return;
     lastAdvanceRef.current = now;
     playSound("slide");
-    setDirection(1);
+    setMove({ direction: 1, speed, still: Boolean(reduceMotion) });
     nextCard();
   };
   const dealing = intro === "pending" || intro === "show";
   // Kartu sudah selesai dibaca: ketuk di luar kartu untuk lanjut.
-  const canTapAdvance = !dealing && isCardRevealed && !awaitingAnswer;
-  const tapOutside = (event: { target: EventTarget; currentTarget: EventTarget }) => {
-    if (canTapAdvance && event.target === event.currentTarget) goNext();
+  const canTapAdvance = !dealing && !awaitingAnswer;
+  const tapOutside = () => {
+    if (canTapAdvance) goNext();
   };
+  const picking = pickingId === currentCard.id && results[currentCard.id] === undefined;
+  const cover = seriesCover(seriesSlug ?? "");
+  const answeredIndex = results[currentCard.id] !== undefined ? currentIndex : currentIndex - 1;
 
-  const goPrevious = () => {
+  const goPrevious = (speed?: number) => {
     // Klik yang menyusul geseran ke kanan jangan langsung maju lagi.
     lastAdvanceRef.current = Date.now();
     playSound("slide");
-    setDirection(-1);
+    setMove({ direction: -1, speed, still: Boolean(reduceMotion) });
     previousCard();
   };
 
   const goSkip = () => {
     playSound("slide");
-    setDirection(1);
+    setMove({ direction: 1, still: Boolean(reduceMotion) });
     skipCard();
   };
 
@@ -198,7 +167,7 @@ export default function SessionPage() {
   // tanya lewat lembar di dalam aplikasi (bukan window.confirm, yang sering
   // ditelan browser di dalam aplikasi chat sehingga tombol X terasa mati).
   const handleExit = () => {
-    if (currentIndex === 0 && !coverOpened && Object.keys(results).length === 0) leave();
+    if (currentIndex === 0 && !isAnswerRevealed && Object.keys(results).length === 0) leave();
     else setConfirmingExit(true);
   };
 
@@ -209,80 +178,97 @@ export default function SessionPage() {
     <div
       style={deckThemeVars(deckTheme)}
       className={cn(
-        "flex flex-col h-dvh min-h-[26rem] overflow-hidden bg-gradient-to-br",
+        "relative flex flex-col h-dvh min-h-[26rem] overflow-hidden bg-gradient-to-br",
         theme.play
       )}
     >
       {/* Header */}
-      <header className="relative z-20 shrink-0 flex items-center gap-1 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
+      <PlaySky
+        seriesSlug={seriesSlug}
+        cardClass={theme.card}
+        warmth={playWarmth(cards, currentIndex, results)}
+        won={cards.filter((card) => results[card.id] === true).length}
+        clockRef={setClockHost}
+      />
+      <header className="relative z-20 shrink-0 px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <div className="flex items-center gap-1.5">
         <Button
           variant="ghost"
           size="icon"
           onClick={handleExit}
-          className="rounded-full shrink-0"
+          className="rounded-full shrink-0 bg-white/80"
           aria-label={t.common.exit}
         >
           <X className="size-5" />
         </Button>
-        <div className="flex-1 px-2">
-          <GameProgressBar current={currentIndex} total={cards.length} />
-        </div>
+        <span className="play-arrive mr-auto shrink-0 rounded-full bg-white/80 px-2.5 py-1.5 text-xs font-medium tabular-nums text-neutral-700">
+          {t.game.progress(currentIndex + 1, cards.length)}
+        </span>
         {timer.seconds > 0 && (
           <CardTimer
             key={currentCard.id}
             seconds={timer.seconds}
             // Berhenti begitu soal dijawab atau dibuka jawabannya.
-            running={!dealing && isCardRevealed && !isAnswered(currentCard.cardType, isAnswerRevealed, results[currentCard.id])}
-            onExpire={timer.autoAdvance ? goNext : noop}
+            clockHost={clockHost}
+            running={!dealing && !picking && !isAnswered(currentCard.cardType, isAnswerRevealed, results[currentCard.id])}
+            onExpire={timer.autoAdvance ? () => goNext() : noop}
           />
         )}
         <SoundToggle />
+        </div>
+        <PlayProgress
+          cards={cards}
+          index={currentIndex}
+          results={results}
+          streak={correctStreak(cards, results, answeredIndex)}
+          seriesSlug={seriesSlug}
+        />
       </header>
 
       {/* Card area — kedua kartu absolut sejak awal, jadi kartu masuk dan
           keluar tidak pernah saling mendorong lewat layout. */}
-      <div className="relative flex-1 min-h-0 overflow-hidden">
+      <div className="relative z-10 flex-1 min-h-0">
         {intro === "show" ? (
-          <DeckShuffle label={t.game.deckCards(cards.length)} cardClass={theme.card} onDone={() => setIntro("dealt")} />
+          <DeckShuffle art={cover?.image} cardClass={theme.card} label={t.game.deckCards(cards.length)} cards={cards} strip={cover?.banner} onDone={() => setIntro("dealt")} />
         ) : intro !== "pending" && (
-        // Sesudah kocokan, kartu pertama sudah mendarat di tempatnya, jadi
-        // muncul tanpa animasi masuk lagi.
-        <AnimatePresence initial={intro !== "dealt"} custom={direction}>
-          <SwipeableCard
+        <>
+        <CardStack cards={cards} index={currentIndex} quizMode={false} strip={cover?.banner} />
+        {/* Sesudah kocokan, kartu pertama sudah mendarat di tempatnya, jadi
+            muncul tanpa animasi masuk lagi. */}
+        <AnimatePresence initial={intro !== "dealt"} custom={move}>
+          <PlayCard
             key={currentCard.id}
-            card={currentCard}
-            direction={direction}
-            isRevealed={isCardRevealed}
-            isAnswerRevealed={isAnswerRevealed}
-            result={results[currentCard.id]}
-            canGoBack={currentIndex > 0}
-            onFlip={revealCard}
-            onRevealAnswer={revealAnswer}
-            onResult={(correct) => recordResult(currentCard.id, correct)}
-            onNext={goNext}
-            onPrevious={goPrevious}
+            move={move}
+            canAdvance={!picking}
+            canGoBack={!picking && currentIndex > 0}
+            onAdvance={goNext}
+            onBack={goPrevious}
             onTapOutside={tapOutside}
-            language={deckLanguage}
-            streak={correctStreak(cards, results, currentIndex - 1)}
-          />
+          >
+            <CardDisplay
+              card={currentCard}
+              isRevealed
+              onFlip={noop}
+              isAnswerRevealed={isAnswerRevealed}
+              onRevealAnswer={revealAnswer}
+              result={results[currentCard.id]}
+              onResult={(correct) => recordResult(currentCard.id, correct)}
+              language={deckLanguage}
+              live={{ strip: cover?.banner, calm: isCalm(seriesSlug), shine: currentIndex === 0 && move.direction === 1 }}
+              onPicking={() => setPickingId(currentCard.id)}
+              streak={correctStreak(cards, results, currentIndex - 1)}
+            />
+          </PlayCard>
         </AnimatePresence>
+        </>
         )}
       </div>
 
       {/* Action buttons — area kosongnya juga termasuk "di luar kartu". */}
-      <div onClick={tapOutside} className={cn("shrink-0 px-6 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-2", dealing && "invisible")}>
-        {!isCardRevealed ? (
-          <Button
-            onClick={revealCard}
-            size="lg"
-            className="w-full rounded-full"
-          >
-            {t.game.openCard}
-          </Button>
-        ) : (
+      <div onClick={(event) => { if (event.target === event.currentTarget) tapOutside(); }} className={cn("relative z-10 shrink-0 px-6 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-2", dealing ? "invisible" : "play-arrive")}>
           <div className="flex items-center gap-3">
             <Button
-              onClick={goPrevious}
+              onClick={() => goPrevious()}
               disabled={currentIndex === 0}
               variant="outline"
               size="lg"
@@ -294,6 +280,7 @@ export default function SessionPage() {
             {awaitingAnswer ? (
               <Button
                 onClick={revealAnswer}
+                disabled={picking}
                 size="lg"
                 className="flex-1 rounded-full"
               >
@@ -301,7 +288,7 @@ export default function SessionPage() {
               </Button>
             ) : (
               <Button
-                onClick={goNext}
+                onClick={() => goNext()}
                 size="lg"
                 className="flex-1 rounded-full"
               >
@@ -318,98 +305,10 @@ export default function SessionPage() {
               <SkipForward className="size-5" />
             </Button>
           </div>
-        )}
-        {/* Selalu di-render agar tinggi area tombol konstan — kalau muncul
-            hanya saat revealed, kartu ikut bergeser di tengah animasi flip. */}
-        <p
-          aria-hidden={!isCardRevealed}
-          className={`text-center text-xs text-muted-foreground transition-opacity duration-200 ${
-            isCardRevealed ? "opacity-100" : "opacity-0"
-          }`}
-        >
-          {t.game.tapSwipeHint}
-        </p>
+        <p className="text-center text-xs text-neutral-700">{t.game.tapSwipeHint}</p>
       </div>
       <ExitConfirm open={confirmingExit} onCancel={() => setConfirmingExit(false)} onConfirm={leave} />
     </div>
-  );
-}
-
-function SwipeableCard({
-  card,
-  direction,
-  isRevealed,
-  isAnswerRevealed,
-  result,
-  canGoBack,
-  onFlip,
-  onRevealAnswer,
-  onResult,
-  onNext,
-  onPrevious,
-  onTapOutside,
-  language,
-  streak,
-}: {
-  card: GameCard;
-  direction: number;
-  isRevealed: boolean;
-  isAnswerRevealed: boolean;
-  result: boolean | undefined;
-  canGoBack: boolean;
-  onFlip: () => void;
-  onRevealAnswer: () => void;
-  onResult: (correct: boolean) => void;
-  onNext: () => void;
-  onPrevious: () => void;
-  onTapOutside: (event: { target: EventTarget; currentTarget: EventTarget }) => void;
-  language: DeckLanguage;
-  streak: number;
-}) {
-  // Drag menulis langsung ke motion value — tidak ada setState per frame,
-  // React tidak re-render selama jari bergerak.
-  const x = useMotionValue(0);
-  const rotate = useTransform(x, [-240, 240], [-7, 7]);
-
-  const handleDragEnd = (_: unknown, info: PanInfo) => {
-    // Gabungkan jarak + kecepatan supaya flick pendek tapi cepat tetap dihitung.
-    const swipe = info.offset.x + info.velocity.x * 0.2;
-    if (swipe < -140) {
-      onNext();
-    } else if (swipe > 140 && canGoBack) {
-      onPrevious();
-    }
-  };
-
-  return (
-    <m.div
-      drag={isRevealed ? "x" : false}
-      dragConstraints={{ left: 0, right: 0 }}
-      dragElastic={0.5}
-      dragMomentum={false}
-      onDragEnd={handleDragEnd}
-      onClick={onTapOutside}
-      style={{ x, rotate, willChange: "transform, opacity" }}
-      custom={direction}
-      variants={cardVariants}
-      initial="enter"
-      animate="center"
-      exit="exit"
-      className="absolute inset-0 flex items-center justify-center px-6 py-2"
-    >
-      <CardDisplay
-        card={card}
-        isRevealed={isRevealed}
-        onFlip={() => !isRevealed && onFlip()}
-        isAnswerRevealed={isAnswerRevealed}
-        onRevealAnswer={onRevealAnswer}
-        result={result}
-        onResult={onResult}
-        language={language}
-        sounds
-        streak={streak}
-      />
-    </m.div>
   );
 }
 
@@ -458,7 +357,7 @@ function CompletionScreen({
         animate={{ opacity: 1, y: 0 }}
         className="max-w-md text-center space-y-6"
       >
-        <div className="text-7xl">{seriesIcon(seriesSlug)}</div>
+        <WonFan cards={cards} results={results} seriesSlug={seriesSlug} fallback={<div className="text-7xl">{seriesIcon(seriesSlug)}</div>} />
         <h1 className="text-3xl font-bold">{t.game.done}</h1>
         {score.total > 0 ? (
           <QuizScore {...score} />

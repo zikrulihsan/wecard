@@ -354,13 +354,11 @@ export const en: Messages = {
     questions: "Questions",
     correct: "Correct! 🎉",
     quizRight: "Correct! 🎉",
+    quizRightCalm: "Correct!",
     quizClose: "Almost",
     quizWrong: "Not quite",
     quizSkipped: "Skipped",
     quizPoints: (score: number, best: number) => `Your pick ${score} points · best ${best} points`,
-    quizYouPicked: (picked: string) => `You picked ${picked}`,
-    quizRightAnswer: "Correct answer",
-    quizBestAnswer: "Best answer",
     quizPattern: "Pattern:",
     wrong: (picked: string) => `Not quite — you picked ${picked}`,
     scoredVerdict: (letter: string, score: number, best: number) =>
@@ -374,6 +372,8 @@ export const en: Messages = {
   },
 
   game: {
+    preparing: "Getting the cards ready…",
+    unwrapping: "Opening the pack…",
     shuffling: "Shuffling the cards",
     tapToShuffle: "Tap to start",
     skipShuffle: "Skip",
@@ -384,6 +384,7 @@ export const en: Messages = {
     seeResult: "See results",
     dontKnow: "Not sure, show the explanation",
     combo: (count: number) => `${count} correct in a row`,
+    comboShort: (count: number) => `${count} in a row`,
     progress: (current: number, total: number) =>
       `Card ${current} of ${total}`,
     timeUp: "Time's up",
@@ -403,7 +404,6 @@ export const en: Messages = {
       `${count} ${count === 1 ? "question" : "questions"} skipped without grading`,
     confirmExit: "Leave the game? Your progress won't be saved.",
     keepPlaying: "Keep playing",
-    openCard: "Open Card",
     previousCard: "Previous card",
     showAnswer: "See Answer",
     showStance: "See Your Side",
@@ -431,9 +431,8 @@ export const en: Messages = {
     autoAdvance: "Auto-advance",
     autoAdvanceHint: "Move to the next card as soon as time runs out.",
     timerOnHint:
-      "The timer starts when a card is opened. Tap the timer to pause.",
+      "The timer starts when a card appears. Tap the timer to pause.",
     timerOffHint: "No time limit — talk as long as you like.",
-    preparing: "Preparing cards...",
     start: (count: number) =>
       `Start Playing (${count} ${count === 1 ? "card" : "cards"})`,
   },
@@ -1181,7 +1180,6 @@ export const en: Messages = {
     pickTopicTitle: "Pick a topic",
     playNextLevel: (stage: number) => `Continue Level ${stage}`,
     allLevels: "See all levels",
-    opening: "Opening the level",
     continue: "Continue",
     wrongTitle: (count: number) => `${count} ${count === 1 ? "question" : "questions"} to review`,
     wrongMore: (count: number) => `and ${count} more`,

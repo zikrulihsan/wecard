@@ -382,13 +382,11 @@ export const id = {
     questions: "Pertanyaan",
     correct: "Benar! 🎉",
     quizRight: "Benar! 🎉",
+    quizRightCalm: "Benar!",
     quizClose: "Hampir tepat",
     quizWrong: "Belum tepat",
     quizSkipped: "Dilewati",
     quizPoints: (score: number, best: number) => `Pilihanmu ${score} poin · terbaik ${best} poin`,
-    quizYouPicked: (picked: string) => `Kamu pilih ${picked}`,
-    quizRightAnswer: "Jawaban benar",
-    quizBestAnswer: "Jawaban terbaik",
     quizPattern: "Pola:",
     wrong: (picked: string) => `Belum tepat — kamu pilih ${picked}`,
     scoredVerdict: (letter: string, score: number, best: number) =>
@@ -402,6 +400,8 @@ export const id = {
   },
 
   game: {
+    preparing: "Menyiapkan soal…",
+    unwrapping: "Membuka bungkus…",
     shuffling: "Mengocok kartu",
     tapToShuffle: "Ketuk untuk mulai",
     skipShuffle: "Lewati",
@@ -412,6 +412,7 @@ export const id = {
     seeResult: "Lihat hasil",
     dontKnow: "Belum tahu, lihat pembahasan",
     combo: (count: number) => `${count} benar beruntun`,
+    comboShort: (count: number) => `${count} beruntun`,
     progress: (current: number, total: number) =>
       `Kartu ${current} dari ${total}`,
     timeUp: "Waktu habis",
@@ -430,7 +431,6 @@ export const id = {
     scoreSkipped: (count: number) => `${count} soal dilewati tanpa dinilai`,
     confirmExit: "Yakin keluar? Progres tidak akan disimpan.",
     keepPlaying: "Lanjut main",
-    openCard: "Buka Kartu",
     previousCard: "Kartu sebelumnya",
     showAnswer: "Lihat Jawaban",
     showStance: "Lihat Sisimu",
@@ -458,9 +458,8 @@ export const id = {
     autoAdvance: "Otomatis lanjut",
     autoAdvanceHint: "Pindah ke kartu berikutnya begitu waktunya habis.",
     timerOnHint:
-      "Timer mulai berjalan saat kartu dibuka. Ketuk timernya untuk jeda.",
+      "Timer mulai berjalan saat kartu tampil. Ketuk timernya untuk jeda.",
     timerOffHint: "Tanpa batas waktu — ngobrol sepuasnya.",
-    preparing: "Menyiapkan kartu...",
     start: (count: number) => `Mulai Main (${count} kartu)`,
   },
 
@@ -1213,7 +1212,6 @@ export const id = {
     pickTopicTitle: "Pilih topik",
     playNextLevel: (stage: number) => `Lanjut Level ${stage}`,
     allLevels: "Lihat semua level",
-    opening: "Membuka level",
     continue: "Lanjutkan",
     wrongTitle: (count: number) => `${count} soal belum tepat`,
     wrongMore: (count: number) => `dan ${count} soal lainnya`,

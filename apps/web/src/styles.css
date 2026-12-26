@@ -197,3 +197,33 @@ body {
     animation: none;
   }
 }
+
+/* Kilau yang menyapu kartu sekali setelah dibalik di layar main. */
+.card-shine {
+  background: linear-gradient(110deg, transparent 38%, rgb(255 255 255 / 0.6) 50%, transparent 62%);
+  transform: translateX(-110%);
+  animation: card-shine 0.55s ease-out 0.35s;
+}
+
+@keyframes card-shine {
+  to {
+    transform: translateX(110%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-shine {
+    animation: none;
+  }
+}
+
+/* Keterangan di layar main menyusul pelan setelah bungkusnya mengambil alih layar. */
+.play-arrive {
+  animation: play-arrive 0.45s ease-out both;
+}
+@keyframes play-arrive {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .play-arrive { animation: none; }
+}

@@ -2,8 +2,11 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { m, useReducedMotion } from "framer-motion";
 import { ChevronDown, Crown, Layers, Lock, Medal, Play, RotateCcw, Shuffle, Star, X } from "lucide-react";
-import type { CardTimerSettings, GameCard } from "@flipcard/types";
+import type { CardTimerSettings, DeckTheme, GameCard } from "@flipcard/types";
+import { cachedPremiumCatalog } from "@/lib/premium";
+import { WonFan } from "@/components/game/won-fan";
 import { LocalPlay } from "@/components/game/local-play";
+import { PackScreen, packShown } from "@/components/game/pack";
 import { scoreQuiz } from "@/components/game/quiz-score";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -15,6 +18,7 @@ import { PathLink } from "@/components/premium/path-link";
 import { TrialCard, TrialDone } from "@/components/premium/trial-result";
 import { OPTION_LETTERS } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
+import { prepareSounds } from "@/lib/game/sounds";
 import { useT } from "@/lib/i18n";
 import {
   DAILY_GOAL,
@@ -59,7 +63,6 @@ import {
   pickExamCards,
 } from "@/lib/path/rules";
 import { formatIdr } from "@/lib/pricing";
-import { seriesIcon } from "@/lib/series-covers";
 import { useSignedIn } from "@/lib/supabase/use-signed-in";
 import { cn } from "@/lib/utils";
 import NotFound from "@/pages/not-found";
@@ -196,7 +199,9 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
   const [chapters, setChapters] = useState<number[] | undefined>(() => (searchParams.has("materi") ? [tab] : undefined));
   const [playing, setPlaying] = useState<Playing | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [busy, setBusy] = useState(false);
+  /** Soalnya sedang diunduh: bungkus kartunya sudah tampil, berwarna tema ini. */
+  const [opening, setOpening] = useState<DeckTheme | null>(null);
+  const openingId = useRef(0);
   const [mode, setMode] = useState<"path" | "type">(() => (searchParams.get("mode") === "jenis" ? "type" : "path"));
   const [practice, setPractice] = useState<Practice | null>(null);
   const [levelTimer, setLevelTimer] = useLevelTimer();
@@ -288,6 +293,8 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
     // berubah setelah masuk atau setelah pembayaran lunas.
   }, [slug, reload, signedIn, embedRefresh]);
 
+  // Supaya bunyinya sudah siap saat tombol mulai diketuk.
+  useEffect(() => { prepareSounds(); }, []);
   const refresh = useCallback(() => setReload((value) => value + 1), []);
 
   // Hasil yang dimainkan sebagai tamu disimpan ke akun begitu ia masuk.
@@ -308,72 +315,83 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
     return () => { active = false; };
   }, [signedIn, state.map, slug, refresh, t]);
 
-  const start = useCallback(async (map: PathMap, node: PathNode) => {
-    setBusy(true);
+  /** Tampilkan bungkus seketika, unduh soalnya di belakangnya, lalu mulai main. */
+  const openPack = useCallback(async <T,>(theme: DeckTheme, load: () => Promise<T>, play: (loaded: T) => void) => {
+    const id = ++openingId.current;
     setNotice(null);
+    setOpening(theme);
     try {
-      if (node.kind === "level") {
-        const cards = await fetchTopicCards(node.topic.id, node.level.stage);
-        if (cards.length === 0) throw new Error("tidak ada kartu");
-        // Timer level pilihan pemain; kalau habis, soal dihitung salah dan pembahasan dibuka.
-        setPlaying({ node, cards, timer: levelTimerSettings(levelTimer), attempt: Date.now() });
-      } else {
-        const cards = pickExamCards(await fetchTopicCards(node.topic.id));
-        if (cards.length === 0) throw new Error("tidak ada kartu");
-        // Ujian bab selalu berwaktu.
-        setPlaying({ node, cards, timer: { seconds: SECONDS_PER_CARD, autoAdvance: true }, attempt: Date.now() });
-      }
+      const [loaded] = await Promise.all([load(), packShown()]);
+      if (id !== openingId.current) return;
+      play(loaded);
     } catch (cause) {
+      if (id !== openingId.current) return;
       console.error("[jalur] gagal membuka soal", cause);
+      // Kembali ke peta supaya pesannya terlihat.
+      setPlaying(null);
+      setPractice(null);
       setNotice({ text: t.path.loadCardsError });
-    } finally {
-      setBusy(false);
     }
-  }, [t, levelTimer]);
+    setOpening(null);
+  }, [t]);
+
+  const start = useCallback((map: PathMap, node: PathNode) => openPack(node.volume.theme, async () => {
+    const cards = node.kind === "level"
+      ? await fetchTopicCards(node.topic.id, node.level.stage)
+      : pickExamCards(await fetchTopicCards(node.topic.id));
+    if (cards.length === 0) throw new Error("tidak ada kartu");
+    return cards;
+  }, (cards) => {
+    setPractice(null);
+    setPlaying({
+      node,
+      cards,
+      // Timer level pilihan pemain; kalau habis, soal dihitung salah dan
+      // pembahasan dibuka. Ujian bab selalu berwaktu.
+      timer: node.kind === "level" ? levelTimerSettings(levelTimer) : { seconds: SECONDS_PER_CARD, autoAdvance: true },
+      attempt: Date.now(),
+    });
+  }), [openPack, levelTimer]);
 
   useEffect(() => { startRef.current = start; }, [start]);
   useEffect(() => { openRef.current = openFromDetail; });
 
-  const startPractice = useCallback(async (volume: PathVolume, deck: PracticeDeck) => {
-    setBusy(true);
-    setNotice(null);
-    try {
-      const cards = await fetchDeckCards(volume.id, deck.slug);
-      if (cards.length === 0) {
-        buyRef.current(t.path.typeLocked);
-        return;
-      }
-      setPractice({
-        source: { volume, deck },
-        cards,
-        deckCards: cards,
-        attempt: Date.now(),
-        sample: !volume.owned && cards.length < deck.total,
-      });
-    } catch (cause) {
-      console.error("[jalur] gagal membuka dek per jenis soal", cause);
-      setNotice({ text: t.path.loadCardsError });
-    } finally {
-      setBusy(false);
+  const startPractice = useCallback((volume: PathVolume, deck: PracticeDeck) => openPack(volume.theme, () => fetchDeckCards(volume.id, deck.slug), (cards) => {
+    if (cards.length === 0) {
+      buyRef.current(t.path.typeLocked);
+      return;
     }
-  }, [t]);
+    setPractice({
+      source: { volume, deck },
+      cards,
+      deckCards: cards,
+      attempt: Date.now(),
+      sample: !volume.owned && cards.length < deck.total,
+    });
+  }), [openPack, t]);
 
-  const startMixed = useCallback(async (map: PathMap) => {
-    setBusy(true);
-    setNotice(null);
-    try {
-      const { cards, volumeOf, topicOf } = await fetchMixedCards(map);
-      if (cards.length === 0) throw new Error("tidak ada kartu");
-      setPractice({ cards, deckCards: cards, attempt: Date.now(), sample: false, volumeOf, topicOf, trial: isTrialing(map) });
-    } catch (cause) {
-      console.error("[jalur] gagal membuka latihan campuran", cause);
-      // Dari layar selesai ("Acak lagi"): kembali ke peta supaya pesannya terlihat.
-      setPractice(null);
-      setNotice({ text: t.path.loadCardsError });
-    } finally {
-      setBusy(false);
+  const startMixed = useCallback((map: PathMap) => openPack(map.theme, async () => {
+    const mixed = await fetchMixedCards(map);
+    if (mixed.cards.length === 0) throw new Error("tidak ada kartu");
+    return mixed;
+  }, ({ cards, volumeOf, topicOf }) => {
+    setPractice({ cards, deckCards: cards, attempt: Date.now(), sample: false, volumeOf, topicOf, trial: isTrialing(map) });
+  }), [openPack]);
+
+  /** Keluar dari layar main. */
+  function leavePlay() {
+    openingId.current++;
+    setOpening(null);
+    setAutoPending(false);
+    setPractice(null);
+    setPlaying(null);
+    // Dimulai dari episode di halaman detail: keluar kembali ke sana.
+    if (fromDetail.current && !embed) {
+      if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
+      else navigate(`/seri/${slug}`, { replace: true });
     }
-  }, [t]);
+    fromDetail.current = false;
+  }
 
   useEffect(() => {
     mixedRef.current = (map) => {
@@ -410,9 +428,21 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
     ? <button type="button" onClick={() => goBuy()} className={cn("w-full text-left", className)}>{children}</button>
     : <Link to={`/seri/${slug}`} className={className}>{children}</Link>;
 
+  // Tampil di atas layar yang sedang dibuka, sampai layar mainnya siap.
+  const pack = (opening || autoPending) && (
+    <PackScreen
+      theme={opening ?? map?.theme ?? cachedPremiumCatalog()?.find((series) => series.slug === slug)?.volumes[0]?.theme}
+      seriesSlug={slug}
+      quizMode
+      onExit={leavePlay}
+    />
+  );
+
   if (practice && map) {
     const { source, cards, attempt, sample, review } = practice;
     return (
+      <>
+      {pack}
       <LocalPlay
         key={attempt}
         theme={source?.volume.theme ?? map.theme}
@@ -430,7 +460,6 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
             map={state.map}
             practice={practice}
             results={results}
-            busy={busy}
             onBuy={() => goBuy("trial_result")}
             onReview={(wrong) => setPractice({ ...practice, cards: wrong, attempt: Date.now(), review: true })}
             onFree={(node) => { setPractice(null); start(map, node); }}
@@ -442,7 +471,6 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
             theme={source?.volume.theme ?? map.theme}
             practice={practice}
             results={results}
-            busy={busy}
             onRetry={() => !source ? startMixed(map) : setPractice({ ...practice, cards: practice.deckCards, attempt: Date.now(), review: false })}
             onReview={(wrong) => setPractice({ ...practice, cards: wrong, attempt: Date.now(), review: true })}
             onBack={() => setPractice(null)}
@@ -451,6 +479,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
           />
         )}
       />
+      </>
     );
   }
 
@@ -461,6 +490,8 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
       : node.kind === "level" ? t.path.level(node.level.stage)
       : t.path.exam;
     return (
+      <>
+      {pack}
       <LocalPlay
         key={attempt}
         theme={theme}
@@ -471,17 +502,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
         badge={label}
         timer={timer}
         quiz
-        onExit={() => {
-          // Dimulai dari episode di halaman detail: keluar kembali ke sana.
-          if (fromDetail.current && !embed) {
-            fromDetail.current = false;
-            if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
-            else navigate(`/seri/${slug}`, { replace: true });
-            return;
-          }
-          fromDetail.current = false;
-          setPlaying(null);
-        }}
+        onExit={leavePlay}
         renderDone={(results) => review ? (
           <ReviewDone
             seriesSlug={slug}
@@ -513,11 +534,8 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
           />
         )}
       />
+      </>
     );
-  }
-
-  if (autoPending) {
-    return <div className="flex min-h-dvh items-center justify-center bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-6"><CardLoader label={t.path.opening} /></div>;
   }
 
   const lastVolume = (map?.volumes.length ?? 1) - 1;
@@ -578,7 +596,6 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
         volume={volume}
         topic={topic}
         flat={flat}
-        disabled={busy}
         highlight={nextStep?.kind === "play" && nextStep.node.kind === "level" && nextStep.node.topic.id === topic.id ? nextStep.node.level.stage : null}
         onLevel={(level) => openLevel(map, volume, topic, level)}
         onExam={() => openExam(map, volume, topic)}
@@ -591,6 +608,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
       style={map ? deckThemeVars(map.theme) : undefined}
       className="relative isolate min-h-dvh bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-4 py-8 pb-32"
     >
+      {pack}
       <div className="mx-auto max-w-screen-sm space-y-5">
         {embed ? embed.top : <BackLink href={`/seri/${slug}`} right={<LanguageSwitcher />}>{map?.name ?? "FlipCard"}</BackLink>}
         {state.status === "loading" ? <CardLoader label={t.path.loading} /> :
@@ -607,8 +625,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                         trial={trial}
                         freeCount={freeNode?.level.cardTotal ?? 0}
                         topicName={freeNode?.topic.name ?? ""}
-                        busy={busy}
-                        onFree={() => { if (freeNode) start(map, freeNode); }}
+                                    onFree={() => { if (freeNode) start(map, freeNode); }}
                         onBuy={() => goBuy("trial_result")}
                       />
                     ) : (
@@ -617,11 +634,10 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                         title={!trialing ? t.path.playNow : isExamSeries(slug) ? t.trialTest.start : t.trialTest.startGeneral}
                         badge={trialing ? t.path.free : undefined}
                         hint={trialing ? t.trialTest.startHint(MIXED_MAX_CARDS) : t.path.playNowHint(MIXED_MAX_CARDS, levelTimer || null)}
-                        disabled={busy}
-                        onClick={() => startMixed(map)}
+                                        onClick={() => startMixed(map)}
                       />
                     )}
-                    {!trialing && <PlayNext map={map} disabled={busy} onStart={(node) => start(map, node)} />}
+                    {!trialing && <PlayNext map={map} onStart={(node) => start(map, node)} />}
                   </div>
                   {embed.middle}
                 </>
@@ -689,8 +705,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
                         <li key={deck.slug}>
                           <button
                             type="button"
-                            disabled={busy}
-                            onClick={() => (volume.owned ? startPractice(volume, deck) : lockedTap(map))}
+                                                onClick={() => (volume.owned ? startPractice(volume, deck) : lockedTap(map))}
                             className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm transition-transform active:scale-[0.99] disabled:opacity-60"
                           >
                             <span className="min-w-0 flex-1 space-y-1">
@@ -755,7 +770,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
 
       {embed?.bar}
 
-      {(notice || busy) && (
+      {notice && (
         <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <m.div
             initial={{ opacity: 0, y: 16 }}
@@ -763,24 +778,20 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
             role="status"
             className="mx-auto flex max-w-screen-sm items-center gap-3 rounded-2xl bg-neutral-900 px-4 py-3 text-sm text-white shadow-xl"
           >
-            {busy ? <span className="flex-1">{t.path.loading}</span> : (
-              <>
-                <span className="flex-1">{notice?.text}</span>
-                {notice?.trial && map && (
-                  <button type="button" onClick={() => startMixed(map)} className="shrink-0 cursor-pointer rounded-full bg-white px-4 py-2 font-semibold text-neutral-900">
-                    {t.trialTest.lockedStart}
-                  </button>
-                )}
-                {notice?.buy && (
-                  embed
-                    ? <button type="button" onClick={() => goBuy()} className="shrink-0 font-semibold text-amber-300">{t.path.buy}</button>
-                    : <Link to={`/seri/${slug}`} className="shrink-0 font-semibold text-amber-300">{t.path.buy}</Link>
-                )}
-                <button type="button" onClick={() => setNotice(null)} aria-label={t.path.close} className="shrink-0">
-                  <X className="size-4" />
-                </button>
-              </>
+            <span className="flex-1">{notice.text}</span>
+            {notice.trial && map && (
+              <button type="button" onClick={() => startMixed(map)} className="shrink-0 cursor-pointer rounded-full bg-white px-4 py-2 font-semibold text-neutral-900">
+                {t.trialTest.lockedStart}
+              </button>
             )}
+            {notice.buy && (
+              embed
+                ? <button type="button" onClick={() => goBuy()} className="shrink-0 font-semibold text-amber-300">{t.path.buy}</button>
+                : <Link to={`/seri/${slug}`} className="shrink-0 font-semibold text-amber-300">{t.path.buy}</Link>
+            )}
+            <button type="button" onClick={() => setNotice(null)} aria-label={t.path.close} className="shrink-0">
+              <X className="size-4" />
+            </button>
           </m.div>
         </div>
       )}
@@ -795,7 +806,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
  * Di bawahnya selalu ada jalan ke daftar topik, karena daftarnya sendiri
  * baru terlihat setelah kartu beli.
  */
-function PlayNext({ map, disabled, onStart }: { map: PathMap; disabled: boolean; onStart: (node: PathNode) => void }) {
+function PlayNext({ map, onStart }: { map: PathMap; onStart: (node: PathNode) => void }) {
   const t = useT();
   const toTopics = () => document.getElementById("pilih-topik")?.scrollIntoView({ behavior: "smooth", block: "start" });
   const step = countStars(map).earned > 0 ? findNextStep(map) : null;
@@ -811,7 +822,6 @@ function PlayNext({ map, disabled, onStart }: { map: PathMap; disabled: boolean;
             : node.level.stage === 1 ? t.path.playStart(1) : t.path.playNextLevel(node.level.stage)}
           hint={node.topic.name}
           icon={<Medal className="size-5" />}
-          disabled={disabled}
           onClick={() => onStart(node)}
         />
       )}
@@ -838,12 +848,11 @@ function freeLevel(map: PathMap, trial: Trial): Extract<PathNode, { kind: "level
 }
 
 /** Tes gratis selesai: simpan hasilnya sekali, lalu tampilkan hasil dan tawaran. */
-function TrialOutcome({ map: raw, practice, results, busy, onBuy, onReview, onFree, onBack }: {
+function TrialOutcome({ map: raw, practice, results, onBuy, onReview, onFree, onBack }: {
   /** Peta dari server, sebelum level gratisnya dibatasi. */
   map: PathMap;
   practice: Practice;
   results: Record<string, boolean>;
-  busy: boolean;
   onBuy: () => void;
   onReview: (wrong: GameCard[]) => void;
   onFree: (node: PathNode) => void;
@@ -867,7 +876,7 @@ function TrialOutcome({ map: raw, practice, results, busy, onBuy, onReview, onFr
         trial={trial}
         priceIdr={raw.priceIdr}
         freeCount={node?.level.cardTotal ?? 0}
-        busy={busy}
+        hero={<WonFan cards={cards} results={results} seriesSlug={raw.slug} />}
         onBuy={onBuy}
         onFree={() => { if (node) onFree(node); }}
         onBack={() => onBack(Math.max(0, raw.volumes.findIndex((volume) => volume.id === trial.weakestId)))}
@@ -982,7 +991,6 @@ function TopicPath({
   volume,
   topic,
   flat = false,
-  disabled,
   highlight,
   onLevel,
   onExam,
@@ -991,7 +999,6 @@ function TopicPath({
   topic: PathTopic;
   /** Di dalam kartu chapter: tanpa kartu sendiri. */
   flat?: boolean;
-  disabled: boolean;
   /** Level yang jadi langkah berikutnya di seluruh jalur; hanya ia yang berdenyut. */
   highlight: number | null;
   onLevel: (level: PathLevel) => void;
@@ -1049,8 +1056,7 @@ function TopicPath({
                 )}
                 <button
                   type="button"
-                  disabled={disabled}
-                  onClick={() => onLevel(level)}
+                          onClick={() => onLevel(level)}
                   aria-label={`${t.path.level(level.stage)} · ${t.path.levelCards(level.cardTotal)}${!access ? ` · ${t.path.lockedPaid}` : ""}`}
                   className={cn(
                     "relative flex size-12 cursor-pointer items-center justify-center rounded-full text-base font-bold transition-transform hover:scale-105 active:scale-95",
@@ -1077,8 +1083,7 @@ function TopicPath({
         <li className="relative flex flex-1 flex-col items-center gap-1">
           <button
             type="button"
-            disabled={disabled}
-            onClick={onExam}
+              onClick={onExam}
             aria-label={`${t.path.exam} · ${t.path.examHint(topic.exam.cardTotal)}`}
             className={cn(
               "flex size-12 cursor-pointer items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95",
@@ -1285,6 +1290,7 @@ function PathDone({
   return (
     <div style={deckThemeVars(theme)} className={cn("flex min-h-dvh justify-center overflow-y-auto bg-gradient-to-br px-6 py-10", deckThemeStyle(theme).finish)}>
       <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="my-auto w-full max-w-md space-y-5 text-center">
+        <WonFan cards={cards} results={results} seriesSlug={seriesSlug} />
         <div className="flex justify-center gap-2" aria-label={`${stars}/3`}>
           {[1, 2, 3].map((value) => (
             <m.span
@@ -1409,7 +1415,7 @@ function ReviewDone({
   return (
     <div style={deckThemeVars(theme)} className={cn("flex min-h-dvh justify-center overflow-y-auto bg-gradient-to-br px-6 py-10", deckThemeStyle(theme).finish)}>
       <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="my-auto w-full max-w-md space-y-5 text-center">
-        <div className="text-6xl">{correct === total ? seriesIcon(seriesSlug) : "📚"}</div>
+        <WonFan cards={cards} results={results} seriesSlug={seriesSlug} fallback={<div className="text-6xl">📚</div>} />
         <h1 className="text-3xl font-bold">{correct === total ? t.path.reviewAllRight : t.path.reviewDone}</h1>
         <p className="text-muted-foreground">{t.path.reviewBody(correct, total)}</p>
         <DailyProgress outcome={activity} />
@@ -1435,7 +1441,6 @@ function PracticeDone({
   theme,
   practice,
   results,
-  busy,
   onRetry,
   onReview,
   onBack,
@@ -1446,7 +1451,6 @@ function PracticeDone({
   theme: PathMap["theme"];
   practice: Practice;
   results: Record<string, boolean>;
-  busy: boolean;
   onRetry: () => void;
   onReview: (wrong: GameCard[]) => void;
   onBack: () => void;
@@ -1472,11 +1476,10 @@ function PracticeDone({
     .filter((item) => !item.volume.owned && item.correct < item.total)
     .sort((a, b) => a.correct / a.total - b.correct / b.total)[0];
   const allQuestions = map.volumes.reduce((sum, volume) => sum + volumeTotal(map, volume), 0);
-  const good = total > 0 && correct / total >= PASS_PERCENT / 100;
   return (
     <div style={deckThemeVars(theme)} className={cn("flex min-h-dvh justify-center overflow-y-auto bg-gradient-to-br px-6 py-10", deckThemeStyle(theme).finish)}>
       <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="my-auto w-full max-w-md space-y-5 text-center">
-        <div className="text-6xl">{good ? seriesIcon(map.slug) : "📚"}</div>
+        <WonFan cards={cards} results={results} seriesSlug={map.slug} fallback={<div className="text-6xl">📚</div>} />
         <div className="space-y-1">
           <p className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">{deck?.name ?? t.path.mixed}</p>
           <p className="text-5xl font-extrabold tabular-nums">{correct}/{total}</p>
@@ -1516,7 +1519,7 @@ function PracticeDone({
           {sample && deck && (
             <Button size="lg" className="w-full rounded-full" onClick={onBuy}>{t.path.typeUnlock(deck.total)}</Button>
           )}
-          <Button size="lg" variant={sample || showOffer ? "outline" : "default"} className="w-full rounded-full" disabled={busy} onClick={onRetry}>
+          <Button size="lg" variant={sample || showOffer ? "outline" : "default"} className="w-full rounded-full" onClick={onRetry}>
             {deck ? <RotateCcw className="size-4" /> : <Shuffle className="size-4" />}{deck ? t.path.typeRetry : showOffer ? t.path.mixedRetryFree : t.path.mixedRetry}
           </Button>
           <button type="button" onClick={onBack} className={buttonVariants({ variant: "ghost", className: "w-full rounded-full" })}>

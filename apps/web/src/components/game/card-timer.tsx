@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Pause, RotateCcw, Timer } from "lucide-react";
+import { ClockSweep } from "@/components/game/clock-sweep";
 import { playSound } from "@/lib/game/sounds";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
@@ -26,6 +28,7 @@ export function CardTimer({
   running,
   onExpire,
   controls = true,
+  clockHost = null,
 }: {
   seconds: number;
   /**
@@ -36,6 +39,8 @@ export function CardTimer({
   /** Timer berjalan sejak kartu dibuka sampai soalnya terjawab. */
   running: boolean;
   onExpire: () => void;
+  /** Elemen latar tempat jam yang berputar digambar (lihat PlaySky). */
+  clockHost?: HTMLElement | null;
 }) {
   const t = useT();
   const [remainingMs, setRemainingMs] = useState(seconds * 1000);
@@ -95,6 +100,10 @@ export function CardTimer({
 
   return (
     <div className="shrink-0 flex items-center gap-1">
+      {clockHost && createPortal(
+        <ClockSweep left={remainingMs / (seconds * 1000)} hurry={warning} stopped={!running || paused} />,
+        clockHost
+      )}
       <button
         type="button"
         onClick={() => controls && running && !expired && setPaused((p) => !p)}
@@ -113,8 +122,8 @@ export function CardTimer({
           expired
             ? "bg-destructive text-white"
             : warning
-              ? "bg-destructive/15 text-destructive animate-pulse"
-              : "bg-white/70 text-foreground",
+              ? "bg-white text-destructive animate-pulse"
+              : "bg-white/80 text-foreground",
           !running && !expired && "opacity-60"
         )}
       >

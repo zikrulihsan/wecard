@@ -13,7 +13,6 @@ const initialState = {
   selectedSections: [],
   cards: [] as GameCard[],
   currentIndex: 0,
-  isCardRevealed: false,
   isAnswerRevealed: false,
   results: {} as Record<string, boolean>,
   skippedCardIds: [] as string[],
@@ -38,7 +37,6 @@ export const useGameStore = create<GameStore>()(
           selectedSections: sections,
           cards,
           currentIndex: 0,
-          isCardRevealed: false,
           isAnswerRevealed: false,
           results: {},
           skippedCardIds: [],
@@ -49,9 +47,7 @@ export const useGameStore = create<GameStore>()(
         });
       },
 
-      revealCard: () => set({ isCardRevealed: true }),
-
-      revealAnswer: () => set({ isCardRevealed: true, isAnswerRevealed: true }),
+      revealAnswer: () => set({ isAnswerRevealed: true }),
 
       recordResult: (cardId, correct) =>
         set({ results: { ...get().results, [cardId]: correct } }),
@@ -63,7 +59,6 @@ export const useGameStore = create<GameStore>()(
 
         set({
           currentIndex: currentIndex + 1,
-          isCardRevealed: false,
           isAnswerRevealed: false,
           completedCardIds: completedCardIds.includes(current.id)
             ? completedCardIds
@@ -76,7 +71,6 @@ export const useGameStore = create<GameStore>()(
         if (currentIndex === 0) return;
         set({
           currentIndex: currentIndex - 1,
-          isCardRevealed: false,
           isAnswerRevealed: false,
         });
       },
@@ -88,7 +82,6 @@ export const useGameStore = create<GameStore>()(
 
         set({
           currentIndex: currentIndex + 1,
-          isCardRevealed: false,
           isAnswerRevealed: false,
           skippedCardIds: [...skippedCardIds, current.id],
         });
