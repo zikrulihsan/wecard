@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { m, useMotionValue, useTransform, type Variants } from "framer-motion";
-import { CardBack } from "@/components/game/card-back";
+import type { GameCard } from "@flipcard/types";
+import { CardPreview } from "@/components/cards/card-display";
 import { CARD_AREA_CLASS, cardSizeClass } from "@/lib/cards/size";
 import { cn } from "@/lib/utils";
 
@@ -21,8 +22,8 @@ const TILT_DEGREES = [-16, 16];
 const variants: Variants = {
   enter: ({ direction, still }: CardMove) =>
     still ? { opacity: 0 }
-      // Maju: naik dari tumpukan di bawahnya. Mundur: kembali dari kiri.
-      : direction > 0 ? { opacity: 1, scale: 0.965, y: 8 }
+      // Maju: naik dari tempatnya di tumpukan (lihat stackTransform). Mundur: kembali dari kiri.
+      : direction > 0 ? { opacity: 1, scale: 0.965, y: 15 }
       : { opacity: 0, scale: 0.96, x: -56 },
   center: { opacity: 1, scale: 1, x: 0, y: 0, zIndex: 1, transition: { duration: 0.22, ease: "easeOut" } },
   exit: ({ direction, speed, still }: CardMove) => {
@@ -94,27 +95,31 @@ export function PlayCard({
   );
 }
 
-/** Kartu-kartu berikutnya yang mengintip di bawah kartu yang sedang dimainkan. */
-export function CardStack({ remaining, quizMode, art, cardClass }: {
-  remaining: number;
+/** Dua kartu berikutnya, terlihat di bawah kartu yang sedang dimainkan. */
+export function CardStack({ cards, index, quizMode, strip }: {
+  cards: GameCard[];
+  /** Kartu yang sedang dimainkan. */
+  index: number;
   quizMode: boolean;
-  art?: string;
-  cardClass: string;
+  strip?: string;
 }) {
   return (
     <div aria-hidden className={cn("pointer-events-none", CARD_AREA_CLASS)}>
       <div className={cn("relative", cardSizeClass(quizMode))}>
-        {[2, 1].map((depth) => (
-          <div
-            key={depth}
-            className={cn("absolute inset-0 rounded-3xl shadow-md transition-opacity duration-300", remaining < depth && "opacity-0")}
-            // Tepi bawahnya terlihat 7px per kartu, berapa pun tinggi kartunya.
-            style={{ transform: `translateY(${depth * 7}px) scaleX(${1 - depth * 0.035})` }}
-          >
-            <CardBack art={art} cardClass={cardClass} className="rounded-3xl" />
-          </div>
-        ))}
+        {[2, 1].map((depth) => {
+          const card = cards[index + depth];
+          return card && (
+            <div key={card.id} className="absolute inset-0 rounded-3xl shadow-md" style={{ transform: stackTransform(depth) }}>
+              <CardPreview card={card} quizMode={quizMode} strip={strip} />
+            </div>
+          );
+        })}
       </div>
     </div>
   );
+}
+
+/** Tepi bawahnya terlihat 7px per kartu, berapa pun tinggi kartunya. */
+function stackTransform(depth: number) {
+  return `translateY(calc(${depth * 7}px + ${depth * 1.75}%)) scale(${1 - depth * 0.035})`;
 }

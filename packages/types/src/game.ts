@@ -51,7 +51,6 @@ export interface GameSessionState {
   selectedSections: string[];
   cards: GameCard[];
   currentIndex: number;
-  isCardRevealed: boolean;
   /** Sisi jawaban kartu kuis sedang terbuka. */
   isAnswerRevealed: boolean;
   /**
@@ -80,7 +79,6 @@ export interface GameStore extends GameSessionState {
     timer: CardTimerSettings,
     seriesSlug?: string
   ) => void;
-  revealCard: () => void;
   revealAnswer: () => void;
   recordResult: (cardId: string, correct: boolean) => void;
   nextCard: () => void;

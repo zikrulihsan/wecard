@@ -1,9 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { m, useReducedMotion } from "framer-motion";
-import type { DeckTheme, GameCard } from "@flipcard/types";
-import { CardBack } from "@/components/game/card-back";
+import type { GameCard } from "@flipcard/types";
+import { CardPreview } from "@/components/cards/card-display";
 import { scoreQuiz } from "@/components/game/quiz-score";
-import { deckThemeStyle } from "@/lib/deck-theme";
 import { playSound } from "@/lib/game/sounds";
 import { seriesCover } from "@/lib/series-covers";
 
@@ -12,6 +11,16 @@ const MAX_CARDS = 10;
 const TALK_CARDS = 5;
 const START_MS = 250;
 const STEP_MS = 120;
+
+/** Kartu digambar seukuran di layar main, lalu dikecilkan ke lebar 72px. */
+const CARD_WIDTH = 342;
+const CARD_SCALE = 72 / CARD_WIDTH;
+
+/** Kartu yang dijawab benar, atau kartu pertama di deck obrolan. */
+function fanCards(cards: GameCard[], results: Record<string, boolean>) {
+  const won = scoreQuiz(cards, results).total > 0 ? cards.filter((card) => results[card.id] === true) : cards;
+  return won.slice(0, fanCount(cards, results));
+}
 
 function fanCount(cards: GameCard[], results: Record<string, boolean>) {
   const { correct, total } = scoreQuiz(cards, results);
@@ -29,17 +38,16 @@ export function WonFan({
   cards,
   results,
   seriesSlug,
-  theme,
   fallback = null,
 }: {
   cards: GameCard[];
   results: Record<string, boolean>;
   seriesSlug?: string;
-  theme: DeckTheme;
   fallback?: ReactNode;
 }) {
   const reduceMotion = useReducedMotion();
-  const count = fanCount(cards, results);
+  const shown = fanCards(cards, results);
+  const count = shown.length;
   const [silent] = useState(reduceMotion);
 
   useEffect(() => {
@@ -53,18 +61,20 @@ export function WonFan({
   const spread = Math.min(13, 64 / Math.max(count - 1, 1));
   return (
     <div aria-hidden className="relative mx-auto h-32 w-full max-w-xs">
-      {Array.from({ length: count }, (_, i) => {
+      {shown.map((card, i) => {
         const angle = (i - (count - 1) / 2) * spread;
         return (
           <m.div
-            key={i}
+            key={card.id}
             className="absolute left-1/2 top-4 -ml-9 h-24 w-18 rounded-xl shadow-md"
             style={{ transformOrigin: "50% 190%" }}
             initial={reduceMotion ? false : { opacity: 0, y: 160, rotate: angle - 25, scale: 0.6 }}
             animate={{ opacity: 1, y: 0, rotate: angle, scale: 1 }}
             transition={{ type: "spring", stiffness: 320, damping: 22, delay: (START_MS + i * STEP_MS) / 1000 }}
           >
-            <CardBack art={seriesCover(seriesSlug ?? "")?.image} cardClass={deckThemeStyle(theme).card} className="rounded-xl" />
+            <div className="absolute left-0 top-0 origin-top-left" style={{ width: CARD_WIDTH, height: CARD_WIDTH * (4 / 3), transform: `scale(${CARD_SCALE})` }}>
+              <CardPreview card={card} strip={seriesCover(seriesSlug ?? "")?.banner} />
+            </div>
           </m.div>
         );
       })}

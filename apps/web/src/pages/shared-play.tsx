@@ -277,7 +277,7 @@ function DoneScreen({
         animate={{ opacity: 1, y: 0 }}
         className="w-full max-w-md space-y-6 text-center"
       >
-        <WonFan cards={cards} results={results} theme={deck.theme} fallback={<div className="text-7xl">🎉</div>} />
+        <WonFan cards={cards} results={results} fallback={<div className="text-7xl">🎉</div>} />
         <h1 className="text-3xl font-bold">{t.share.doneTitle(playerName)}</h1>
         {total > 0 ? (
           <QuizScore {...score} />

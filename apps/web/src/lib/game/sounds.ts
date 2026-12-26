@@ -10,6 +10,7 @@ import pop from "@/assets/sounds/pop.mp3";
 import slide1 from "@/assets/sounds/slide-1.mp3";
 import slide2 from "@/assets/sounds/slide-2.mp3";
 import tap from "@/assets/sounds/tap.mp3";
+import tear from "@/assets/sounds/tear.mp3";
 import tick from "@/assets/sounds/tick.mp3";
 
 /**
@@ -18,7 +19,7 @@ import tick from "@/assets/sounds/tick.mp3";
  * diatur dengan mengubah kecepatan putar, jadi cukup satu rekaman per alat.
  */
 export type SoundName =
-  | "shuffle" | "flip" | "slide" | "tap"
+  | "tear" | "shuffle" | "flip" | "slide" | "tap"
   | "correct" | "wrong" | "tick" | "timeUp"
   | "count" | "done" | "doneEmoji" | "doneSoft";
 
@@ -104,7 +105,7 @@ function unlockSound() {
 // ---- Rekaman ----
 
 const FILES = {
-  fan, flip1, flip2, flip3, glockF7, kalimbaC4, kalimbaC5, pop, slide1, slide2, tap, tick,
+  fan, flip1, flip2, flip3, glockF7, kalimbaC4, kalimbaC5, pop, slide1, slide2, tap, tear, tick,
 };
 type Sample = keyof typeof FILES;
 export type Samples = Partial<Record<Sample, AudioBuffer>>;
@@ -190,6 +191,9 @@ export function scheduleSound(ctx: BaseAudioContext, from: Samples, name: SoundN
     play("glockF7", delay, volume, 2 ** ((note - 29) / 12));
 
   switch (name) {
+    case "tear":
+      play("tear", 0, 0.2);
+      break;
     case "shuffle":
       card(["slide1", "slide2"], 0, 0.28);
       break;

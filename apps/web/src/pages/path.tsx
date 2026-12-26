@@ -868,7 +868,7 @@ function TrialOutcome({ map: raw, practice, results, busy, onBuy, onReview, onFr
         priceIdr={raw.priceIdr}
         freeCount={node?.level.cardTotal ?? 0}
         busy={busy}
-        hero={<WonFan cards={cards} results={results} seriesSlug={raw.slug} theme={raw.theme} />}
+        hero={<WonFan cards={cards} results={results} seriesSlug={raw.slug} />}
         onBuy={onBuy}
         onFree={() => { if (node) onFree(node); }}
         onBack={() => onBack(Math.max(0, raw.volumes.findIndex((volume) => volume.id === trial.weakestId)))}
@@ -1286,7 +1286,7 @@ function PathDone({
   return (
     <div style={deckThemeVars(theme)} className={cn("flex min-h-dvh justify-center overflow-y-auto bg-gradient-to-br px-6 py-10", deckThemeStyle(theme).finish)}>
       <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="my-auto w-full max-w-md space-y-5 text-center">
-        <WonFan cards={cards} results={results} seriesSlug={seriesSlug} theme={theme} />
+        <WonFan cards={cards} results={results} seriesSlug={seriesSlug} />
         <div className="flex justify-center gap-2" aria-label={`${stars}/3`}>
           {[1, 2, 3].map((value) => (
             <m.span
@@ -1411,7 +1411,7 @@ function ReviewDone({
   return (
     <div style={deckThemeVars(theme)} className={cn("flex min-h-dvh justify-center overflow-y-auto bg-gradient-to-br px-6 py-10", deckThemeStyle(theme).finish)}>
       <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="my-auto w-full max-w-md space-y-5 text-center">
-        <WonFan cards={cards} results={results} seriesSlug={seriesSlug} theme={theme} fallback={<div className="text-6xl">📚</div>} />
+        <WonFan cards={cards} results={results} seriesSlug={seriesSlug} fallback={<div className="text-6xl">📚</div>} />
         <h1 className="text-3xl font-bold">{correct === total ? t.path.reviewAllRight : t.path.reviewDone}</h1>
         <p className="text-muted-foreground">{t.path.reviewBody(correct, total)}</p>
         <DailyProgress outcome={activity} />
@@ -1477,7 +1477,7 @@ function PracticeDone({
   return (
     <div style={deckThemeVars(theme)} className={cn("flex min-h-dvh justify-center overflow-y-auto bg-gradient-to-br px-6 py-10", deckThemeStyle(theme).finish)}>
       <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="my-auto w-full max-w-md space-y-5 text-center">
-        <WonFan cards={cards} results={results} seriesSlug={map.slug} theme={theme} fallback={<div className="text-6xl">📚</div>} />
+        <WonFan cards={cards} results={results} seriesSlug={map.slug} fallback={<div className="text-6xl">📚</div>} />
         <div className="space-y-1">
           <p className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">{deck?.name ?? t.path.mixed}</p>
           <p className="text-5xl font-extrabold tabular-nums">{correct}/{total}</p>

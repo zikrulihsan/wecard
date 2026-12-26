@@ -12,7 +12,7 @@ import { SoundToggle } from "@/components/game/sound-toggle";
 import { ExitConfirm } from "@/components/game/exit-confirm";
 import { Button } from "@/components/ui/button";
 import { trackPlayComplete, trackPlayStart, type PlayInfo } from "@/lib/analytics";
-import { hasBackSide, isAnswered, skipsCover } from "@/lib/cards/formats";
+import { hasBackSide, isAnswered } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
 import { isCalm } from "@/lib/game/atmosphere";
 import { playSound, prepareSounds } from "@/lib/game/sounds";
@@ -72,7 +72,6 @@ export function LocalPlay({
   const [dealt, setDealt] = useState(false);
   const [index, setIndex] = useState(0);
   useLockPageBounce();
-  const [coverOpened, setRevealed] = useState(false);
   // Per kartu, bukan satu nilai: kartu yang sedang keluar layar masih bisa
   // meminta pembahasannya dibuka, dan itu tidak boleh membuka kartu berikutnya.
   const [openAnswers, setOpenAnswers] = useState<Record<string, true>>({});
@@ -104,15 +103,12 @@ export function LocalPlay({
   }
 
   const card = cards[index];
-  // Kartu berjawaban tidak bersampul — soalnya langsung tampil.
-  const revealed = coverOpened || skipsCover(card.cardType);
   const answerRevealed = openAnswers[card.id] === true;
   const revealAnswer = () => setOpenAnswers((value) => ({ ...value, [card.id]: true }));
-  const awaitingAnswer = revealed && hasBackSide(card.cardType) && !answerRevealed;
+  const awaitingAnswer = hasBackSide(card.cardType) && !answerRevealed;
   const goNext = (speed?: number) => {
     playSound("slide");
     setMove({ direction: 1, speed, still: Boolean(reduceMotion) });
-    setRevealed(false);
     setOpenAnswers({});
     setIndex((value) => value + 1);
   };
@@ -120,13 +116,12 @@ export function LocalPlay({
     if (index === 0) return;
     playSound("slide");
     setMove({ direction: -1, speed, still: Boolean(reduceMotion) });
-    setRevealed(false);
     setOpenAnswers({});
     setIndex((value) => value - 1);
   };
   // Belum ada yang dimainkan: langsung keluar tanpa bertanya.
   const exit = () => {
-    if (index === 0 && !coverOpened && Object.keys(results).length === 0) onExit();
+    if (index === 0 && !answerRevealed && Object.keys(results).length === 0) onExit();
     else setConfirmingExit(true);
   };
   const answered = results[card.id] !== undefined;
@@ -138,8 +133,8 @@ export function LocalPlay({
   // geser ke kanan kembali ke kartu sebelumnya.
   const shuffled = dealt || Boolean(reduceMotion);
   const picking = pickingId === card.id && !answered;
-  const canAdvance = shuffled && revealed && (quiz ? answerRevealed : !awaitingAnswer);
-  const canGoBack = !quiz && shuffled && revealed && index > 0;
+  const canAdvance = shuffled && (quiz ? answerRevealed : !awaitingAnswer);
+  const canGoBack = !quiz && shuffled && index > 0;
   const advance = (speed?: number) => {
     const now = Date.now();
     if (now - lastAdvanceRef.current < 400) return;
@@ -178,7 +173,7 @@ export function LocalPlay({
             // Waktu berhenti begitu soal dijawab atau dibuka jawabannya, dan
             // tidak berjalan selama kartu dikocok.
             clockHost={clockHost}
-            running={shuffled && revealed && !picking && !isAnswered(card.cardType, answerRevealed, results[card.id])}
+            running={shuffled && !picking && !isAnswered(card.cardType, answerRevealed, results[card.id])}
             controls={!quiz}
             onExpire={
               timer.autoAdvance ? () => goNext()
@@ -203,12 +198,12 @@ export function LocalPlay({
 
       <div className="relative z-10 min-h-0 flex-1">
         {!dealt && !reduceMotion ? (
-          <DeckShuffle label={quiz ? t.path.levelCards(cards.length) : t.game.deckCards(cards.length)} cardClass={style.card} art={cover?.image} quizMode={quiz} onDone={() => setDealt(true)} />
+          <DeckShuffle art={cover?.image} cardClass={style.card} label={quiz ? t.path.levelCards(cards.length) : t.game.deckCards(cards.length)} cards={cards} strip={cover?.banner} quizMode={quiz} onDone={() => setDealt(true)} />
         ) : (
         <>
-        <CardStack remaining={cards.length - index - 1} quizMode={quiz} art={cover?.image} cardClass={style.card} />
+        <CardStack cards={cards} index={index} quizMode={quiz} strip={cover?.banner} />
         {/* initial={false}: kartu pertama sudah "dibagikan" oleh animasi kocok
-            (kartu teratas dibalik dan membesar ke ukurannya), jadi muncul
+            (kartu teratas membesar ke ukurannya), jadi muncul
             tanpa animasi masuk lagi. */}
         <AnimatePresence initial={false} custom={move}>
           <PlayCard
@@ -226,16 +221,15 @@ export function LocalPlay({
           >
             <CardDisplay
               card={card}
-              isRevealed={revealed}
-              onFlip={() => setRevealed(true)}
+              isRevealed
+              onFlip={noop}
               isAnswerRevealed={answerRevealed}
               onRevealAnswer={() => revealAnswer()}
               language={language}
               result={results[card.id]}
               onResult={(correct) => setResults((value) => ({ ...value, [card.id]: correct }))}
               quizMode={quiz}
-              live={{ cardClass: style.card, art: cover?.image, strip: cover?.banner, calm: isCalm(seriesSlug) }}
-              dealIn={index > 0 && move.direction > 0}
+              live={{ strip: cover?.banner, calm: isCalm(seriesSlug) }}
               onPicking={() => setPickingId(card.id)}
               streak={correctStreak(cards, results, index - 1)}
             />
@@ -252,7 +246,7 @@ export function LocalPlay({
         }}
         className={cn("relative z-10 shrink-0 px-6 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]", !shuffled && "invisible")}
       >
-        {quiz && revealed ? (
+        {quiz ? (
           answered || answerRevealed ? (
             <>
               <Button onClick={() => advance()} size="lg" className="w-full rounded-full">
@@ -267,10 +261,6 @@ export function LocalPlay({
               {t.game.dontKnow}
             </Button>
           )
-        ) : !revealed ? (
-          <Button onClick={() => setRevealed(true)} size="lg" className="w-full rounded-full">
-            {t.game.openCard}
-          </Button>
         ) : (
           <div className="flex items-center gap-3">
             <Button

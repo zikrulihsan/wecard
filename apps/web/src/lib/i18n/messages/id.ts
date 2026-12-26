@@ -387,9 +387,6 @@ export const id = {
     quizWrong: "Belum tepat",
     quizSkipped: "Dilewati",
     quizPoints: (score: number, best: number) => `Pilihanmu ${score} poin · terbaik ${best} poin`,
-    quizYouPicked: (picked: string) => `Kamu pilih ${picked}`,
-    quizRightAnswer: "Jawaban benar",
-    quizBestAnswer: "Jawaban terbaik",
     quizPattern: "Pola:",
     wrong: (picked: string) => `Belum tepat — kamu pilih ${picked}`,
     scoredVerdict: (letter: string, score: number, best: number) =>
@@ -403,6 +400,7 @@ export const id = {
   },
 
   game: {
+    unwrapping: "Membuka bungkus…",
     shuffling: "Mengocok kartu",
     tapToShuffle: "Ketuk untuk mulai",
     skipShuffle: "Lewati",
@@ -432,7 +430,6 @@ export const id = {
     scoreSkipped: (count: number) => `${count} soal dilewati tanpa dinilai`,
     confirmExit: "Yakin keluar? Progres tidak akan disimpan.",
     keepPlaying: "Lanjut main",
-    openCard: "Buka Kartu",
     previousCard: "Kartu sebelumnya",
     showAnswer: "Lihat Jawaban",
     showStance: "Lihat Sisimu",

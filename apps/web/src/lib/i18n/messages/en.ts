@@ -359,9 +359,6 @@ export const en: Messages = {
     quizWrong: "Not quite",
     quizSkipped: "Skipped",
     quizPoints: (score: number, best: number) => `Your pick ${score} points · best ${best} points`,
-    quizYouPicked: (picked: string) => `You picked ${picked}`,
-    quizRightAnswer: "Correct answer",
-    quizBestAnswer: "Best answer",
     quizPattern: "Pattern:",
     wrong: (picked: string) => `Not quite — you picked ${picked}`,
     scoredVerdict: (letter: string, score: number, best: number) =>
@@ -375,6 +372,7 @@ export const en: Messages = {
   },
 
   game: {
+    unwrapping: "Opening the pack…",
     shuffling: "Shuffling the cards",
     tapToShuffle: "Tap to start",
     skipShuffle: "Skip",
@@ -405,7 +403,6 @@ export const en: Messages = {
       `${count} ${count === 1 ? "question" : "questions"} skipped without grading`,
     confirmExit: "Leave the game? Your progress won't be saved.",
     keepPlaying: "Keep playing",
-    openCard: "Open Card",
     previousCard: "Previous card",
     showAnswer: "See Answer",
     showStance: "See Your Side",

@@ -228,7 +228,7 @@ export default function SeriesPage() {
           <Finished key={volume.id} onFinish={() => markTried(volume.id, true)}>
           <div style={deckThemeVars(volume.theme)} className={cn("flex min-h-dvh items-center justify-center bg-gradient-to-br px-6", deckThemeStyle(volume.theme).finish)}>
             <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md space-y-5 text-center">
-              <WonFan cards={cards} results={results} seriesSlug={slug} theme={volume.theme} fallback={<div className="text-7xl">{seriesIcon(slug)}</div>} />
+              <WonFan cards={cards} results={results} seriesSlug={slug} fallback={<div className="text-7xl">{seriesIcon(slug)}</div>} />
               <h1 className="text-3xl font-bold">{t.premium.previewDoneTitle}</h1>
               <p className="leading-relaxed text-muted-foreground">{t.premium.previewDoneBody(volume.cardTotal - volume.previewCount)}</p>
               <Button size="lg" className="w-full rounded-full" onClick={() => { setPreview(null); openOffer("trial_result"); }}>{t.checkout.offerCta(formatIdr(series.priceIdr))}</Button>
