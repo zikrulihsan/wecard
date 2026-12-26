@@ -98,7 +98,7 @@
     {
      "slug": "perkiraan-terdekat",
      "name": "Perkiraan Terdekat",
-     "description": "Bulatkan ke angka mudah lalu pilih nilai yang paling mendekati.",
+     "description": "Tentukan angka mana yang aman dibulatkan dan mana yang harus dipertahankan, lalu pilih nilai terdekat.",
      "total": 20,
      "free": 2
     },

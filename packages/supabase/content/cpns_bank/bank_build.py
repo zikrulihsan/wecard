@@ -60,18 +60,36 @@ def number(text: str) -> float:
     return float(text.replace(".", "").replace(",", "."))
 
 
-def perkiraan_items(errors: list[str]) -> list[dict]:
-    items = []
-    for level, expr, options, key, explanation in bank_tiu.PERKIRAAN:
-        py = expr.replace(".", "").replace(",", ".").replace("×", "*").replace("÷", "/").replace("³", "**3").replace("²", "**2").replace("%", "/100").replace("−", "-")
-        py = re.sub(r"√([0-9.]+)", r"(\1**0.5)", py)
-        exact = eval(py, {})  # noqa: S307 (ekspresi angka dari data sendiri)
-        nearest = min(range(5), key=lambda i: abs(number(options[i]) - exact))
-        if nearest != key:
-            errors.append(f"perkiraan {expr}: terdekat {options[nearest]}, bukan {options[key]} (nilai {exact:.3f})")
-        items.append({"level": level, "pattern": bank_tiu.P_PT, "q": f"Nilai yang paling mendekati {expr} adalah…",
-                      "options": options, "key": key, "explanation": explanation})
-    return items
+def nilai(expr: str) -> float:
+    """Hitung ekspresi angka bergaya Indonesia, mis. "(603 × 58) ÷ 31"."""
+    py = expr.replace(".", "").replace(",", ".").replace(" dari ", " * ")
+    for sign, op in (("×", "*"), ("÷", "/"), ("³", "**3"), ("²", "**2"), ("%", "/100"), ("−", "-")):
+        py = py.replace(sign, op)
+    py = re.sub(r"√([0-9.]+)", r"(\1**0.5)", py)
+    return eval(py, {})  # noqa: S307 (ekspresi angka dari data sendiri)
+
+
+def perkiraan_items() -> list[dict]:
+    return [
+        {"level": level, "pattern": bank_tiu.P_PT, "q": f"Nilai yang paling mendekati {expr} adalah…",
+         "options": options, "key": key, "jebakan": trap, "explanation": explanation}
+        for level, expr, options, key, trap, explanation in bank_tiu.PERKIRAAN
+    ]
+
+
+def check_perkiraan(item: dict, errors: list[str]) -> None:
+    """Kunci harus jelas terdekat, dan membulatkan semua angka (jebakan) harus jatuh tepat di pilihan yang salah."""
+    expr = re.fullmatch(r"Nilai yang paling mendekati (.+) adalah…", item["q"]).group(1)
+    exact, trap = nilai(expr), nilai(item["jebakan"])
+    values = [number(option) for option in item["options"]]
+    ranked = sorted(range(5), key=lambda i: abs(values[i] - exact))
+    if ranked[0] != item["key"]:
+        errors.append(f"perkiraan {expr}: terdekat {item['options'][ranked[0]]}, bukan {item['options'][item['key']]} (nilai {exact:.3f})")
+    # Jarak ke kunci paling banyak setengah jarak ke pilihan terdekat kedua.
+    elif abs(values[ranked[0]] - exact) > 0.5 * abs(values[ranked[1]] - exact):
+        errors.append(f"perkiraan {expr}: nilai {exact:.3f} terlalu dekat ke pilihan {item['options'][ranked[1]]}")
+    if not any(abs(value - trap) < 1e-9 for i, value in enumerate(values) if i != item["key"]):
+        errors.append(f"perkiraan {expr}: jebakan {trap:g} bukan salah satu pilihan yang salah")
 
 
 def grid_items(errors: list[str]) -> list[dict]:
@@ -102,12 +120,20 @@ def tiu_extra(errors: list[str]) -> dict[str, list[dict]]:
     decks: dict[str, list[dict]] = defaultdict(list)
     for deck, items in bank_tiu.LAMA.items():
         decks[deck].extend(items)
-    for item in bank_tiu.SAMA:
-        decks["hitung-hasil-sama"].append({"pattern": bank_tiu.P_SAMA, **item})
+    for index, item in enumerate(bank_tiu.SAMA):
+        item = {"pattern": bank_tiu.P_SAMA, **item}
+        if not item.get("keep_order"):
+            # Pilihan berawalan angka tidak diacak build.py, dan kuncinya ditulis pertama:
+            # geser supaya jawabannya tidak selalu di pilihan pertama.
+            shift = (index * 2 + 1) % 5
+            item["options"] = item["options"][-shift:] + item["options"][:-shift] if shift else item["options"]
+            item["key"] = (item["key"] + shift) % 5
+            item["keep_order"] = True
+        decks["hitung-hasil-sama"].append(item)
     decks["tabel-grafik"].extend(bank_tiu.TABEL)
     decks["kecukupan-data"].extend(bank_tiu.KECUKUPAN)
     decks["perbandingan-x-y"].extend(bank_tiu.PERBANDINGAN)
-    decks["perkiraan-terdekat"].extend(perkiraan_items(errors))
+    decks["perkiraan-terdekat"].extend(perkiraan_items())
     decks["tabel-angka"].extend(grid_items(errors))
     decks["deret-angka"].extend(bank_tiu.DERET)
     decks["soal-cerita"].extend(bank_tiu.CERITA)
@@ -178,6 +204,9 @@ def main() -> int:
                 new_index += 1
                 entries.append((f"c5000000-{volume['volume']:04d}-{EXTRA_SEC:04d}-0000-{new_index:012d}", item, False))
             entries.sort(key=lambda entry: entry[1]["level"])
+            if slug == "perkiraan-terdekat":
+                for _id, item, _jalur in entries:
+                    check_perkiraan(item, errors)
             target = TARGET.get(slug, DEFAULT_TARGET)
             if len(entries) != target:
                 errors.append(f"dek {materi}-{slug}: {len(entries)} soal, seharusnya {target}")
