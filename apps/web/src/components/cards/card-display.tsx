@@ -66,7 +66,7 @@ interface CardDisplayProps {
 }
 
 /** Jeda antara warna benar/salah muncul dan kartu dibalik ke jawabannya. */
-const FLIP_DELAY_MS = 450;
+const FLIP_DELAY_MS = 350;
 /**
  * Pilihan tertekan sebentar sebelum benar/salahnya muncul. Cukup untuk terasa
  * ditekan; lebih lama dari ini terasa lambat.
@@ -132,7 +132,8 @@ export function CardDisplay({
     if (live && changed) {
       playSound(correct ? "correct" : "wrong", streak);
       if (correct && from && !live.calm) burstSparks(from.getBoundingClientRect(), streak);
-      if (!reduceMotion) {
+      // Kartu berpilihan yang benar tidak melompat: sesaat lagi ia berbalik.
+      if (!reduceMotion && !(correct && isAutoGraded(card.cardType))) {
         body.start(correct
           ? { y: [0, -10, 0], scale: [1, 1.02, 1], transition: { duration: 0.42, ease: "easeOut" } }
           : { rotate: [0, -2.2, 1.8, -1, 0], transition: { duration: 0.46 } });
@@ -174,11 +175,8 @@ export function CardDisplay({
   useEffect(() => {
     if (lastRotation.current === rotation) return;
     lastRotation.current = rotation;
-    if (!live) return;
-    playSound("flip");
-    // Kartu terangkat selagi berputar, seperti dibalik dengan tangan.
-    if (!reduceMotion) body.start({ y: [0, -20, 0], scale: [1, 1.04, 1], transition: { duration: 0.6, ease: "easeInOut" } });
-  }, [rotation, live, reduceMotion, body]);
+    if (live) playSound("flip");
+  }, [rotation, live]);
   // Sisi yang sedang membelakangi layar memang tak terlihat (backface hidden),
   // tapi Safari iOS tetap menghitungnya saat menentukan elemen mana yang
   // disentuh. Karena sisi belakang ada di atas dalam DOM, geseran jari di sisi
@@ -284,8 +282,7 @@ export function CardDisplay({
         initial={false}
         className="relative w-full h-full will-change-transform"
         animate={{ rotateY: rotation }}
-        // Di layar main kartunya sedikit kebablasan sebelum rebah.
-        transition={reduceMotion ? { duration: 0 } : { duration: 0.6, ease: live ? [0.4, 0, 0.3, 1.12] : [0.4, 0, 0.2, 1] }}
+        transition={reduceMotion ? { duration: 0 } : { duration: live ? 0.5 : 0.6, ease: [0.4, 0, 0.2, 1] }}
         style={{ transformStyle: "preserve-3d" }}
       >
         {/* Sisi depan: sampul sebelum dibuka, jawaban setelah dibalik lagi */}

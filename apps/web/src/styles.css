@@ -250,12 +250,6 @@ body {
   0%, 100% { opacity: 0; }
   35% { opacity: 0.85; }
 }
-.demo-bounce {
-  animation: demo-bounce 0.42s ease-out;
-}
-@keyframes demo-bounce {
-  50% { transform: translateY(-10px) scale(1.03); }
-}
 .demo-shake {
   animation: demo-shake 0.46s;
 }
@@ -271,6 +265,6 @@ body {
   60% { transform: scale(1.15); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .demo-finger, .demo-spark, .demo-glow, .demo-bounce, .demo-shake, .demo-pop { animation: none; }
+  .demo-finger, .demo-spark, .demo-glow, .demo-shake, .demo-pop { animation: none; }
   .demo-spark, .demo-glow { display: none; }
 }

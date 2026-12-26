@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 const PHASES = [
   { name: "aim", ms: 600 },
   { name: "tap", ms: 110 },
-  { name: "picked", ms: 420 },
+  { name: "picked", ms: 350 },
   { name: "explain", ms: 1650 },
   { name: "swipe", ms: 320 },
 ] as const;
@@ -225,7 +225,7 @@ function DemoCard({ item, phase, labels, targetRef }: {
         phase === "swipe" && "-translate-x-[125%] -rotate-12",
       )}
     >
-      <div className={cn("size-full perspective-[900px]", phase === "picked" && (right ? "demo-bounce" : "demo-shake"))}>
+      <div className={cn("size-full perspective-[900px]", phase === "picked" && !right && "demo-shake")}>
         <div className={cn("relative size-full transition-transform duration-[450ms] ease-in-out transform-3d", explained && "rotate-y-180")}>
           <div className={cn(FACE, "p-3.5")} style={HIDDEN_BACKFACE}>
             <p className="text-[11px] font-semibold text-pink-600">{item.subject} · {item.topic}</p>
