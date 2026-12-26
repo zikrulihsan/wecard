@@ -4,7 +4,7 @@ import { authenticatedClient } from "../auth";
 import { serviceClient } from "../admin";
 import { createDokuCheckout, DOKU_NOTIFICATION_PATH, newDokuInvoice } from "../doku";
 import { createSnapTransaction } from "../midtrans";
-import { activePaymentProvider } from "../../src/lib/payment-provider";
+import { activePaymentProvider, mayCheckout } from "../../src/lib/payment-provider";
 import { reportError, supabaseError } from "../../src/lib/observability";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { findCreditPack } from "../../src/lib/credits";
@@ -42,6 +42,10 @@ export default async function handler(request: Request): Promise<Response> {
   const provider = activePaymentProvider();
   if (!provider || !admin) {
     return Response.json({ error: "Pembelian kredit belum dibuka.", code: "payments_unavailable" }, { status: 503 });
+  }
+
+  if (!mayCheckout(provider, auth ? auth.user.email : guestEmail)) {
+    return Response.json({ error: "Pembayaran di sini hanya untuk uji coba.", code: "payments_unavailable" }, { status: 403 });
   }
 
   const product = await resolveProduct(admin, auth?.user.id ?? null, body);

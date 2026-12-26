@@ -12,8 +12,6 @@ di jalur level. Hasil:
 
 - packages/supabase/seed_cpns_latihan_per_jenis.sql: soal baru saja.
 - apps/web/src/content/latihan-per-jenis.json: daftar dek untuk aplikasi.
-- apps/web/src/content/bank-soal-pratinjau.json: semua soal per dek, untuk
-  halaman pratinjau yang tidak membaca database.
 """
 
 from __future__ import annotations
@@ -37,7 +35,6 @@ import bank_tkp  # noqa: E402
 OUT = HERE.parent.parent / "seed_cpns_latihan_per_jenis.sql"
 WEB = HERE.parents[3] / "apps" / "web" / "src" / "content"
 DECKS_OUT = WEB / "latihan-per-jenis.json"
-REVIEW_OUT = WEB / "bank-soal-pratinjau.json"
 
 SERIES_SLUG = "latihan-skd-cpns"
 # Volume jalur Latihan SKD CPNS (seed_cpns.sql). Soal baru per materi masuk
@@ -146,12 +143,11 @@ def main() -> int:
     errors: list[str] = []
     sql = build.sql
     lines: list[str] = []
-    review: list[dict] = []
+    total = 0
     deck_index: list[dict] = []
     summary: list[str] = []
     positions: Counter[int] = Counter()
     total_new = 0
-    order = 0
     for materi, (deck_list, extra_of) in MATERI.items():
         volume = VOLUMES[materi]
         names = {slug for slug, _name, _description in deck_list}
@@ -172,7 +168,6 @@ def main() -> int:
         decks_out = []
         new_index = 0
         for slug, name, description in deck_list:
-            order += 1
             entries = [(card_id, item, True) for card_id, item in jalur.get(slug, [])]
             for item in extra.get(slug, []):
                 new_index += 1
@@ -202,12 +197,7 @@ def main() -> int:
                         f"{sql(item['q'])}, {sql(json.dumps(details, ensure_ascii=False))}::jsonb, {1000 + new_index_of(card_id)}, false)"
                     )
                     total_new += 1
-                review.append({
-                    "id": card_id, "content_text": item["q"], "card_type": "multiple_choice",
-                    "difficulty": build.DIFFICULTY[level], "special_kind": None, "level": build.CARD_LEVEL[level],
-                    "details": details, "section_name": name, "section_slug": f"{materi}-{slug}", "materi": materi.upper(),
-                    "path_level": None, "sort": sort, "order": order, "free": is_free,
-                })
+                total += 1
             decks_out.append({"slug": slug, "name": name, "description": description, "total": len(entries), "free": free})
             levels = Counter(item["level"] for _id, item, _jalur in entries)
             new = sum(not is_jalur for _id, _item, is_jalur in entries)
@@ -223,7 +213,6 @@ def main() -> int:
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
-    total = len(review)
     header = f"""-- ============================================================
 -- LATIHAN PER JENIS SOAL untuk seri Latihan SKD CPNS ({total_new} soal baru)
 -- DIBUAT OTOMATIS dari packages/supabase/content/cpns_bank/bank_build.py.
@@ -243,7 +232,6 @@ def main() -> int:
 """
     OUT.write_text(header + "\n".join(lines) + "\n", encoding="utf-8")
     DECKS_OUT.write_text(json.dumps({"series": SERIES_SLUG, "volumes": deck_index}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    REVIEW_OUT.write_text(json.dumps(review, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"{total} soal per jenis, {total_new} soal baru → {OUT.name}")
     print("Sebaran kunci jawaban TWK/TIU (A–E):", [positions[i] for i in range(5)])
     for line in summary:

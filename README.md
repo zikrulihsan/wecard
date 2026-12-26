@@ -316,7 +316,8 @@ checkout menolak. Untuk membukanya:
 1. Di env Netlify, set `SUPABASE_SERVICE_ROLE_KEY` (dari Supabase → Project
    Settings → API) dan `MIDTRANS_SERVER_KEY` (dari dashboard Midtrans). Pakai
    kunci sandbox dulu; `MIDTRANS_PRODUCTION=true` hanya untuk transaksi
-   sungguhan. Jangan beri prefix `VITE_`.
+   sungguhan, dan tanpa itu hanya email di `PAYMENT_TEST_EMAILS` yang bisa
+   membeli. Jangan beri prefix `VITE_`.
 2. Di dashboard Midtrans, isi **Payment Notification URL** dengan
    `https://flipcard.id/api/payments/midtrans`.
 3. Set `VITE_CREDITS_ON_SALE=true` supaya landing dan `/coba` ikut menyebut
@@ -348,7 +349,9 @@ Pesanan baru tetap ke Midtrans sampai `PAYMENT_PROVIDER=doku` diset.
    [DOKU Sandbox](https://sandbox.doku.com/bo/login) (Settings → API Keys), lalu di
    deploy preview (bukan produksi) set `PAYMENT_PROVIDER=doku`,
    `DOKU_CLIENT_ID`, `DOKU_SECRET_KEY`, dan `DOKU_PRODUCTION=false`. Lakukan
-   satu pembelian uji sampai pesanannya lunas, dibayar lewat
+   satu pembelian uji sampai pesanannya lunas. Isi juga `PAYMENT_TEST_EMAILS`
+   dengan email pembeli ujinya: selama sandbox, email lain ditolak, karena
+   preview memakai database live. Bayar lewat
    [simulator DOKU](https://sandbox.doku.com/integration/simulator/).
    Variabel baru berlaku setelah preview di-deploy ulang.
 2. Setelah akun DOKU terverifikasi, set variabel yang sama di produksi dengan
