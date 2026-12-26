@@ -11,6 +11,7 @@ import { CPNS_LANDING } from "@/lib/themes/cpns";
 import { THEME_PAGES } from "@/lib/themes/meta";
 import type { ThemeLanding } from "@/lib/themes/types";
 import { cn } from "@/lib/utils";
+import { warmSeries } from "@/pages/preloaded";
 
 /**
  * Landing page satu tema (misal `/cpns`), dibuat untuk pengunjung dari iklan
@@ -47,6 +48,13 @@ export default function ThemeLandingPage({ slug }: { slug: ThemeSlug }) {
       document.title = previous;
     };
   }, [theme.documentTitle]);
+
+  // Halaman soalnya disiapkan selagi pengunjung membaca, supaya tombolnya
+  // langsung membuka kartu.
+  useEffect(() => {
+    const timer = window.setTimeout(() => { warmSeries(theme.seriesSlug).catch(() => {}); }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [theme.seriesSlug]);
 
   useEffect(() => {
     const meta = document.querySelector('meta[name="description"]');

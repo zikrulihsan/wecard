@@ -16,6 +16,7 @@ import { claimGuestOrders } from "@/lib/guest-checkout";
 import { clearCaches } from "@/lib/cache";
 import { prefetchSeriesCovers } from "@/lib/series-covers";
 import HomePage from "@/pages/home";
+import { SeriesPage, ThemeLandingPage } from "@/pages/preloaded";
 
 const loadCreate = () => import("@/pages/create");
 const loadPlay = () => import("@/pages/play");
@@ -40,11 +41,9 @@ const NotFound = lazy(() => import("@/pages/not-found"));
 const CallbackPage = lazy(() => import("@/pages/callback"));
 const ConfirmLinkPage = lazy(() => import("@/pages/confirm-link"));
 const SharedPlayPage = lazy(() => import("@/pages/shared-play"));
-const SeriesPage = lazy(loadSeries);
 const CpnsSamplesPage = lazy(() => import("@/pages/cpns-samples"));
 const RedeemPage = lazy(() => import("@/pages/redeem"));
 const LegalPage = lazy(() => import("@/pages/legal"));
-const ThemeLandingPage = lazy(() => import("@/pages/theme-landing"));
 
 /**
  * Halaman tab bawah dan alur main diunduh di belakang layar begitu aplikasi

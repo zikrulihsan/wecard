@@ -1,4 +1,4 @@
-import { readCache, writeCache } from "@/lib/cache";
+import { readCache, takeEarly, writeCache } from "@/lib/cache";
 import type { DeckLanguage, DeckTheme } from "@flipcard/types";
 import { createClient } from "@/lib/supabase/client";
 import { resolveDeckTheme } from "@/lib/deck-theme";
@@ -49,7 +49,7 @@ type RawSeries = {
   price_idr: number; has_path?: boolean; is_free?: boolean; owned: boolean; volumes: RawVolume[];
 };
 
-const CATALOG_CACHE_KEY = "premium-catalog";
+export const CATALOG_CACHE_KEY = "premium-catalog";
 
 /**
  * Katalog terakhir yang dimuat di tab ini, untuk ditampilkan seketika selagi
@@ -60,7 +60,12 @@ export function cachedPremiumCatalog(): PremiumSeries[] | undefined {
   return readCache<PremiumSeries[]>(CATALOG_CACHE_KEY);
 }
 
-export async function fetchPremiumCatalog(): Promise<PremiumSeries[]> {
+export function fetchPremiumCatalog(): Promise<PremiumSeries[]> {
+  // Kalau pengambilan awalnya gagal, coba sekali lagi seperti biasa.
+  return takeEarly<PremiumSeries[]>(CATALOG_CACHE_KEY)?.catch(loadPremiumCatalog) ?? loadPremiumCatalog();
+}
+
+export async function loadPremiumCatalog(): Promise<PremiumSeries[]> {
   const { data, error } = await createClient().rpc("premium_catalog");
   if (error) throw error;
   const catalog = ((data ?? []) as RawSeries[]).map((series) => ({

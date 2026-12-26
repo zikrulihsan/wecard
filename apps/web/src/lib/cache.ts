@@ -42,9 +42,29 @@ export function removeCache(key: string) {
   }
 }
 
+/** Data yang sudah mulai diambil sebelum halamannya tampil. */
+const early = new Map<string, { at: number; promise: Promise<unknown> }>();
+const EARLY_MAX_AGE_MS = 5 * 60_000;
+
+/** Mulai mengambil data yang sebentar lagi dibutuhkan; dipakai lewat `takeEarly`. */
+export function startEarly(key: string, load: () => Promise<unknown>) {
+  const promise = load();
+  // Kegagalannya ditangani pemakai; tanpa ini tercatat sebagai error liar.
+  promise.catch(() => {});
+  early.set(key, { at: Date.now(), promise });
+}
+
+/** Sekali pakai: permintaan berikutnya selalu mengambil data baru. */
+export function takeEarly<T>(key: string): Promise<T> | undefined {
+  const entry = early.get(key);
+  early.delete(key);
+  return entry && Date.now() - entry.at < EARLY_MAX_AGE_MS ? (entry.promise as Promise<T>) : undefined;
+}
+
 /** Hapus semua cache, mis. saat keluar akun. */
 export function clearCaches() {
   memory.clear();
+  early.clear();
   try {
     for (const key of Object.keys(localStorage)) {
       if (key.startsWith(PREFIX)) localStorage.removeItem(key);
