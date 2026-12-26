@@ -1,5 +1,5 @@
-import { memo, useEffect, useRef, useState, type ComponentProps, type ReactNode, type Ref } from "react";
-import { PresenceContext, m, useAnimationControls, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
+import { memo, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { m, useAnimationControls, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
 import { Eye, EyeOff, Volume2, Square } from "lucide-react";
 import type { CardDetails, GameCard } from "@flipcard/types";
 import { FigureStimulus, FigureSvg, FigureThumb } from "@/components/cards/figure-view";
@@ -54,19 +54,23 @@ interface CardDisplayProps {
   quizMode?: boolean;
   /**
    * Diisi di layar main saja: bunyi, gerakan mengikuti jari, jeda sebelum
-   * jawaban ketahuan, percikan, dan gambar serinya. Kartu berpilihan tidak
-   * dibalik: pembahasannya naik di bawah soal, supaya bisa dibandingkan.
+   * jawaban ketahuan, percikan, dan gambar serinya. Kartu berpilihan dibalik
+   * ke jawabannya, dan bisa diketuk lagi untuk melihat soalnya.
    * Di sini juga tidak ada sampul: semua kartu langsung memperlihatkan isinya.
    */
   live?: LiveCard;
   /** Jawaban diketuk, hasilnya menyusul sesaat lagi lewat `onResult`. */
   onPicking?: () => void;
+  /** Kartunya mulai (`true`) dan selesai (`false`) berbalik. */
+  onFlipping?: (flipping: boolean) => void;
   /** Benar beruntun sebelum kartu ini, untuk menaikkan nada jawaban benar. */
   streak?: number;
 }
 
-/** Jeda antara warna benar/salah muncul dan pembahasannya naik. */
-const EXPLAIN_DELAY_MS = 450;
+/** Jeda antara warna benar/salah muncul dan kartu dibalik ke jawabannya. */
+const FLIP_DELAY_MS = 350;
+/** Lama kartu berbalik di layar main. */
+const LIVE_FLIP_MS = 500;
 /**
  * Pilihan tertekan sebentar sebelum benar/salahnya muncul. Cukup untuk terasa
  * ditekan; lebih lama dari ini terasa lambat.
@@ -111,6 +115,7 @@ export function CardDisplay({
   quizMode = false,
   live,
   onPicking,
+  onFlipping,
   streak = 0,
 }: CardDisplayProps) {
   const t = useT();
@@ -132,7 +137,8 @@ export function CardDisplay({
     if (live && changed) {
       playSound(correct ? "correct" : "wrong", streak);
       if (correct && from && !live.calm) burstSparks(from.getBoundingClientRect(), streak);
-      if (!reduceMotion) {
+      // Kartu berpilihan yang benar tidak melompat: sesaat lagi ia berbalik.
+      if (!reduceMotion && !(correct && isAutoGraded(card.cardType))) {
         body.start(correct
           ? { y: [0, -10, 0], scale: [1, 1.02, 1], transition: { duration: 0.42, ease: "easeOut" } }
           : { rotate: [0, -2.2, 1.8, -1, 0], transition: { duration: 0.46 } });
@@ -158,9 +164,10 @@ export function CardDisplay({
   // memperlihatkan sisi yang harus dibela pembuka.
   const withAnswer = hasBackSide(card.cardType);
   const opinion = card.cardType === "opinion";
-  /** Jawaban tampil di sisi soal, kartunya tidak dibalik. */
-  const inPlace = !!live && isAutoGraded(card.cardType);
-  const explained = inPlace && answerShown;
+  /** Kartu berpilihan di layar main bisa dibalik bolak-balik setelah dijawab. */
+  const canPeek = !!live && isAutoGraded(card.cardType) && answerShown;
+  /** Soalnya sedang dilihat lagi. */
+  const [peeking, setPeeking] = useState(false);
 
   // 0 = sampul, 180 = pertanyaan, 360 = jawaban. Dua sisi fisik cukup:
   // sisi depan (0/360) berganti isi dari sampul ke jawaban saat ia sedang
@@ -168,16 +175,32 @@ export function CardDisplay({
   // Kartu berjawaban tidak bersampul: soalnya langsung tampil (lihat
   // skipsCover), jadi kartunya dianggap sudah terbuka sejak awal.
   const opened = isRevealed || !!live || skipsCover(card.cardType);
-  const rotation = !opened ? 0 : withAnswer && answerShown && !inPlace ? 360 : 180;
+  const rotation = !opened ? 0 : withAnswer && answerShown && !(canPeek && peeking) ? 360 : 180;
   const lastRotation = useRef(rotation);
   useEffect(() => {
     if (lastRotation.current === rotation) return;
     lastRotation.current = rotation;
-    if (!live) return;
-    playSound("flip");
-    // Kartu terangkat selagi berputar, seperti dibalik dengan tangan.
-    if (!reduceMotion) body.start({ y: [0, -20, 0], scale: [1, 1.04, 1], transition: { duration: 0.6, ease: "easeInOut" } });
-  }, [rotation, live, reduceMotion, body]);
+    if (live) playSound("flip");
+  }, [rotation, live]);
+  const onFlippingRef = useRef(onFlipping);
+  useEffect(() => {
+    onFlippingRef.current = onFlipping;
+  });
+  const settledRotation = useRef(rotation);
+  useEffect(() => {
+    if (settledRotation.current === rotation || reduceMotion) return;
+    onFlippingRef.current?.(true);
+    const settle = () => {
+      settledRotation.current = rotation;
+      onFlippingRef.current?.(false);
+    };
+    const timer = window.setTimeout(settle, LIVE_FLIP_MS);
+    // Kartunya diganti atau dibalik lagi sebelum selesai.
+    return () => {
+      window.clearTimeout(timer);
+      settle();
+    };
+  }, [rotation, reduceMotion]);
   // Sisi yang sedang membelakangi layar memang tak terlihat (backface hidden),
   // tapi Safari iOS tetap menghitungnya saat menentukan elemen mana yang
   // disentuh. Karena sisi belakang ada di atas dalam DOM, geseran jari di sisi
@@ -190,7 +213,9 @@ export function CardDisplay({
   // dikecualikan: di sana jawaban dibuka dengan memilih, supaya ketukan yang
   // meleset tidak membocorkan jawabannya.
   const flip = () => {
-    if (
+    if (canPeek) {
+      setPeeking((value) => !value);
+    } else if (
       opened &&
       hasAnswerSide(card.cardType) &&
       !isAutoGraded(card.cardType) &&
@@ -237,27 +262,9 @@ export function CardDisplay({
   });
   useEffect(() => {
     if (!showsFeedback || picked === null || answerShown) return;
-    const timer = window.setTimeout(() => showAnswerRef.current(), EXPLAIN_DELAY_MS);
+    const timer = window.setTimeout(() => showAnswerRef.current(), FLIP_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [showsFeedback, picked, answerShown]);
-
-  // Soal panjang: setelah pembahasan memakan tempat, gulir soalnya sampai
-  // pilihan pemain dan jawaban benarnya terlihat.
-  const questionRef = useRef<HTMLDivElement>(null);
-  const showMarkedOptions = () => {
-    const box = questionRef.current;
-    if (!box) return;
-    const rects = (selector: string) => [...box.querySelectorAll(selector)].map((option) => option.getBoundingClientRect());
-    const span = (list: DOMRect[]) => ({ top: Math.min(...list.map((rect) => rect.top)) - 8, bottom: Math.max(...list.map((rect) => rect.bottom)) + 8 });
-    const marked = rects("[data-marked]");
-    if (marked.length === 0) return;
-    const view = box.getBoundingClientRect();
-    // Kalau keduanya berjauhan, jawaban benarnya yang didahulukan.
-    let { top, bottom } = span(marked);
-    if (bottom - top > view.height) ({ top, bottom } = span(rects('[data-marked="right"]').slice(0, 1)));
-    const by = bottom > view.bottom ? Math.min(bottom - view.bottom, top - view.top) : Math.min(top - view.top, 0);
-    if (by !== 0) box.scrollBy({ top: by, behavior: reduceMotion ? "auto" : "smooth" });
-  };
 
   // Kartu miring sedikit ke arah jari.
   const tiltX = useSpring(useMotionValue(0), { stiffness: 260, damping: 22 });
@@ -299,12 +306,11 @@ export function CardDisplay({
         initial={false}
         className="relative w-full h-full will-change-transform"
         animate={{ rotateY: rotation }}
-        // Di layar main kartunya sedikit kebablasan sebelum rebah.
-        transition={reduceMotion ? { duration: 0 } : { duration: 0.6, ease: live ? [0.4, 0, 0.3, 1.12] : [0.4, 0, 0.2, 1] }}
+        transition={reduceMotion ? { duration: 0 } : { duration: live ? LIVE_FLIP_MS / 1000 : 0.6, ease: [0.4, 0, 0.2, 1] }}
         style={{ transformStyle: "preserve-3d" }}
       >
         {/* Sisi depan: sampul sebelum dibuka, jawaban setelah dibalik lagi */}
-        {withAnswer && answerShown && !inPlace ? (
+        {withAnswer && answerShown ? (
           <Face facing={frontFacing}>
             <FaceHeader
               strip={live && stripFits(card, true) ? live.strip : undefined}
@@ -319,9 +325,11 @@ export function CardDisplay({
                   card={card}
                   details={details}
                   picked={picked}
+                  calm={live?.calm}
                 />
               )}
             </div>
+            {canPeek && <FaceHint>{t.card.peekQuestion}</FaceHint>}
             {hasAnswerSide(card.cardType) && !isAutoGraded(card.cardType) && !openEnded && (
               <SelfGrade value={currentResult} onChange={record} />
             )}
@@ -361,23 +369,14 @@ export function CardDisplay({
             quizMode={quizMode}
             strip={live?.strip}
             badge={badge}
-            bodyRef={questionRef}
             active={opened && !answerShown && held === null && !(showsFeedback && picked !== null)}
             onPick={pick}
             language={language}
-            feedback={explained ? picked ?? NOT_PICKED : showsFeedback ? picked : null}
+            feedback={canPeek ? picked ?? NOT_PICKED : showsFeedback ? picked : null}
             held={held}
-            explained={explained}
-            hint={withAnswer && !answerShown ? type.hint : quizMode ? null : card.sectionName}
-          >
-            {explained && (
-              // Layar main memasang kartu pertama tanpa animasi masuk, dan itu
-              // ikut mematikan animasi isinya. Di sini diputus.
-              <PresenceContext.Provider value={null}>
-                <Explanation details={details} picked={picked} calm={live?.calm} onOpened={showMarkedOptions} />
-              </PresenceContext.Provider>
-            )}
-          </QuestionFace>
+            explained={canPeek}
+            hint={canPeek ? t.card.peekAnswer : withAnswer && !answerShown ? type.hint : quizMode ? null : card.sectionName}
+          />
         </Face>
       </m.div>
       </m.div>
@@ -413,15 +412,13 @@ function DifficultyBadge({ card }: { card: GameCard }) {
   );
 }
 
-/** Isi sisi soal: label, soalnya, lalu petunjuk (atau `children`) di bawahnya. */
-function QuestionFace({ card, quizMode, strip, badge, bodyRef, hint, children, explained = false, ...question }: {
+/** Isi sisi soal: label, soalnya, lalu petunjuk di bawahnya. */
+function QuestionFace({ card, quizMode, strip, badge, hint, ...question }: {
   card: GameCard;
   quizMode: boolean;
   strip?: string;
   badge: ReactNode;
-  bodyRef?: Ref<HTMLDivElement>;
   hint: ReactNode;
-  children?: ReactNode;
 } & Pick<ComponentProps<typeof QuestionBody>, "active" | "onPick" | "language" | "feedback" | "held" | "explained">) {
   const { type } = useCardLabels(card);
   return (
@@ -430,18 +427,25 @@ function QuestionFace({ card, quizMode, strip, badge, bodyRef, hint, children, e
         strip={strip && stripFits(card, false) ? strip : undefined}
         label={quizMode ? card.sectionName : <>{type.emoji} {type.label}</>}
         badge={badge}
-        slim={explained}
       />
       {/* Selebar kartunya: kotak yang bisa digulir memotong isinya, sedangkan
           pilihan yang benar membesar melewati lebarnya sendiri. */}
-      <div ref={bodyRef} className="-mx-6 -my-1 flex min-h-0 flex-1 touch-pan-y flex-col overflow-y-auto px-6 py-1 sm:-mx-8 sm:px-8">
-        <QuestionBody card={card} details={card.details ?? {}} explained={explained} {...question} />
+      <div
+        className={cn(
+          "-mx-6 -my-1 flex min-h-0 flex-1 touch-pan-y flex-col overflow-y-auto px-6 py-1 sm:-mx-8 sm:px-8",
+          // Tombol yang mati menelan ketukan, padahal ketukannya membalik kartu.
+          question.explained && "[&_button]:pointer-events-none"
+        )}
+      >
+        <QuestionBody card={card} details={card.details ?? {}} {...question} />
       </div>
-      {children || (
-        <div className="text-xs text-neutral-400 text-center pt-3 mt-3 border-t border-neutral-100">{hint}</div>
-      )}
+      <FaceHint>{hint}</FaceHint>
     </>
   );
+}
+
+function FaceHint({ children }: { children: ReactNode }) {
+  return <div className="mt-3 border-t border-neutral-100 pt-3 text-center text-xs text-neutral-500">{children}</div>;
 }
 
 const noPick = () => {};
@@ -528,22 +532,17 @@ function Face({
   );
 }
 
-function FaceHeader({ label, badge, strip, slim = false }: {
+function FaceHeader({ label, badge, strip }: {
   label: ReactNode;
   badge: ReactNode;
   strip?: string;
-  /** Hiasannya menipis, memberi tempat untuk pembahasan. */
-  slim?: boolean;
 }) {
   if (strip) {
     return (
       <>
         {/* Layar pendek: hiasannya hilang, labelnya tetap. */}
         <div
-          className={cn(
-            "relative -mx-6 -mt-6 mb-4 hidden shrink-0 items-end justify-between gap-2 overflow-hidden rounded-t-3xl bg-cover bg-[50%_60%] px-6 transition-[height] duration-300 motion-reduce:transition-none sm:-mx-8 sm:-mt-8 sm:px-8 [@media(min-height:600px)]:flex",
-            slim ? "h-14 pb-2" : "h-20 pb-3"
-          )}
+          className="relative -mx-6 -mt-6 mb-4 hidden h-20 shrink-0 items-end justify-between gap-2 overflow-hidden rounded-t-3xl bg-cover bg-[50%_60%] px-6 pb-3 sm:-mx-8 sm:-mt-8 sm:px-8 [@media(min-height:600px)]:flex"
           style={{ backgroundImage: `url("${strip}")` }}
         >
           <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/45 to-transparent" />
@@ -596,11 +595,11 @@ function QuestionBody({
   feedback?: number | null;
   /** Pilihan yang sudah diketuk, sebelum benar/salahnya muncul. */
   held?: number | null;
-  /** Pembahasan sudah tampil di bawah soal ini. */
+  /** Jawabannya sudah dibuka: soal ini sedang dilihat lagi. */
   explained?: boolean;
 }) {
   const t = useT();
-  /** Setelah ada pembahasan, pilihan lain tetap harus enak dibaca. */
+  /** Setelah dijawab, pilihan lain tetap harus enak dibaca. */
   const muted = explained ? "border-neutral-200 text-neutral-600" : "border-neutral-100 text-neutral-400 opacity-50";
   const prompt = (
     <p
@@ -639,7 +638,6 @@ function QuestionBody({
                 <m.button
                   key={index}
                   type="button"
-                  data-marked={state === "right" || state === "wrong" || state === "close" ? state : undefined}
                   disabled={!active}
                   onClick={(event) => {
                     stop(event);
@@ -774,7 +772,7 @@ function Stimulus({ details }: { details: CardDetails }) {
         </p>
       )}
       {table && (
-        <div className="-mx-1 overflow-x-auto px-1" onClick={stop}>
+        <div className="-mx-1 overflow-x-auto px-1">
           {table.caption && <p className="mb-1 text-xs font-semibold text-neutral-500">{table.caption}</p>}
           <table className="w-full border-collapse text-xs tabular-nums">
             <thead>
@@ -1004,16 +1002,24 @@ function AnswerBody({
   card,
   details,
   picked,
+  calm,
 }: {
   card: GameCard;
   details: CardDetails;
   picked: number | null;
+  /** Seri yang tenang (Sirah): tanpa emoji pesta. */
+  calm?: boolean;
 }) {
   const t = useT();
-  const explanation = details.explanation && (
-    <p className="whitespace-pre-line rounded-xl bg-neutral-50 px-3 py-2.5 text-sm leading-relaxed text-neutral-600">
-      💡 {details.explanation}
-    </p>
+  const explanation = (details.explanation || details.pattern) && (
+    <div className="space-y-2 rounded-xl bg-neutral-50 px-3 py-2.5 text-sm leading-relaxed text-neutral-700">
+      {details.explanation && <p className="whitespace-pre-line">💡 {details.explanation}</p>}
+      {details.pattern && (
+        <p className="text-xs leading-relaxed">
+          <span className="font-semibold text-primary">{t.card.quizPattern}</span> {details.pattern}
+        </p>
+      )}
+    </div>
   );
 
   const big = (text: string) => (
@@ -1063,6 +1069,7 @@ function AnswerBody({
           {big(`${OPTION_LETTERS[correct]}. ${options[correct] ?? ""}`)}
           {picked !== null && (
             <Verdict
+              calm={calm}
               correct={picked === correct}
               picked={`${OPTION_LETTERS[picked]}. ${options[picked]}`}
             />
@@ -1079,6 +1086,7 @@ function AnswerBody({
           {big(details.isTrue ? t.card.factVerdict : t.card.mythVerdict)}
           {picked !== null && (
             <Verdict
+              calm={calm}
               correct={(picked === 0) === details.isTrue}
               picked={picked === 0 ? t.card.fact : t.card.myth}
             />
@@ -1234,73 +1242,7 @@ function ScoredAnswer({
   );
 }
 
-/**
- * Pembahasan kartu berpilihan di layar main: naik dari bawah kartu, soalnya
- * tetap terlihat di atasnya. Isi yang panjang digulir sendiri, terpisah dari
- * soalnya, supaya keduanya bisa dibaca berdampingan.
- */
-function Explanation({ details, picked, calm = false, onOpened }: {
-  details: CardDetails;
-  /** `null`: jawabannya dibuka tanpa memilih. */
-  picked: number | null;
-  calm?: boolean;
-  onOpened: () => void;
-}) {
-  const t = useT();
-  const reduceMotion = useReducedMotion();
-  const { scores, explanation, pattern } = details;
-  const best = scores ? Math.max(...scores) : null;
-  const pickedScore = scores && picked !== null ? scores[picked] : null;
-  const right = picked !== null && (
-    scores ? pickedScore === best
-      : details.isTrue !== undefined ? (picked === 0) === details.isTrue
-      : picked === details.correctIndex
-  );
-  const tone = picked === null ? "skip" : right ? "right" : pickedScore !== null && pickedScore >= 3 ? "close" : "wrong";
-  const title =
-    tone === "skip" ? t.card.quizSkipped
-      : tone === "right" ? (calm ? t.card.quizRightCalm : t.card.quizRight)
-      : tone === "close" ? t.card.quizClose
-      : t.card.quizWrong;
-  const opened = useRef(onOpened);
-  // Gerak minimal: tidak ada animasi yang selesai, jadi dipanggil langsung.
-  useEffect(() => { if (reduceMotion) opened.current(); }, [reduceMotion]);
-  return (
-    <m.div
-      initial={reduceMotion ? false : { height: 0, opacity: 0 }}
-      animate={{ height: "auto", opacity: 1 }}
-      transition={{ duration: 0.34, ease: "easeOut" }}
-      onAnimationComplete={onOpened}
-      className="-mx-6 -mb-6 mt-2 flex max-h-[56%] shrink-0 flex-col overflow-hidden rounded-b-3xl border-t border-neutral-200 bg-neutral-50 sm:-mx-8 sm:-mb-8"
-    >
-      <p
-        role="status"
-        className={cn(
-          "shrink-0 px-6 py-2 text-sm font-bold sm:px-8",
-          tone === "right" && "bg-emerald-100 text-emerald-900",
-          tone === "close" && "bg-amber-100 text-amber-900",
-          tone === "wrong" && "bg-rose-100 text-rose-900",
-          tone === "skip" && "bg-neutral-200 text-neutral-700"
-        )}
-      >
-        {title}
-        {pickedScore !== null && best !== null && <span className="font-medium"> {t.card.quizPoints(pickedScore, best)}</span>}
-      </p>
-      {(explanation || pattern) && (
-        <div className="min-h-0 touch-pan-y space-y-2 overflow-y-auto px-6 py-3 text-sm leading-relaxed text-neutral-700 sm:px-8">
-          {explanation && <p className="whitespace-pre-line">💡 {explanation}</p>}
-          {pattern && (
-            <p className="text-xs leading-relaxed">
-              <span className="font-semibold text-primary">{t.card.quizPattern}</span> {pattern}
-            </p>
-          )}
-        </div>
-      )}
-    </m.div>
-  );
-}
-
-function Verdict({ correct, picked }: { correct: boolean; picked: string }) {
+function Verdict({ correct, picked, calm }: { correct: boolean; picked: string; calm?: boolean }) {
   const t = useT();
   return (
     <p
@@ -1309,7 +1251,7 @@ function Verdict({ correct, picked }: { correct: boolean; picked: string }) {
         correct ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"
       )}
     >
-      {correct ? t.card.correct : t.card.wrong(picked)}
+      {correct ? (calm ? t.card.quizRightCalm : t.card.correct) : t.card.wrong(picked)}
     </p>
   );
 }

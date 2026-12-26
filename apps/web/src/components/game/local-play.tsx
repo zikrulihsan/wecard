@@ -79,6 +79,8 @@ export function LocalPlay({
   const [move, setMove] = useState<CardMove>({ direction: 1 });
   /** Kartu yang jawabannya sudah diketuk tapi belum ketahuan benar atau salah. */
   const [pickingId, setPickingId] = useState<string | null>(null);
+  /** Kartunya sedang berbalik. */
+  const [flipping, setFlipping] = useState(false);
   const [clockHost, setClockHost] = useState<HTMLDivElement | null>(null);
   useEffect(() => { prepareSounds(); }, []);
   const [confirmingExit, setConfirmingExit] = useState(false);
@@ -201,7 +203,7 @@ export function LocalPlay({
           <DeckShuffle art={cover?.image} cardClass={style.card} label={quiz ? t.path.levelCards(cards.length) : t.game.deckCards(cards.length)} cards={cards} strip={cover?.banner} quizMode={quiz} onDone={() => setDealt(true)} />
         ) : (
         <>
-        <CardStack cards={cards} index={index} quizMode={quiz} strip={cover?.banner} />
+        <CardStack cards={cards} index={index} quizMode={quiz} strip={cover?.banner} hidden={flipping} />
         {/* initial={false}: kartu pertama sudah "dibagikan" oleh animasi kocok
             (kartu teratas membesar ke ukurannya), jadi muncul
             tanpa animasi masuk lagi. */}
@@ -231,6 +233,7 @@ export function LocalPlay({
               quizMode={quiz}
               live={{ strip: cover?.banner, calm: isCalm(seriesSlug), shine: index === 0 && move.direction === 1 }}
               onPicking={() => setPickingId(card.id)}
+              onFlipping={setFlipping}
               streak={correctStreak(cards, results, index - 1)}
             />
           </PlayCard>

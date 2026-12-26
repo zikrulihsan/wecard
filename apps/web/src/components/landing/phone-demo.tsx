@@ -1,106 +1,280 @@
-import { useEffect, useRef, useState } from "react";
-import { m, useInView, useReducedMotion } from "framer-motion";
+import { useEffect, useRef, useState, type CSSProperties, type Ref } from "react";
+import { useInView, useReducedMotion } from "framer-motion";
+import { ClockSweep } from "@/components/game/clock-sweep";
+import { Garland, type LightState } from "@/components/game/play-progress";
+import { OPTION_LETTERS } from "@/lib/cards/formats";
+import { skyStyle } from "@/lib/game/atmosphere";
 import type { SampleQuestion } from "@/lib/themes/types";
 import { cn } from "@/lib/utils";
 
-/** Soal tampil, jawaban dipilih, lalu kartu berbalik ke caranya. */
+/**
+ * Sekitar tiga detik per kartu: dua detik terasa terburu-buru, empat detik
+ * terasa lambat. Ketukan pertamanya lebih cepat (FIRST_AIM_MS) supaya
+ * pengunjung langsung sadar ini permainan.
+ * Jari menuju pilihan, mengetuk, benar/salahnya muncul, kartunya berbalik ke
+ * jawabannya, lalu
+ * digeser. Jarinya bergerak sejak awal tiap kartu, jadi tidak ada
+ * saat yang diam menunggu.
+ */
 const PHASES = [
-  { name: "question", ms: 2400 },
-  { name: "picked", ms: 1100 },
-  { name: "trick", ms: 4200 },
+  { name: "aim", ms: 600 },
+  { name: "tap", ms: 110 },
+  { name: "picked", ms: 350 },
+  { name: "flip", ms: 450 },
+  { name: "explain", ms: 1200 },
+  { name: "swipe", ms: 320 },
 ] as const;
 
+const FIRST_AIM_MS = 350;
+
+type Phase = (typeof PHASES)[number]["name"];
+
+const reached = (phase: Phase, from: Phase) =>
+  PHASES.findIndex(({ name }) => name === phase) >= PHASES.findIndex(({ name }) => name === from);
+
+/** Arah percikan dari pilihan yang benar. */
+const SPARKS = Array.from({ length: 22 }, (_, index) => {
+  const angle = (index / 22) * Math.PI * 2;
+  const reach = [70, 120, 95][index % 3];
+  return {
+    "--spark-x": `${Math.round(Math.cos(angle) * reach)}px`,
+    "--spark-y": `${Math.round(Math.sin(angle) * reach - 24)}px`,
+    color: ["#ffd45e", "#f97316", "#ef5a8f", "#2a9d8f"][index % 4],
+  } as CSSProperties;
+});
+
+/** Lampu di untaian progres, sebanyak kartu dalam satu permainan. */
+const LIGHTS = 10;
+
+/** Sisa waktu di latar. Contohnya dipercepat, jadi jamnya juga. */
+const CLOCK_LEFT: Record<Phase, number> = { swipe: 1, aim: 0.75, tap: 0.62, picked: 0.6, flip: 0.6, explain: 0.6 };
+
+const FACE = "absolute inset-0 flex flex-col overflow-hidden rounded-2xl bg-white shadow-lg";
+// Safari lama (iOS < 15.4) hanya mengenal versi berawalan -webkit-.
 const HIDDEN_BACKFACE = { backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" } as const;
+
+const isRight = (item: SampleQuestion) => (item.pickedIndex ?? item.correctIndex) === item.correctIndex;
+
+/** Tempat jari menunggu, sama dengan posisinya di HTML hasil build. */
+const REST = { x: 190, y: 320 };
+
+const translate = ({ x, y }: { x: number; y: number }) => `translate(${x}px, ${y}px)`;
+
+type DemoLabels = { right: string; wrong: string; trick: string; answer: string; points: (score: number) => string; streak: (count: number) => string };
 
 /**
  * Layar HP yang memainkan kartu soal sendiri, berulang. Hanya gambar bergerak:
  * isinya disembunyikan dari pembaca layar dan tidak menerima ketukan sendiri.
+ * Langit, jam, lampu, dan percikannya mengikuti layar main (PlaySky,
+ * ClockSweep, PlayProgress, burstSparks). Geraknya CSS, bukan framer-motion, supaya tidak menunggu kode animasinya
+ * selesai diunduh.
  */
-export function PhoneDemo({ questions, correctLabel, trickLabel, className }: {
+export function PhoneDemo({ seriesSlug, questions, labels, className }: {
+  seriesSlug: string;
   questions: SampleQuestion[];
-  correctLabel: string;
-  trickLabel: string;
+  labels: DemoLabels;
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const screen = useRef<HTMLDivElement>(null);
+  const target = useRef<HTMLDivElement>(null);
+  const finger = useRef<HTMLDivElement>(null);
+  const burst = useRef<HTMLDivElement>(null);
   const inView = useInView(ref);
   const reduceMotion = useReducedMotion();
   const [step, setStep] = useState(0);
-  const phase = PHASES[step % PHASES.length];
-  const index = Math.floor(step / PHASES.length) % questions.length;
-  const item = questions[index];
+  const { name, ms } = PHASES[step % PHASES.length];
+  const phase: Phase = reduceMotion ? "explain" : name;
+  const card = Math.floor(step / PHASES.length);
 
   useEffect(() => {
     if (!inView || reduceMotion) return;
-    const timer = window.setTimeout(() => setStep((value) => value + 1), phase.ms);
+    const timer = window.setTimeout(() => setStep((value) => value + 1), step === 0 ? FIRST_AIM_MS : ms);
     return () => window.clearTimeout(timer);
-  }, [inView, reduceMotion, phase, step]);
+  }, [inView, reduceMotion, ms, step]);
 
-  // Tanpa gerak: langsung tunjukkan jawaban yang benar di sisi soal.
-  const picked = reduceMotion || phase.name !== "question";
-  const flipped = !reduceMotion && phase.name === "trick";
+  // Letak pilihan dihitung dari tata letaknya, bukan dari tampilannya di layar:
+  // kartunya bisa sedang bergerak saat jarinya berangkat.
+  useEffect(() => {
+    if (!inView || reduceMotion) return;
+    const moveTo = (point: { x: number; y: number }) => {
+      if (finger.current) finger.current.style.transform = translate(point);
+    };
+    if (phase === "flip") moveTo(REST);
+    if (phase === "swipe") moveTo({ x: 20, y: REST.y - 20 });
+    if (phase !== "aim") return;
+    let x = 0;
+    let y = 0;
+    let node: HTMLElement | null = target.current;
+    if (!node) return;
+    const { offsetWidth, offsetHeight } = node;
+    while (node && node !== screen.current) {
+      x += node.offsetLeft;
+      y += node.offsetTop;
+      node = node.offsetParent as HTMLElement | null;
+    }
+    moveTo({ x: x + offsetWidth * 0.62, y: y + offsetHeight * 0.6 });
+    if (burst.current) burst.current.style.transform = translate({ x: x + offsetWidth / 2, y: y + offsetHeight / 2 });
+  }, [inView, reduceMotion, phase, card]);
+
+  const position = card % questions.length;
+  /** Kartu di belakang hilang selama kartu di atasnya berbalik. */
+  const flipping = phase === "flip";
+  const answered = reached(phase, "picked");
+  const won = answered && isRight(questions[position]);
+  const done = questions.slice(0, answered ? position + 1 : position);
+  const lights = Array.from({ length: LIGHTS }, (_, index): LightState =>
+    index < done.length ? (isRight(done[index]) ? "on" : "missed") : index === position ? "current" : "off");
+  const lastMiss = done.map(isRight).lastIndexOf(false);
+  const streak = done.length - 1 - lastMiss;
 
   return (
-    <div ref={ref} aria-hidden className={cn("pointer-events-none relative mx-auto w-64 select-none", className)}>
+    <div ref={ref} aria-hidden className={cn("pointer-events-none relative mx-auto w-[19rem] select-none", className)}>
       <div className="rounded-[2.5rem] bg-neutral-900 p-2.5 shadow-2xl shadow-rose-900/25">
-        <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-3.5 pt-3 pb-4">
-          <div className="mx-auto mb-3 h-4 w-16 rounded-full bg-neutral-900" />
-          <div className="mb-3 space-y-1.5">
-            <p className="text-center text-[11px] font-semibold text-neutral-600">Kartu {index + 1} dari 10</p>
-            <div className="h-1.5 overflow-hidden rounded-full bg-white">
-              <div className="h-full rounded-full bg-pink-500 transition-[width] duration-500" style={{ width: `${(index + 1) * 10}%` }} />
+        <div ref={screen} className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-3 pt-3 pb-4">
+          <div className="absolute inset-0 transition-opacity duration-700" style={{ ...skyStyle(seriesSlug), opacity: 0.35 + (done.length / questions.length) * 0.5 }} />
+          {!reduceMotion && <ClockSweep left={CLOCK_LEFT[phase]} hurry={false} stopped={answered} />}
+          {won && <div key={card} className="demo-glow absolute inset-0" />}
+          <div className="relative mx-auto mb-2 h-4 w-16 rounded-full bg-neutral-900" />
+          <div className="relative mb-1.5">
+            <div className="flex h-6 items-center justify-between text-[11px]">
+              <span className="rounded-full bg-white/85 px-2.5 py-1 font-semibold text-neutral-700">Kartu {position + 1} dari {LIGHTS}</span>
+              {streak >= 2 && <span key={streak} className="demo-pop rounded-full bg-orange-600 px-2.5 py-1 font-bold text-white shadow">{labels.streak(streak)}</span>}
+            </div>
+            <Garland lights={lights} star={false} />
+          </div>
+          <div className="relative h-[22rem]">
+            {/* Kartu berikutnya sudah ada di bawahnya, jadi begitu digeser
+                langsung terlihat. */}
+            {[card + 1, card].map((number) => (
+              <DemoCard
+                key={number}
+                item={questions[number % questions.length]}
+                phase={number === card ? phase : null}
+                hidden={number !== card && flipping}
+                labels={labels}
+                targetRef={number === card ? target : undefined}
+              />
+            ))}
+          </div>
+          <div ref={burst} className="absolute top-0 left-0 z-10">
+            {won && !reduceMotion && SPARKS.map((style, index) => (
+              <svg key={`${card}-${index}`} viewBox="0 0 24 24" className="demo-spark absolute -mt-2 -ml-2 size-4" style={style}>
+                <path d="M12 0l3.4 8.6L24 12l-8.6 3.4L12 24l-3.4-8.6L0 12l8.6-3.4z" fill="currentColor" />
+              </svg>
+            ))}
+          </div>
+          {!reduceMotion && (
+            <div
+              ref={finger}
+              className="absolute top-0 left-0 z-10 transition-transform duration-[320ms] ease-out"
+              style={{
+                transform: translate(REST),
+                transitionDuration: phase === "aim" ? (card === 0 ? "300ms" : "520ms") : undefined,
+              }}
+            >
+              <div className={cn("-mt-4 -ml-4 transition duration-150", phase === "tap" && "scale-75", (phase === "flip" || phase === "explain") && "opacity-0")}>
+                <div className="demo-finger size-8 rounded-full border-2 border-white bg-pink-500/60 shadow-lg shadow-pink-900/30" />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** `phase` kosong: kartu ini masih menunggu di bawah kartu yang dimainkan. */
+function DemoCard({ item, phase, hidden, labels, targetRef }: {
+  item: SampleQuestion;
+  phase: Phase | null;
+  hidden: boolean;
+  labels: DemoLabels;
+  targetRef?: Ref<HTMLDivElement>;
+}) {
+  const answered = phase !== null && reached(phase, "picked");
+  const explained = phase !== null && reached(phase, "flip");
+  const pickedIndex = item.pickedIndex ?? item.correctIndex;
+  const right = isRight(item);
+
+  const stateOf = (index: number) => {
+    if (phase === "tap" && index === pickedIndex) return "held";
+    if (!answered) return "idle";
+    if (index === item.correctIndex) return "right";
+    return index === pickedIndex ? "wrong" : "muted";
+  };
+  const optionProps = (index: number) => {
+    const state = stateOf(index);
+    return {
+      ref: index === pickedIndex ? targetRef : undefined,
+      className: cn(
+        "relative rounded-lg border transition duration-150",
+        state === "idle" && "border-neutral-200 text-neutral-800",
+        state === "held" && "scale-95 border-pink-500 bg-pink-50 text-neutral-900",
+        state === "right" && "border-emerald-500 bg-emerald-50 font-semibold text-emerald-900",
+        state === "wrong" && "border-rose-500 bg-rose-50 text-rose-900",
+        state === "muted" && "border-neutral-200 text-neutral-500",
+      ),
+    };
+  };
+  const mark = (index: number) => {
+    const state = stateOf(index);
+    return state === "right" ? "✓" : state === "wrong" ? "✕" : null;
+  };
+
+  return (
+    <div
+      className={cn(
+        "absolute inset-0 transition duration-[320ms] ease-in",
+        phase === null && "scale-95",
+        hidden && "opacity-0 duration-100",
+        phase === "swipe" && "-translate-x-[125%] -rotate-12",
+      )}
+    >
+      <div className={cn("size-full perspective-[900px]", phase === "picked" && !right && "demo-shake")}>
+        <div className={cn("relative size-full transition-transform duration-[450ms] ease-in-out transform-3d", explained && "rotate-y-180")}>
+          <div className={cn(FACE, "p-3.5")} style={HIDDEN_BACKFACE}>
+            <p className="text-[11px] font-semibold text-pink-600">{item.subject} · {item.topic}</p>
+            <div className="mt-3 space-y-2.5">
+              <p className={cn("text-center font-semibold leading-snug text-neutral-900", item.question.length > 60 ? "text-[13px]" : "text-base")}>{item.question}</p>
+              <div className="space-y-1.5">
+                {item.options.map((option, index) => {
+                  const { ref, className } = optionProps(index);
+                  return (
+                    <div key={option} ref={ref} className={cn(className, "flex items-start gap-1.5 px-2 py-[5px] text-[11px] leading-snug")}>
+                      <span className="font-semibold">{OPTION_LETTERS[index]}.</span>
+                      <span className="flex-1">{option}</span>
+                      <span>{mark(index)}</span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
-          <m.div
-            key={index}
-            initial={step === 0 ? false : { x: 60, opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            transition={{ duration: 0.35, ease: "easeOut" }}
-            style={{ perspective: "1000px" }}
-          >
-            <m.div
-              className="relative h-80"
-              initial={false}
-              animate={{ rotateY: flipped ? 180 : 0 }}
-              transition={{ duration: 0.6, ease: [0.4, 0, 0.2, 1] }}
-              style={{ transformStyle: "preserve-3d" }}
-            >
-              <div className="absolute inset-0 flex flex-col rounded-2xl bg-white p-4 shadow-lg" style={HIDDEN_BACKFACE}>
-                <p className="text-[11px] font-semibold text-pink-600">{item.subject} · {item.topic}</p>
-                <p className={cn("my-auto text-center font-semibold leading-snug text-neutral-900", item.question.length > 30 ? "text-sm" : "text-lg")}>{item.question}</p>
-                <div className="space-y-1.5">
-                  {item.options.map((option, optionIndex) => {
-                    const right = picked && optionIndex === item.correctIndex;
-                    return (
-                      <div
-                        key={option}
-                        className={cn(
-                          "flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors duration-200",
-                          right ? "border-emerald-500 bg-emerald-50 font-semibold text-emerald-900"
-                            : picked ? "border-neutral-100 text-neutral-400" : "border-neutral-200 text-neutral-800",
-                        )}
-                      >
-                        <span className="font-semibold">{"ABCDE"[optionIndex]}.</span>
-                        <span className="flex-1">{option}</span>
-                        {right && <span>✓</span>}
-                      </div>
-                    );
-                  })}
-                </div>
+          <div className={cn(FACE, "justify-center gap-2.5 p-3.5")} style={{ ...HIDDEN_BACKFACE, transform: "rotateY(180deg)" }}>
+            <p className={cn("rounded-full py-1.5 text-center text-sm font-bold", right ? "bg-emerald-100 text-emerald-900" : "bg-rose-100 text-rose-900")}>
+              {right ? labels.right : labels.wrong}
+            </p>
+            {item.scores ? (
+              <ul className="space-y-1 text-[11px] leading-snug">
+                {item.options.map((option, index) => (
+                  <li key={option} className={cn("flex gap-1.5 rounded-lg px-2 py-1", index === item.correctIndex ? "bg-emerald-50 font-semibold text-emerald-900" : "text-neutral-600")}>
+                    <span className="flex-1">{option}</span>
+                    <span className="shrink-0 font-bold tabular-nums">{labels.points(item.scores![index])}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="py-2 text-center">
+                <p className="text-[11px] font-semibold text-neutral-500">{labels.answer}</p>
+                <p className="mt-1 text-xl leading-tight font-extrabold text-balance text-neutral-900">{item.options[item.correctIndex]}</p>
               </div>
-              <div
-                className="absolute inset-0 flex flex-col justify-center gap-4 rounded-2xl bg-white p-4 text-center shadow-lg"
-                style={{ ...HIDDEN_BACKFACE, transform: "rotateY(180deg)" }}
-              >
-                <p className="mx-auto rounded-full bg-emerald-600 px-4 py-1.5 text-sm font-bold text-white">{correctLabel}</p>
-                <p className="text-2xl font-extrabold text-neutral-900">{item.options[item.correctIndex]}</p>
-                <div className="rounded-xl bg-amber-50 p-3 text-left">
-                  <p className="text-xs font-bold text-amber-800">{trickLabel}</p>
-                  <p className="mt-1 text-sm leading-snug text-neutral-800">{item.trick}</p>
-                </div>
-              </div>
-            </m.div>
-          </m.div>
+            )}
+            <div className="rounded-xl bg-amber-50 px-3 py-2.5">
+              <p className="text-xs font-bold text-amber-800">{labels.trick}</p>
+              <p className="mt-0.5 text-sm leading-snug text-neutral-800">{item.trick}</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>

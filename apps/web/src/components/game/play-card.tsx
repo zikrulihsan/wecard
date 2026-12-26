@@ -96,15 +96,17 @@ export function PlayCard({
 }
 
 /** Dua kartu berikutnya, terlihat di bawah kartu yang sedang dimainkan. */
-export function CardStack({ cards, index, quizMode, strip }: {
+export function CardStack({ cards, index, quizMode, strip, hidden }: {
   cards: GameCard[];
   /** Kartu yang sedang dimainkan. */
   index: number;
   quizMode: boolean;
   strip?: string;
+  /** Selama kartu di atasnya berbalik, supaya soal berikutnya tidak mengganggu di belakangnya. */
+  hidden: boolean;
 }) {
   return (
-    <div aria-hidden className={cn("pointer-events-none", CARD_AREA_CLASS)}>
+    <div aria-hidden className={cn("pointer-events-none transition-opacity duration-100 motion-reduce:transition-none", CARD_AREA_CLASS, hidden && "opacity-0")}>
       <div className={cn("relative", cardSizeClass(quizMode))}>
         {[2, 1].map((depth) => {
           const card = cards[index + depth];

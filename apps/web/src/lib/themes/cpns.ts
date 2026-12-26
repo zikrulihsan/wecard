@@ -11,7 +11,7 @@ import type { ThemeLanding } from "./types";
  * Jumlah soal dan harga ditulis tetap karena halaman ini tidak memuat katalog.
  * Sumbernya `premium_catalog()` (kolom `card_total` dan `price_idr`); ubah juga
  * di sini kalau datanya berubah. Contoh soal dan polanya diambil dari
- * packages/supabase/seed_cpns.sql dan seed_cpns_bank_soal.sql.
+ * packages/supabase/seed_cpns*.sql.
  */
 export const CPNS_LANDING: ThemeLanding = {
   slug: "cpns",
@@ -29,26 +29,70 @@ export const CPNS_LANDING: ThemeLanding = {
     titleLead: "Daripada scroll,",
     titleAccent: "mending main soal CPNS",
     body: "Satu kartu, satu soal, langsung tahu caranya. 10 kartu cuma sekitar 5 menit.",
+    // Soalnya diringkas supaya terbaca sekilas. Satu contoh untuk tiap hal yang khas: soal yang menjebak, Pancasila,
+    // TKP yang tiap pilihannya berpoin, dan UUD (sengaja dijawab salah).
     demo: [
       {
         subject: "TIU",
-        topic: "Deret angka",
-        question: "8, 5, 10, 7, 12, 9, …",
-        options: ["11", "12", "13", "14", "16"],
-        correctIndex: 3,
-        trick: "Selisihnya naik-turun? Pisahkan suku ganjil dan genap. Suku ganjilnya 8, 10, 12, jadi berikutnya 14.",
+        topic: "Perbandingan",
+        question: "x² = 49 dan y = 7. Hubungan x dan y adalah…",
+        options: ["x > y", "x < y", "x = y", "x = 2y", "Hubungan x dan y tidak dapat ditentukan"],
+        correctIndex: 4,
+        trick: "Jebakannya x = y. Padahal x bisa juga −7.",
       },
       {
         subject: "TWK",
         topic: "Pancasila",
-        question: "PPKI mengesahkan Pancasila sebagai dasar negara pada tanggal…",
-        options: ["1 Juni 1945", "22 Juni 1945", "17 Agustus 1945", "18 Agustus 1945", "1 Oktober 1945"],
-        correctIndex: 3,
-        trick: "Sehari setelah proklamasi. Kalau 1 Juni, itu pidato Soekarno di BPUPKI.",
+        question: "Usulan Anda kalah tipis dalam pemungutan suara. Sikap yang paling sesuai sila keempat…",
+        options: [
+          "Mencatat kelemahan hasilnya",
+          "Tidak berkomentar apa pun lagi",
+          "Meminta waktu menjelaskan ulang",
+          "Menyerahkan tugasnya ke pengusul",
+          "Ikut melaksanakan keputusan itu",
+        ],
+        correctIndex: 4,
+        trick: "Menerima saja belum cukup. Cari yang ikut melaksanakan.",
+      },
+      {
+        subject: "TKP",
+        topic: "Sosial budaya",
+        question: "Rekan yang berbeda suku sering dijadikan bahan candaan di tim. Sikap Anda…",
+        options: [
+          "Diam saja",
+          "Mengingatkan tim baik-baik bahwa candaan itu menyinggung",
+          "Melaporkannya ke atasan",
+          "Ikut tertawa supaya cair",
+          "Menghibur rekan itu secara pribadi",
+        ],
+        scores: [2, 5, 4, 1, 3],
+        correctIndex: 1,
+        trick: "Cari yang menyelesaikan masalahnya.",
+      },
+      {
+        subject: "TWK",
+        topic: "UUD 1945",
+        question: "Sebuah perda dinilai bertentangan dengan undang-undang. Uji materi yang tepat adalah…",
+        options: [
+          "MA menguji perda terhadap UU",
+          "MK menguji perda terhadap UU",
+          "MK menguji perda terhadap UUD 1945",
+          "MA menguji perda terhadap UUD 1945",
+          "MA menguji UU terhadap UUD 1945",
+        ],
+        correctIndex: 0,
+        pickedIndex: 1,
+        trick: "Perda diuji ke MA. Undang-undang diuji ke MK.",
       },
     ],
-    demoCorrect: "Benar!",
-    demoTrick: "Caranya",
+    demoLabels: {
+      right: "Benar! 🎉",
+      wrong: "Belum tepat",
+      trick: "Caranya",
+      answer: "Jawabannya",
+      points: (score) => `${score} poin`,
+      streak: (count) => `${count} beruntun`,
+    },
   },
   moments: {
     title: "Nggak perlu nunggu ada waktu belajar",
@@ -65,8 +109,8 @@ export const CPNS_LANDING: ThemeLanding = {
     body: "Habis kamu jawab, kartunya berbalik dan menunjukkan cara mengerjakannya. Contohnya:",
     label: "Triknya",
     items: [
-      { subject: "TIU", question: "96, 48, 24, 12, … berikutnya?", trick: "Angkanya berubah cepat? Cek kali atau baginya. Di sini selalu dibagi 2, jadi 6." },
-      { subject: "TWK", question: "“Duduk disamping pintu”, benar atau salah?", trick: "“di” yang diikuti tempat ditulis pisah: di samping. Kalau kata kerja, disambung: disimpan." },
+      { subject: "TIU", question: "8, 5, 10, 7, 12, 9, … berikutnya?", trick: "Selisihnya naik-turun? Pisahkan suku ganjil dan genap. Suku ganjilnya 8, 10, 12, jadi berikutnya 14." },
+      { subject: "TWK", question: "Wakil Presiden mengundurkan diri. Siapa yang memilih penggantinya?", trick: "MPR, dari dua calon yang diusulkan Presiden. Nggak ada pemilu ulang di tengah masa jabatan." },
       { subject: "TKP", question: "Ada yang minta kode OTP lewat chat. Sikapmu?", trick: "Jangan beri kodenya, cek ke kanal resmi, lalu laporkan. Menuruti permintaannya cuma dapat poin 1." },
     ],
   },

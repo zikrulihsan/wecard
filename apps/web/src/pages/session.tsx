@@ -52,6 +52,8 @@ export default function SessionPage() {
   const [move, setMove] = useState<CardMove>({ direction: 1 });
   /** Kartu yang jawabannya sudah diketuk tapi belum ketahuan benar atau salah. */
   const [pickingId, setPickingId] = useState<string | null>(null);
+  /** Kartunya sedang berbalik. */
+  const [flipping, setFlipping] = useState(false);
   const [clockHost, setClockHost] = useState<HTMLDivElement | null>(null);
   useEffect(() => { prepareSounds(); }, []);
 
@@ -232,7 +234,7 @@ export default function SessionPage() {
           <DeckShuffle art={cover?.image} cardClass={theme.card} label={t.game.deckCards(cards.length)} cards={cards} strip={cover?.banner} onDone={() => setIntro("dealt")} />
         ) : intro !== "pending" && (
         <>
-        <CardStack cards={cards} index={currentIndex} quizMode={false} strip={cover?.banner} />
+        <CardStack cards={cards} index={currentIndex} quizMode={false} strip={cover?.banner} hidden={flipping} />
         {/* Sesudah kocokan, kartu pertama sudah mendarat di tempatnya, jadi
             muncul tanpa animasi masuk lagi. */}
         <AnimatePresence initial={intro !== "dealt"} custom={move}>
@@ -256,6 +258,7 @@ export default function SessionPage() {
               language={deckLanguage}
               live={{ strip: cover?.banner, calm: isCalm(seriesSlug), shine: currentIndex === 0 && move.direction === 1 }}
               onPicking={() => setPickingId(currentCard.id)}
+              onFlipping={setFlipping}
               streak={correctStreak(cards, results, currentIndex - 1)}
             />
           </PlayCard>
