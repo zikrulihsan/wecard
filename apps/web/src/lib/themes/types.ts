@@ -45,7 +45,7 @@ export type ThemeLanding = {
     body: string;
     /** Dimainkan bergantian di layar HP contoh. */
     demo: SampleQuestion[];
-    demoLabels: { right: string; wrong: string; trick: string; points: (score: number) => string; streak: (count: number) => string };
+    demoLabels: { right: string; wrong: string; trick: string; answer: string; points: (score: number) => string; streak: (count: number) => string };
   };
   moments: { title: string; body: string; items: { scene: MomentScene; label: string; detail: string }[] };
   tricks: { title: string; body: string; label: string; items: { subject: string; question: string; trick: string }[] };

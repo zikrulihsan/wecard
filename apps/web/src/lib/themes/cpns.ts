@@ -89,6 +89,7 @@ export const CPNS_LANDING: ThemeLanding = {
       right: "Benar! 🎉",
       wrong: "Belum tepat",
       trick: "Caranya",
+      answer: "Jawabannya",
       points: (score) => `${score} poin`,
       streak: (count) => `${count} beruntun`,
     },
@@ -105,7 +106,7 @@ export const CPNS_LANDING: ThemeLanding = {
   },
   tricks: {
     title: "Salah pun dapat triknya",
-    body: "Habis kamu jawab, cara mengerjakannya langsung muncul di bawah soal. Contohnya:",
+    body: "Habis kamu jawab, kartunya berbalik dan menunjukkan cara mengerjakannya. Contohnya:",
     label: "Triknya",
     items: [
       { subject: "TIU", question: "8, 5, 10, 7, 12, 9, … berikutnya?", trick: "Selisihnya naik-turun? Pisahkan suku ganjil dan genap. Suku ganjilnya 8, 10, 12, jadi berikutnya 14." },

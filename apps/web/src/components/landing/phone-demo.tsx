@@ -9,8 +9,9 @@ import { cn } from "@/lib/utils";
 
 /**
  * Sekitar dua detik per kartu: pengunjung harus langsung sadar ini permainan.
- * Jari menuju pilihan, mengetuk, benar/salahnya muncul, caranya naik, lalu
- * kartunya digeser. Jarinya bergerak sejak awal tiap kartu, jadi tidak ada
+ * Jari menuju pilihan, mengetuk, benar/salahnya muncul, kartunya berbalik ke
+ * jawabannya, lalu
+ * digeser. Jarinya bergerak sejak awal tiap kartu, jadi tidak ada
  * saat yang diam menunggu.
  */
 const PHASES = [
@@ -43,14 +44,18 @@ const LIGHTS = 10;
 /** Sisa waktu di latar. Contohnya dipercepat, jadi jamnya juga. */
 const CLOCK_LEFT: Record<Phase, number> = { swipe: 1, aim: 0.75, tap: 0.62, picked: 0.6, explain: 0.6 };
 
+const FACE = "absolute inset-0 flex flex-col overflow-hidden rounded-2xl bg-white shadow-lg";
+// Safari lama (iOS < 15.4) hanya mengenal versi berawalan -webkit-.
+const HIDDEN_BACKFACE = { backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" } as const;
+
 const isRight = (item: SampleQuestion) => (item.pickedIndex ?? item.correctIndex) === item.correctIndex;
 
 /** Tempat jari menunggu, sama dengan posisinya di HTML hasil build. */
-const REST = { x: 190, y: 350 };
+const REST = { x: 190, y: 320 };
 
 const translate = ({ x, y }: { x: number; y: number }) => `translate(${x}px, ${y}px)`;
 
-type DemoLabels = { right: string; wrong: string; trick: string; points: (score: number) => string; streak: (count: number) => string };
+type DemoLabels = { right: string; wrong: string; trick: string; answer: string; points: (score: number) => string; streak: (count: number) => string };
 
 /**
  * Layar HP yang memainkan kartu soal sendiri, berulang. Hanya gambar bergerak:
@@ -131,7 +136,7 @@ export function PhoneDemo({ seriesSlug, questions, labels, className }: {
             </div>
             <Garland lights={lights} star={false} />
           </div>
-          <div className="relative h-[25.5rem]">
+          <div className="relative h-[22rem]">
             {/* Kartu berikutnya sudah ada di bawahnya, jadi begitu digeser
                 langsung terlihat. */}
             {[card + 1, card].map((number) => (
@@ -211,41 +216,55 @@ function DemoCard({ item, phase, labels, targetRef }: {
   return (
     <div
       className={cn(
-        "absolute inset-0 flex flex-col overflow-hidden rounded-2xl bg-white shadow-lg transition duration-[260ms] ease-in",
+        "absolute inset-0 transition duration-[260ms] ease-in",
         phase === null && "scale-95",
-        (phase === "picked" || phase === "explain") && (right ? "demo-bounce" : "demo-shake"),
         phase === "swipe" && "-translate-x-[125%] -rotate-12",
       )}
     >
-      <div className="flex shrink-0 flex-col px-3.5 pt-3.5 pb-2.5">
-        <p className="text-[11px] font-semibold text-pink-600">{item.subject} · {item.topic}</p>
-        <div className="mt-3 space-y-2.5">
-          <p className={cn("text-center font-semibold leading-snug text-neutral-900", item.question.length > 60 ? "text-[13px]" : "text-base")}>{item.question}</p>
-          <div className="space-y-1.5">
-            {item.options.map((option, index) => {
-              const { ref, className } = optionProps(index);
-              return (
-                <div key={option} ref={ref} className={cn(className, "flex items-start gap-1.5 px-2 py-[5px] text-[11px] leading-snug")}>
-                  <span className="font-semibold">{OPTION_LETTERS[index]}.</span>
-                  <span className="flex-1">{option}</span>
-                  {item.scores && explained
-                    ? <span className="demo-pop shrink-0 font-bold tabular-nums">{labels.points(item.scores[index])}</span>
-                    : <span>{mark(index)}</span>}
-                </div>
-              );
-            })}
+      <div className={cn("size-full perspective-[900px]", phase === "picked" && (right ? "demo-bounce" : "demo-shake"))}>
+        <div className={cn("relative size-full transition-transform duration-[380ms] ease-in-out transform-3d", explained && "rotate-y-180")}>
+          <div className={cn(FACE, "p-3.5")} style={HIDDEN_BACKFACE}>
+            <p className="text-[11px] font-semibold text-pink-600">{item.subject} · {item.topic}</p>
+            <div className="mt-3 space-y-2.5">
+              <p className={cn("text-center font-semibold leading-snug text-neutral-900", item.question.length > 60 ? "text-[13px]" : "text-base")}>{item.question}</p>
+              <div className="space-y-1.5">
+                {item.options.map((option, index) => {
+                  const { ref, className } = optionProps(index);
+                  return (
+                    <div key={option} ref={ref} className={cn(className, "flex items-start gap-1.5 px-2 py-[5px] text-[11px] leading-snug")}>
+                      <span className="font-semibold">{OPTION_LETTERS[index]}.</span>
+                      <span className="flex-1">{option}</span>
+                      <span>{mark(index)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-      {/* Tepat di bawah pilihannya, supaya di HP tidak tertutup tombol ajakan. */}
-      <div className={cn("mx-2 grid shrink-0 transition-[grid-template-rows] duration-200 ease-out", explained ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
-        <div className="overflow-hidden rounded-xl">
-          <p className={cn("px-3 py-1.5 text-xs font-bold", right ? "bg-emerald-100 text-emerald-900" : "bg-rose-100 text-rose-900")}>
-            {right ? labels.right : labels.wrong}
-          </p>
-          <p className="bg-amber-50 px-3 py-2 text-xs leading-snug text-neutral-800">
-            <span className="font-bold text-amber-800">{labels.trick}:</span> {item.trick}
-          </p>
+          <div className={cn(FACE, "justify-center gap-2.5 p-3.5")} style={{ ...HIDDEN_BACKFACE, transform: "rotateY(180deg)" }}>
+            <p className={cn("rounded-full py-1.5 text-center text-sm font-bold", right ? "bg-emerald-100 text-emerald-900" : "bg-rose-100 text-rose-900")}>
+              {right ? labels.right : labels.wrong}
+            </p>
+            {item.scores ? (
+              <ul className="space-y-1 text-[11px] leading-snug">
+                {item.options.map((option, index) => (
+                  <li key={option} className={cn("flex gap-1.5 rounded-lg px-2 py-1", index === item.correctIndex ? "bg-emerald-50 font-semibold text-emerald-900" : "text-neutral-600")}>
+                    <span className="flex-1">{option}</span>
+                    <span className="shrink-0 font-bold tabular-nums">{labels.points(item.scores![index])}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="py-2 text-center">
+                <p className="text-[11px] font-semibold text-neutral-500">{labels.answer}</p>
+                <p className="mt-1 text-xl leading-tight font-extrabold text-balance text-neutral-900">{item.options[item.correctIndex]}</p>
+              </div>
+            )}
+            <div className="rounded-xl bg-amber-50 px-3 py-2.5">
+              <p className="text-xs font-bold text-amber-800">{labels.trick}</p>
+              <p className="mt-0.5 text-sm leading-snug text-neutral-800">{item.trick}</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>
