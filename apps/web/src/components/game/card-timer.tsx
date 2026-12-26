@@ -33,7 +33,7 @@ export function CardTimer({
    * tidak bisa ditahan.
    */
   controls?: boolean;
-  /** Timer baru berjalan setelah kartu dibuka. */
+  /** Timer berjalan sejak kartu dibuka sampai soalnya terjawab. */
   running: boolean;
   onExpire: () => void;
 }) {
@@ -68,14 +68,15 @@ export function CardTimer({
 
   // Jeda singkat sebelum onExpire supaya "Habis!" sempat terbaca sebelum
   // kartu berganti. Dibersihkan saat unmount, jadi kalau pemain sudah pindah
-  // kartu sendiri dalam jeda ini, kartu tidak ikut terlewat dua kali.
+  // kartu sendiri dalam jeda ini, kartu tidak ikut terlewat dua kali. Kalau
+  // soalnya dijawab dalam jeda ini (running jadi false), onExpire dibatalkan.
   useEffect(() => {
-    if (!expired) return;
+    if (!expired || !running) return;
     navigator.vibrate?.(200);
     playSound("timeUp");
     const id = window.setTimeout(() => onExpireRef.current(), 800);
     return () => window.clearTimeout(id);
-  }, [expired]);
+  }, [expired, running]);
 
   const remainingSeconds = Math.ceil(remainingMs / 1000);
   const warning = !expired && remainingSeconds <= 10 && running;
