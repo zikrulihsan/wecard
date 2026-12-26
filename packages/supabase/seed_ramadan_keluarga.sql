@@ -26,9 +26,9 @@ INSERT INTO series (id, slug, name, description, theme, language, price_idr, sor
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description;
 
 INSERT INTO categories (id, slug, name, description, is_free, price_idr, sort_order, theme, mode, language, series_id, volume, is_active) VALUES
-  ('0a3ada00-0000-0000-0000-000000000011', 'ramadan-keluarga-sahur', 'Ramadan Bareng Keluarga · Obrolan Sahur', 'Satu kartu tiap sahur, cukup untuk 30 hari. Pertanyaan pendek yang bikin meja makan melek sebelum imsak.', false, 10000, 91, 'violet', 'ngobrol', 'id', '0a3ada00-0000-0000-0000-000000000001', 1, false),
-  ('0a3ada00-0000-0000-0000-000000000012', 'ramadan-keluarga-buka', 'Ramadan Bareng Keluarga · Obrolan Buka', 'Permainan kecil sambil menunggu Magrib, obrolan sambil makan, dan persiapan hati menjelang Lebaran.', false, 10000, 92, 'orange', 'ngobrol', 'id', '0a3ada00-0000-0000-0000-000000000001', 2, false),
-  ('0a3ada00-0000-0000-0000-000000000013', 'ramadan-keluarga-kuis', 'Ramadan Bareng Keluarga · Kuis Ramadan', '30 soal ringan soal puasa, Al-Qur''an, zakat, dan Lebaran. Bisa dimainkan anak usia SD bersama orang tua.', false, 10000, 93, 'emerald', 'kuis', 'id', '0a3ada00-0000-0000-0000-000000000001', 3, false)
+  ('0a3ada00-0000-0000-0000-000000000011', 'ramadan-keluarga-sahur', 'Ramadan Bareng Keluarga · Obrolan Sahur', 'Satu kartu tiap sahur, cukup untuk 30 hari. Pertanyaan pendek yang bikin meja makan melek sebelum imsak.', false, 15000, 91, 'violet', 'ngobrol', 'id', '0a3ada00-0000-0000-0000-000000000001', 1, false),
+  ('0a3ada00-0000-0000-0000-000000000012', 'ramadan-keluarga-buka', 'Ramadan Bareng Keluarga · Obrolan Buka', 'Permainan kecil sambil menunggu Magrib, obrolan sambil makan, dan persiapan hati menjelang Lebaran.', false, 15000, 92, 'orange', 'ngobrol', 'id', '0a3ada00-0000-0000-0000-000000000001', 2, false),
+  ('0a3ada00-0000-0000-0000-000000000013', 'ramadan-keluarga-kuis', 'Ramadan Bareng Keluarga · Kuis Ramadan', '30 soal ringan soal puasa, Al-Qur''an, zakat, dan Lebaran. Bisa dimainkan anak usia SD bersama orang tua.', false, 15000, 93, 'emerald', 'kuis', 'id', '0a3ada00-0000-0000-0000-000000000001', 3, false)
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, theme = EXCLUDED.theme, volume = EXCLUDED.volume;
 
 INSERT INTO sections (id, category_id, slug, name, description, icon, sort_order) VALUES

@@ -84,10 +84,10 @@ export const CPNS_LANDING: ThemeLanding = {
     free: { title: "Gratis", body: "10 kartu campuran, lalu satu level penuh." },
     full: {
       title: "Paket lengkap",
-      price: "Rp\u00a025.000",
+      price: "Rp\u00a049.000",
       note: "sekali bayar, berlaku selamanya",
       points: ["Semua 621 soal TWK, TIU, dan TKP", "Pembahasan di setiap soal", "Bukan langganan"],
-      single: "Cuma butuh satu materi? Rp\u00a010.000 saja.",
+      single: "Cuma butuh satu materi? Rp\u00a025.000 saja.",
     },
   },
   faq: {

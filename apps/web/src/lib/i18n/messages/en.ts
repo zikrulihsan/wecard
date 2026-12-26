@@ -236,7 +236,7 @@ export const en: Messages = {
       freeCta: "Create a free account",
       topupTitle: "Credit packs",
       price: (amount: string) => `Rp ${amount}`,
-      perDeck: (amount: string) => `from ≈Rp ${amount} per deck · one-time payment`,
+      perDeck: (amount: string) => `≈Rp ${amount} per deck · one-time payment`,
       topupNoExpiry: "Not a subscription, never expires",
       topupFailed: "Failed generations aren't charged",
       buy: "Buy credits",

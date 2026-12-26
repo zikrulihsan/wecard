@@ -40,7 +40,7 @@ SERIES_ID = "51a40000-0000-0000-0000-000000000001"
 # berlaku: menjalankan seed lagi tidak mengubah harga atau status gratisnya.
 IS_FREE = False
 PRICE_SERIES = 29000
-PRICE_VOLUME = 10000
+PRICE_VOLUME = 15000
 
 DIFFICULTY = {1: "easy", 2: "medium"}
 CARD_LEVEL = {1: 2, 2: 3}

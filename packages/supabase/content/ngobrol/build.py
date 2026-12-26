@@ -30,7 +30,7 @@ SERIES_ID = "0b401000-0000-0000-0000-000000000001"
 # Hanya dipakai saat baris pertama kali dibuat. Setelah itu database yang
 # berlaku: menjalankan seed lagi tidak mengubah harga atau status tayangnya.
 PRICE_SERIES = 35000
-PRICE_VOLUME = 10000
+PRICE_VOLUME = 15000
 
 DIFFICULTIES = ["easy", "medium", "hard"]
 PER_SECTION = 12

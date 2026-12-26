@@ -13,20 +13,20 @@
 -- Semua soal ditulis orisinal untuk FlipCard (bukan salinan buku
 -- tryout atau soal resmi).
 --
--- Harga SEMENTARA (tunggu keputusan): Rp 10.000 per volume,
--- Rp 25.000 per seri. Ubah price_idr di bawah sebelum dijalankan.
+-- Harga: Rp 25.000 per volume,
+-- Rp 49.000 per seri. Hanya dipakai saat baris pertama kali dibuat.
 --
 -- WAJIB jalankan migration 00001–00014 lebih dulu.
 -- Dibuat dari skrip; aman dijalankan ulang (ON CONFLICT DO NOTHING).
 -- ============================================================
 
 INSERT INTO series (id, slug, name, description, theme, language, price_idr, sort_order) VALUES
-  ('c5000000-0000-0000-0000-000000000001', 'latihan-skd-cpns', 'Latihan SKD CPNS', 'Latihan soal SKD CPNS bergaya kartu: TWK, TIU, dan TKP, pilihan ganda A–E dengan pembahasan singkat. Main sendiri sambil menunggu, atau bareng teman seperjuangan.', 'pink', 'id', 25000, 2)
+  ('c5000000-0000-0000-0000-000000000001', 'latihan-skd-cpns', 'Latihan SKD CPNS', 'Latihan soal SKD CPNS bergaya kartu: TWK, TIU, dan TKP, pilihan ganda A–E dengan pembahasan singkat. Main sendiri sambil menunggu, atau bareng teman seperjuangan.', 'pink', 'id', 49000, 2)
 ON CONFLICT (id) DO NOTHING;
 
 -- Vol. 1
 INSERT INTO categories (id, slug, name, description, is_free, price_idr, sort_order, theme, mode, language, series_id, volume) VALUES
-  ('c5000000-0000-0000-0000-000000000011', 'latihan-skd-cpns-twk', 'Latihan SKD CPNS · Vol. 1: TWK — Wawasan Kebangsaan', 'Pancasila, UUD 1945, NKRI, dan sejarah kebangsaan. Pilihan ganda A–E dengan pembahasan di balik kartu.', false, 10000, 31, 'pink', 'kuis', 'id', 'c5000000-0000-0000-0000-000000000001', 1)
+  ('c5000000-0000-0000-0000-000000000011', 'latihan-skd-cpns-twk', 'Latihan SKD CPNS · Vol. 1: TWK — Wawasan Kebangsaan', 'Pancasila, UUD 1945, NKRI, dan sejarah kebangsaan. Pilihan ganda A–E dengan pembahasan di balik kartu.', false, 25000, 31, 'pink', 'kuis', 'id', 'c5000000-0000-0000-0000-000000000001', 1)
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO sections (id, category_id, slug, name, description, icon, sort_order) VALUES ('c5000000-0000-0000-0001-000000000001', 'c5000000-0000-0000-0000-000000000011', 'pancasila', 'Pancasila', 'Sejarah perumusan, lambang, dan pengamalan sila.', '🦅', 1) ON CONFLICT (id) DO NOTHING;
 INSERT INTO cards (id, section_id, card_type, difficulty, level, content_text, details, sort_order, is_free_preview) VALUES
@@ -58,7 +58,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- Vol. 2
 INSERT INTO categories (id, slug, name, description, is_free, price_idr, sort_order, theme, mode, language, series_id, volume) VALUES
-  ('c5000000-0000-0000-0000-000000000012', 'latihan-skd-cpns-tiu', 'Latihan SKD CPNS · Vol. 2: TIU — Intelegensia Umum', 'Verbal, numerik, dan logika. Latih kecepatan dan ketelitian, lengkap dengan cara cepatnya.', false, 10000, 32, 'indigo', 'kuis', 'id', 'c5000000-0000-0000-0000-000000000001', 2)
+  ('c5000000-0000-0000-0000-000000000012', 'latihan-skd-cpns-tiu', 'Latihan SKD CPNS · Vol. 2: TIU — Intelegensia Umum', 'Verbal, numerik, dan logika. Latih kecepatan dan ketelitian, lengkap dengan cara cepatnya.', false, 25000, 32, 'indigo', 'kuis', 'id', 'c5000000-0000-0000-0000-000000000001', 2)
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO sections (id, category_id, slug, name, description, icon, sort_order) VALUES ('c5000000-0000-0000-0002-000000000001', 'c5000000-0000-0000-0000-000000000012', 'verbal', 'Verbal', 'Sinonim, antonim, dan analogi.', '🔤', 1) ON CONFLICT (id) DO NOTHING;
 INSERT INTO cards (id, section_id, card_type, difficulty, level, content_text, details, sort_order, is_free_preview) VALUES
@@ -90,7 +90,7 @@ ON CONFLICT (id) DO NOTHING;
 
 -- Vol. 3
 INSERT INTO categories (id, slug, name, description, is_free, price_idr, sort_order, theme, mode, language, series_id, volume) VALUES
-  ('c5000000-0000-0000-0000-000000000013', 'latihan-skd-cpns-tkp', 'Latihan SKD CPNS · Vol. 3: TKP — Karakteristik Pribadi', 'Studi kasus pelayanan publik, profesionalisme, sosial budaya, TIK, dan anti-radikalisme. Setiap pilihan berpoin 1–5, seperti tes aslinya.', false, 10000, 33, 'teal', 'kuis', 'id', 'c5000000-0000-0000-0000-000000000001', 3)
+  ('c5000000-0000-0000-0000-000000000013', 'latihan-skd-cpns-tkp', 'Latihan SKD CPNS · Vol. 3: TKP — Karakteristik Pribadi', 'Studi kasus pelayanan publik, profesionalisme, sosial budaya, TIK, dan anti-radikalisme. Setiap pilihan berpoin 1–5, seperti tes aslinya.', false, 25000, 33, 'teal', 'kuis', 'id', 'c5000000-0000-0000-0000-000000000001', 3)
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO sections (id, category_id, slug, name, description, icon, sort_order) VALUES ('c5000000-0000-0000-0003-000000000001', 'c5000000-0000-0000-0000-000000000013', 'pelayanan-publik', 'Pelayanan Publik', 'Melayani warga dengan ramah, cepat, dan adil.', '🤝', 1) ON CONFLICT (id) DO NOTHING;
 INSERT INTO cards (id, section_id, card_type, difficulty, level, content_text, details, sort_order, is_free_preview) VALUES

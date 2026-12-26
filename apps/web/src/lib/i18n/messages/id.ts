@@ -264,7 +264,7 @@ export const id = {
       freeCta: "Buat akun gratis",
       topupTitle: "Paket kredit",
       price: (amount: string) => `Rp ${amount}`,
-      perDeck: (amount: string) => `mulai ±Rp ${amount} per deck · sekali bayar`,
+      perDeck: (amount: string) => `±Rp ${amount} per deck · sekali bayar`,
       topupNoExpiry: "Bukan langganan, tidak hangus",
       topupFailed: "Gagal dibuat = tidak terpotong",
       buy: "Beli kredit",

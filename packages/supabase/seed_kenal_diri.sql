@@ -26,9 +26,9 @@ INSERT INTO series (id, slug, name, description, theme, language, price_idr, sor
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description;
 
 INSERT INTO categories (id, slug, name, description, is_free, price_idr, sort_order, theme, mode, language, series_id, volume, is_active) VALUES
-  ('0a1d1400-0000-0000-0000-000000000011', 'kenal-diri-tutup-hari', 'Kenal Diri · Tutup Hari', 'Satu sampai tiga kartu sebelum tidur, untuk melihat lagi hari ini lalu melepaskannya. Cocok sambil menulis jurnal.', false, 10000, 121, 'violet', 'ngobrol', 'id', '0a1d1400-0000-0000-0000-000000000001', 1, false),
-  ('0a1d1400-0000-0000-0000-000000000012', 'kenal-diri-siapa-aku', 'Kenal Diri · Siapa Aku', 'Tentang yang kamu pegang, kebiasaan yang membentukmu, dan cerita yang selama ini kamu percaya soal dirimu.', false, 10000, 122, 'emerald', 'ngobrol', 'id', '0a1d1400-0000-0000-0000-000000000001', 2, false),
-  ('0a1d1400-0000-0000-0000-000000000013', 'kenal-diri-arah', 'Kenal Diri · Mau ke Mana', 'Untuk saat bingung soal kerja, hubungan, atau langkah berikutnya. Tiap bagian ditutup dengan satu langkah kecil.', false, 10000, 123, 'sky', 'ngobrol', 'id', '0a1d1400-0000-0000-0000-000000000001', 3, false)
+  ('0a1d1400-0000-0000-0000-000000000011', 'kenal-diri-tutup-hari', 'Kenal Diri · Tutup Hari', 'Satu sampai tiga kartu sebelum tidur, untuk melihat lagi hari ini lalu melepaskannya. Cocok sambil menulis jurnal.', false, 15000, 121, 'violet', 'ngobrol', 'id', '0a1d1400-0000-0000-0000-000000000001', 1, false),
+  ('0a1d1400-0000-0000-0000-000000000012', 'kenal-diri-siapa-aku', 'Kenal Diri · Siapa Aku', 'Tentang yang kamu pegang, kebiasaan yang membentukmu, dan cerita yang selama ini kamu percaya soal dirimu.', false, 15000, 122, 'emerald', 'ngobrol', 'id', '0a1d1400-0000-0000-0000-000000000001', 2, false),
+  ('0a1d1400-0000-0000-0000-000000000013', 'kenal-diri-arah', 'Kenal Diri · Mau ke Mana', 'Untuk saat bingung soal kerja, hubungan, atau langkah berikutnya. Tiap bagian ditutup dengan satu langkah kecil.', false, 15000, 123, 'sky', 'ngobrol', 'id', '0a1d1400-0000-0000-0000-000000000001', 3, false)
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, theme = EXCLUDED.theme, volume = EXCLUDED.volume;
 
 INSERT INTO sections (id, category_id, slug, name, description, icon, sort_order) VALUES
