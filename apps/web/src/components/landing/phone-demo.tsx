@@ -112,6 +112,7 @@ export function PhoneDemo({ seriesSlug, questions, labels, className }: {
   }, [inView, reduceMotion, phase, card]);
 
   const position = card % questions.length;
+  const clockState: CSSProperties = { animationPlayState: inView ? "running" : "paused" };
   /** Kartu di belakang hilang selama kartu di atasnya berbalik. */
   const flipping = phase === "flip";
   const answered = reached(phase, "picked");
@@ -129,10 +130,20 @@ export function PhoneDemo({ seriesSlug, questions, labels, className }: {
           <div className="absolute inset-0 transition-opacity duration-700" style={{ ...skyStyle(seriesSlug), opacity: 0.35 + (done.length / questions.length) * 0.5 }} />
           {!reduceMotion && (
             <div className="absolute top-1/2 left-1/2 size-[44rem] -translate-x-1/2 -translate-y-1/2">
-              <div className="demo-clock relative size-full" style={{ animationPlayState: inView ? "running" : "paused" }}>
-                <div className="demo-clock-face absolute inset-0 rounded-full opacity-35" />
-                <div className="absolute top-0 left-1/2 h-1/2 w-1 -translate-x-1/2 bg-white/70" />
+              {/* Bagian berwarna tersapu jarumnya, seperti ClockSweep: belahan kanan dulu, lalu kiri. */}
+              <div className="demo-clock-face absolute inset-0" style={clockState}>
+                <div className="absolute inset-y-0 right-0 left-1/2 overflow-hidden">
+                  <div className="demo-clock-right size-full origin-left bg-primary/45" style={clockState} />
+                </div>
+                <div className="absolute inset-y-0 right-1/2 left-0 overflow-hidden">
+                  <div className="demo-clock-left size-full origin-right bg-primary/45" style={clockState} />
+                </div>
               </div>
+              <div className="absolute top-0 left-1/2 h-1/2 w-0.5 -translate-x-1/2 bg-white/50" />
+              <div className="demo-clock-hand absolute inset-0" style={clockState}>
+                <div className="absolute top-0 left-1/2 h-1/2 w-1 -translate-x-1/2 bg-white/90" />
+              </div>
+              <div className="absolute top-1/2 left-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow" />
             </div>
           )}
           {won && <div key={card} className="demo-glow absolute inset-0" />}
