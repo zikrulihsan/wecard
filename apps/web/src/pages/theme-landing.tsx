@@ -86,7 +86,7 @@ export default function ThemeLandingPage({ slug }: { slug: ThemeSlug }) {
               </div>
             </div>
             <Link to={playPath} aria-label={cta} className="mx-auto block rounded-[2.5rem]">
-              <PhoneDemo questions={theme.hero.demo} labels={theme.hero.demoLabels} />
+              <PhoneDemo seriesSlug={theme.seriesSlug} questions={theme.hero.demo} labels={theme.hero.demoLabels} />
             </Link>
           </div>
         </div>

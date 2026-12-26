@@ -11,7 +11,7 @@ const MAX_LIGHTS = 20;
 /** Deck obrolan yang panjang: sepuluh lampu mewakili seluruh deck. */
 const TALK_LIGHTS = 10;
 
-type LightState = "on" | "missed" | "current" | "off";
+export type LightState = "on" | "missed" | "current" | "off";
 
 /** Kartu yang bisa dijawab benar atau salah. */
 export function isScored(card: GameCard) {
@@ -74,7 +74,7 @@ export function PlayProgress({
 }
 
 /** Untaian lampu: satu per kartu, menyala kalau benar. */
-function Garland({ lights, star }: { lights: LightState[]; star: boolean }) {
+export function Garland({ lights, star }: { lights: LightState[]; star: boolean }) {
   const count = lights.length;
   /** Kabelnya melengkung: paling rendah di tengah (persen dari tinggi). */
   const sag = (x: number) => 18 + 34 * (1 - (2 * x - 1) ** 2);

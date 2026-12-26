@@ -1,6 +1,6 @@
-import type { DeckTheme, FigureShape } from "@flipcard/types";
+import type { DeckTheme } from "@flipcard/types";
 
-/** Satu soal asli dari serinya, untuk contoh di landing page. */
+/** Satu soal dari serinya, boleh diringkas, untuk contoh di landing page. */
 export type SampleQuestion = {
   subject: string;
   topic: string;
@@ -11,8 +11,6 @@ export type SampleQuestion = {
   pickedIndex?: number;
   /** Poin tiap pilihan (TKP), sejajar dengan `options`. */
   scores?: number[];
-  /** Soal gambar: deretnya (`null` = kotak tanda tanya) dan gambar tiap pilihan. */
-  figure?: { panels: (FigureShape[] | null)[]; options: FigureShape[][] };
   /** Cara mengerjakannya, versi singkat dari pembahasan kartunya. */
   trick: string;
 };
@@ -47,7 +45,7 @@ export type ThemeLanding = {
     body: string;
     /** Dimainkan bergantian di layar HP contoh. */
     demo: SampleQuestion[];
-    demoLabels: { right: string; wrong: string; trick: string; points: (score: number) => string };
+    demoLabels: { right: string; wrong: string; trick: string; points: (score: number) => string; streak: (count: number) => string };
   };
   moments: { title: string; body: string; items: { scene: MomentScene; label: string; detail: string }[] };
   tricks: { title: string; body: string; label: string; items: { subject: string; question: string; trick: string }[] };
