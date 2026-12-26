@@ -99,7 +99,7 @@ export default function CreditsPage() {
         <h2 className="font-semibold">{s.packsTitle}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {CREDIT_PACKS.map((pack) => {
-            const best = pack.id === BEST_VALUE;
+            const best = CREDIT_PACKS.length > 1 && pack.id === BEST_VALUE;
             return (
               <Card key={pack.id} className={cn("relative space-y-3 p-5", best && "ring-2 ring-pink-300")}>
                 {best && (

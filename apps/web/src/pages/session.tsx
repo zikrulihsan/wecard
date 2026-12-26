@@ -22,7 +22,7 @@ import { SessionSkeleton } from "@/components/game/session-skeleton";
 import { ExitConfirm } from "@/components/game/exit-confirm";
 import { Button } from "@/components/ui/button";
 import { trackPlayComplete } from "@/lib/analytics";
-import { hasBackSide, skipsCover } from "@/lib/cards/formats";
+import { hasBackSide, isAnswered, skipsCover } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
 import { seriesIcon } from "@/lib/series-covers";
 import { correctStreak } from "@/lib/game/streak";
@@ -231,7 +231,8 @@ export default function SessionPage() {
           <CardTimer
             key={currentCard.id}
             seconds={timer.seconds}
-            running={!dealing && isCardRevealed}
+            // Berhenti begitu soal dijawab atau dibuka jawabannya.
+            running={!dealing && isCardRevealed && !isAnswered(currentCard.cardType, isAnswerRevealed, results[currentCard.id])}
             onExpire={timer.autoAdvance ? goNext : noop}
           />
         )}

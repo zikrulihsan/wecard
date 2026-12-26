@@ -28,7 +28,6 @@ export type CreditPack = {
 
 /** Paket kredit yang dijual. Harga diperiksa ulang di server saat checkout. */
 export const CREDIT_PACKS: CreditPack[] = [
-  { id: "kredit-5", credits: 5, priceIdr: 15000 },
   { id: "kredit-10", credits: 10, priceIdr: 25000 },
 ];
 

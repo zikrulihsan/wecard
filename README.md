@@ -277,7 +277,7 @@ Rencana bisnisnya ada di [`docs/monetisasi.md`](docs/monetisasi.md).
 | Syarat generate | Akses aktif, saldo ≥ 1 (atau `ai_unlimited`), tidak ada draf lain yang masih terbuka, maksimal 5 draf per 24 jam. |
 | Revisi gratis | Per deck: 3x generate ulang penuh + 5x ganti kartu satuan (`/api/decks/revise`). Jatah dicatat setelah revisinya berhasil (`use_revision()`), jadi revisi gagal tidak memakan jatah. |
 | Lewat batas | 1 kredit membuka jatah revisi baru (hitungan mulai dari revisi itu). |
-| Paket kredit | 5 kredit Rp 15.000, 10 kredit Rp 25.000, dibayar lewat Midtrans atau DOKU. |
+| Paket kredit | 10 kredit Rp 25.000, dibayar lewat Midtrans atau DOKU. |
 
 Angka aturannya ada di dua tempat dan harus diubah bersamaan:
 fungsi `signup_credits()`, `free_regenerations()`, `free_card_swaps()` di
@@ -316,7 +316,8 @@ checkout menolak. Untuk membukanya:
 1. Di env Netlify, set `SUPABASE_SERVICE_ROLE_KEY` (dari Supabase → Project
    Settings → API) dan `MIDTRANS_SERVER_KEY` (dari dashboard Midtrans). Pakai
    kunci sandbox dulu; `MIDTRANS_PRODUCTION=true` hanya untuk transaksi
-   sungguhan. Jangan beri prefix `VITE_`.
+   sungguhan, dan tanpa itu hanya email di `PAYMENT_TEST_EMAILS` yang bisa
+   membeli. Jangan beri prefix `VITE_`.
 2. Di dashboard Midtrans, isi **Payment Notification URL** dengan
    `https://flipcard.id/api/payments/midtrans`.
 3. Set `VITE_CREDITS_ON_SALE=true` supaya landing dan `/coba` ikut menyebut
@@ -348,7 +349,9 @@ Pesanan baru tetap ke Midtrans sampai `PAYMENT_PROVIDER=doku` diset.
    [DOKU Sandbox](https://sandbox.doku.com/bo/login) (Settings → API Keys), lalu di
    deploy preview (bukan produksi) set `PAYMENT_PROVIDER=doku`,
    `DOKU_CLIENT_ID`, `DOKU_SECRET_KEY`, dan `DOKU_PRODUCTION=false`. Lakukan
-   satu pembelian uji sampai pesanannya lunas, dibayar lewat
+   satu pembelian uji sampai pesanannya lunas. Isi juga `PAYMENT_TEST_EMAILS`
+   dengan email pembeli ujinya: selama sandbox, email lain ditolak, karena
+   preview memakai database live. Bayar lewat
    [simulator DOKU](https://sandbox.doku.com/integration/simulator/).
    Variabel baru berlaku setelah preview di-deploy ulang.
 2. Setelah akun DOKU terverifikasi, set variabel yang sama di produksi dengan
@@ -464,7 +467,7 @@ menengah atas.
 | Aturan | Detail |
 | --- | --- |
 | Seri gratis | Seri gratis kalau semua volumenya `categories.is_free = true` (sekarang: English Speaking Practice). Semua kartunya terbuka tanpa akun dan tidak bisa dibeli; harganya tetap tersimpan tapi tidak dipakai. Butuh migration `00019_free_series.sql`. |
-| Harga | Rp 10.000 per volume (`categories.price_idr`), Rp 35.000 per seri (`series.price_idr`). Beli seri membuka semua volume, **termasuk volume yang terbit belakangan**. |
+| Harga | `categories.price_idr` per volume dan `series.price_idr` per seri. CPNS Rp 25.000 dan Rp 49.000; seri lain Rp 15.000 per volume, Rp 25.000 sampai 35.000 per seri. Harga CPNS juga tertulis di `lib/themes/cpns.ts`. Beli seri membuka semua volume, **termasuk volume yang terbit belakangan**. |
 | Preview | Tanpa membeli, hanya kartu `is_free_preview` (4 per volume) yang terbaca — dijaga RLS kartu, termasuk untuk tamu. Halaman publik `/seri/<slug>` menampilkan volume, preview gratis, dan tombol beli. |
 | Hadiah | Tombol hadiah di halaman seri: pembeli membayar, mendapat kode di Toko, penerima menukarnya di `/hadiah/<kode>`. Kode yang ditukar orang yang sudah punya produknya tidak terpakai. |
 | Versi pribadi | Pemilik volume bisa menyalinnya ke akun sendiri seharga 1 kredit (`personalize_premium`) lalu menambah kartu sendiri. Salinan ini ditandai `premium_copy`: tidak bisa dibagikan lewat link, disalin, atau dihadiahkan. |

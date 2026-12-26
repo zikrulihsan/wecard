@@ -7,7 +7,7 @@
 -- menjalankan berkas ini belum menampilkan apa pun di Toko. Untuk
 -- menayangkan, tetapkan harganya lalu nyalakan:
 --
---   UPDATE categories SET is_active = true, price_idr = 10000
+--   UPDATE categories SET is_active = true, price_idr = 15000
 --     WHERE series_id = '0b401000-0000-0000-0000-000000000001';
 --   UPDATE series SET is_active = true, price_idr = 35000
 --     WHERE id = '0b401000-0000-0000-0000-000000000001';
@@ -29,12 +29,12 @@ INSERT INTO series (id, slug, name, description, theme, language, price_idr, sor
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description;
 
 INSERT INTO categories (id, slug, name, description, is_free, price_idr, sort_order, theme, mode, language, series_id, volume, is_active) VALUES
-  ('0b401000-0000-0000-0000-000000000011', 'edisi-ngobrol-pasangan', 'Edisi Ngobrol · Bareng Pasangan', 'Untuk yang pacaran, baru menikah, atau sudah lama serumah. Dari obrolan ringan sampai soal uang, rumah, dan cara baikan.', false, 10000, 61, 'pink', 'ngobrol', 'id', '0b401000-0000-0000-0000-000000000001', 1, false),
-  ('0b401000-0000-0000-0000-000000000012', 'edisi-ngobrol-anak', 'Edisi Ngobrol · Bareng Anak', 'Untuk orang tua dan anak sekitar 5 sampai 12 tahun. Pertanyaan yang jawabannya bukan cuma "baik" atau "biasa aja".', false, 10000, 62, 'sky', 'ngobrol', 'id', '0b401000-0000-0000-0000-000000000001', 2, false),
-  ('0b401000-0000-0000-0000-000000000013', 'edisi-ngobrol-orang-tua', 'Edisi Ngobrol · Bareng Orang Tua', 'Untuk anak yang sudah dewasa. Tanyakan cerita Ayah dan Ibu yang belum pernah kamu dengar, mumpung masih sempat.', false, 10000, 63, 'emerald', 'ngobrol', 'id', '0b401000-0000-0000-0000-000000000001', 3, false),
-  ('0b401000-0000-0000-0000-000000000014', 'edisi-ngobrol-sahabat', 'Edisi Ngobrol · Bareng Sahabat', 'Untuk nongkrong, reuni, atau road trip. Mulai dari yang receh, berakhir di obrolan jam dua pagi.', false, 10000, 64, 'amber', 'ngobrol', 'id', '0b401000-0000-0000-0000-000000000001', 4, false),
-  ('0b401000-0000-0000-0000-000000000015', 'edisi-ngobrol-orang-baru', 'Edisi Ngobrol · Bareng Orang Baru', 'Untuk kenalan, kelas baru, komunitas, atau acara kumpul. Mencairkan suasana tanpa pertanyaan yang terlalu pribadi.', false, 10000, 65, 'violet', 'ngobrol', 'id', '0b401000-0000-0000-0000-000000000001', 5, false),
-  ('0b401000-0000-0000-0000-000000000016', 'edisi-ngobrol-rekan-kerja', 'Edisi Ngobrol · Bareng Rekan Kerja', 'Untuk makan siang, outing, atau pembuka rapat. Saling kenal tanpa melewati batas profesional.', false, 10000, 66, 'indigo', 'ngobrol', 'id', '0b401000-0000-0000-0000-000000000001', 6, false)
+  ('0b401000-0000-0000-0000-000000000011', 'edisi-ngobrol-pasangan', 'Edisi Ngobrol · Bareng Pasangan', 'Untuk yang pacaran, baru menikah, atau sudah lama serumah. Dari obrolan ringan sampai soal uang, rumah, dan cara baikan.', false, 15000, 61, 'pink', 'ngobrol', 'id', '0b401000-0000-0000-0000-000000000001', 1, false),
+  ('0b401000-0000-0000-0000-000000000012', 'edisi-ngobrol-anak', 'Edisi Ngobrol · Bareng Anak', 'Untuk orang tua dan anak sekitar 5 sampai 12 tahun. Pertanyaan yang jawabannya bukan cuma "baik" atau "biasa aja".', false, 15000, 62, 'sky', 'ngobrol', 'id', '0b401000-0000-0000-0000-000000000001', 2, false),
+  ('0b401000-0000-0000-0000-000000000013', 'edisi-ngobrol-orang-tua', 'Edisi Ngobrol · Bareng Orang Tua', 'Untuk anak yang sudah dewasa. Tanyakan cerita Ayah dan Ibu yang belum pernah kamu dengar, mumpung masih sempat.', false, 15000, 63, 'emerald', 'ngobrol', 'id', '0b401000-0000-0000-0000-000000000001', 3, false),
+  ('0b401000-0000-0000-0000-000000000014', 'edisi-ngobrol-sahabat', 'Edisi Ngobrol · Bareng Sahabat', 'Untuk nongkrong, reuni, atau road trip. Mulai dari yang receh, berakhir di obrolan jam dua pagi.', false, 15000, 64, 'amber', 'ngobrol', 'id', '0b401000-0000-0000-0000-000000000001', 4, false),
+  ('0b401000-0000-0000-0000-000000000015', 'edisi-ngobrol-orang-baru', 'Edisi Ngobrol · Bareng Orang Baru', 'Untuk kenalan, kelas baru, komunitas, atau acara kumpul. Mencairkan suasana tanpa pertanyaan yang terlalu pribadi.', false, 15000, 65, 'violet', 'ngobrol', 'id', '0b401000-0000-0000-0000-000000000001', 5, false),
+  ('0b401000-0000-0000-0000-000000000016', 'edisi-ngobrol-rekan-kerja', 'Edisi Ngobrol · Bareng Rekan Kerja', 'Untuk makan siang, outing, atau pembuka rapat. Saling kenal tanpa melewati batas profesional.', false, 15000, 66, 'indigo', 'ngobrol', 'id', '0b401000-0000-0000-0000-000000000001', 6, false)
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, theme = EXCLUDED.theme, volume = EXCLUDED.volume;
 
 INSERT INTO sections (id, category_id, slug, name, description, icon, sort_order) VALUES

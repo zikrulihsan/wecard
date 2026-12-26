@@ -7,7 +7,7 @@
 -- menjalankan berkas ini belum menampilkan apa pun di Toko. Untuk
 -- menayangkan, tetapkan harganya lalu nyalakan:
 --
---   UPDATE categories SET is_active = true, price_idr = 10000
+--   UPDATE categories SET is_active = true, price_idr = 15000
 --     WHERE series_id = '0ca5e000-0000-0000-0000-000000000001';
 --   UPDATE series SET is_active = true, price_idr = 25000
 --     WHERE id = '0ca5e000-0000-0000-0000-000000000001';
@@ -26,9 +26,9 @@ INSERT INTO series (id, slug, name, description, theme, language, price_idr, sor
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description;
 
 INSERT INTO categories (id, slug, name, description, is_free, price_idr, sort_order, theme, mode, language, series_id, volume, is_active) VALUES
-  ('0ca5e000-0000-0000-0000-000000000011', 'kalau-kamu-jujur-tanggung-jawab', 'Kalau Kamu, Gimana? · Jujur & Tanggung Jawab', 'Mulai umur 5 tahun. Vas pecah, uang kembalian lebih, PR yang lupa dikerjakan: apa yang sebaiknya dilakukan?', false, 10000, 81, 'emerald', 'mendengar', 'id', '0ca5e000-0000-0000-0000-000000000001', 1, false),
-  ('0ca5e000-0000-0000-0000-000000000012', 'kalau-kamu-berteman-peduli', 'Kalau Kamu, Gimana? · Berteman & Peduli', 'Mulai umur 5 tahun. Berbagi, berbaikan setelah bertengkar, dan melihat keadaan dari sisi orang lain.', false, 10000, 82, 'sky', 'mendengar', 'id', '0ca5e000-0000-0000-0000-000000000001', 2, false),
-  ('0ca5e000-0000-0000-0000-000000000013', 'kalau-kamu-berani-tenang', 'Kalau Kamu, Gimana? · Berani & Tenang', 'Mulai umur 6 tahun. Mengenali perasaan, berani berkata tidak, dan tahu kapan harus minta tolong orang dewasa.', false, 10000, 83, 'amber', 'mendengar', 'id', '0ca5e000-0000-0000-0000-000000000001', 3, false)
+  ('0ca5e000-0000-0000-0000-000000000011', 'kalau-kamu-jujur-tanggung-jawab', 'Kalau Kamu, Gimana? · Jujur & Tanggung Jawab', 'Mulai umur 5 tahun. Vas pecah, uang kembalian lebih, PR yang lupa dikerjakan: apa yang sebaiknya dilakukan?', false, 15000, 81, 'emerald', 'mendengar', 'id', '0ca5e000-0000-0000-0000-000000000001', 1, false),
+  ('0ca5e000-0000-0000-0000-000000000012', 'kalau-kamu-berteman-peduli', 'Kalau Kamu, Gimana? · Berteman & Peduli', 'Mulai umur 5 tahun. Berbagi, berbaikan setelah bertengkar, dan melihat keadaan dari sisi orang lain.', false, 15000, 82, 'sky', 'mendengar', 'id', '0ca5e000-0000-0000-0000-000000000001', 2, false),
+  ('0ca5e000-0000-0000-0000-000000000013', 'kalau-kamu-berani-tenang', 'Kalau Kamu, Gimana? · Berani & Tenang', 'Mulai umur 6 tahun. Mengenali perasaan, berani berkata tidak, dan tahu kapan harus minta tolong orang dewasa.', false, 15000, 83, 'amber', 'mendengar', 'id', '0ca5e000-0000-0000-0000-000000000001', 3, false)
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, theme = EXCLUDED.theme, volume = EXCLUDED.volume;
 
 INSERT INTO sections (id, category_id, slug, name, description, icon, sort_order) VALUES

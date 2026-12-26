@@ -23,7 +23,7 @@ if __name__ == "__main__":
         theme="sky",
         prefix="0a11ca00",
         price_series=25000,
-        price_volume=10000,
+        price_volume=15000,
         sort_order=8,
         volume_order=100,
         editions=EDITIONS,

@@ -61,6 +61,15 @@ export function skipsCover(type: CardType) {
   return hasAnswerSide(type);
 }
 
+/**
+ * Soalnya sudah terjawab, jadi timer kartu berhenti. Hanya untuk kartu
+ * berjawaban: di kartu obrolan dan opinion waktunya untuk bicara, jadi tetap
+ * berjalan setelah kartunya dibuka.
+ */
+export function isAnswered(type: CardType, answerRevealed: boolean, result: boolean | undefined) {
+  return hasAnswerSide(type) && (answerRevealed || result !== undefined);
+}
+
 /** Format yang benar/salahnya bisa dinilai aplikasi dari pilihan pemain. */
 export function isAutoGraded(type: CardType) {
   return type === "multiple_choice" || type === "true_false";

@@ -41,7 +41,6 @@ const ConfirmLinkPage = lazy(() => import("@/pages/confirm-link"));
 const SharedPlayPage = lazy(() => import("@/pages/shared-play"));
 const SeriesPage = lazy(() => import("@/pages/series"));
 const CpnsSamplesPage = lazy(() => import("@/pages/cpns-samples"));
-const CpnsReviewPage = lazy(() => import("@/pages/cpns-review"));
 const RedeemPage = lazy(() => import("@/pages/redeem"));
 const LegalPage = lazy(() => import("@/pages/legal"));
 const ThemeLandingPage = lazy(() => import("@/pages/theme-landing"));
@@ -226,7 +225,6 @@ export default function App() {
           {/* Jalur level dan halaman soal hanya ada untuk CPNS: selalu bahasa Indonesia. */}
           <Route path="/seri/:slug/jalur" element={<PathRedirect />} />
           <Route path="/seri/:slug/contoh-soal" element={<CpnsSamplesPage />} />
-          <Route path="/seri/:slug/pratinjau-soal" element={<CpnsReviewPage />} />
         </Route>
         <Route path="/syarat" element={<LegalPage doc="syarat" />} />
         <Route path="/privasi" element={<LegalPage doc="privasi" />} />

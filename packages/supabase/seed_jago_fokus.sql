@@ -7,7 +7,7 @@
 -- menjalankan berkas ini belum menampilkan apa pun di Toko. Untuk
 -- menayangkan, tetapkan harganya lalu nyalakan:
 --
---   UPDATE categories SET is_active = true, price_idr = 10000
+--   UPDATE categories SET is_active = true, price_idr = 15000
 --     WHERE series_id = '0f0c5000-0000-0000-0000-000000000001';
 --   UPDATE series SET is_active = true, price_idr = 25000
 --     WHERE id = '0f0c5000-0000-0000-0000-000000000001';
@@ -27,10 +27,10 @@ INSERT INTO series (id, slug, name, description, theme, language, price_idr, sor
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description;
 
 INSERT INTO categories (id, slug, name, description, is_free, price_idr, sort_order, theme, mode, language, series_id, volume, is_active) VALUES
-  ('0f0c5000-0000-0000-0000-000000000011', 'jago-fokus-dengar-dan-jawab', 'Jago Fokus · Dengar & Jawab', 'Mulai umur 5 tahun. Bacakan satu kalimat sekali saja, lalu anak menjawab tanpa mengintip.', false, 10000, 71, 'teal', 'mendengar', 'id', '0f0c5000-0000-0000-0000-000000000001', 1, false),
-  ('0f0c5000-0000-0000-0000-000000000012', 'jago-fokus-dengar-cerita', 'Jago Fokus · Dengar Cerita', 'Mulai umur 7 tahun. Cerita pendek dengan urutan, sebab-akibat, dan jawaban yang harus disimpulkan sendiri.', false, 10000, 72, 'violet', 'mendengar', 'id', '0f0c5000-0000-0000-0000-000000000001', 2, false),
-  ('0f0c5000-0000-0000-0000-000000000013', 'jago-fokus-logika-pertama', 'Jago Fokus · Logika Pertama', 'Mulai umur 6 tahun. Mengenali pola, mencari yang berbeda, dan menyusun urutan. Minta anak menjelaskan alasannya.', false, 10000, 73, 'amber', 'kuis', 'id', '0f0c5000-0000-0000-0000-000000000001', 3, false),
-  ('0f0c5000-0000-0000-0000-000000000014', 'jago-fokus-detektif-cilik', 'Jago Fokus · Detektif Cilik', 'Mulai umur 8 tahun. Kumpulkan petunjuk, coret yang tidak mungkin, dan jangan tertipu soal yang kelihatannya gampang.', false, 10000, 74, 'emerald', 'kuis', 'id', '0f0c5000-0000-0000-0000-000000000001', 4, false)
+  ('0f0c5000-0000-0000-0000-000000000011', 'jago-fokus-dengar-dan-jawab', 'Jago Fokus · Dengar & Jawab', 'Mulai umur 5 tahun. Bacakan satu kalimat sekali saja, lalu anak menjawab tanpa mengintip.', false, 15000, 71, 'teal', 'mendengar', 'id', '0f0c5000-0000-0000-0000-000000000001', 1, false),
+  ('0f0c5000-0000-0000-0000-000000000012', 'jago-fokus-dengar-cerita', 'Jago Fokus · Dengar Cerita', 'Mulai umur 7 tahun. Cerita pendek dengan urutan, sebab-akibat, dan jawaban yang harus disimpulkan sendiri.', false, 15000, 72, 'violet', 'mendengar', 'id', '0f0c5000-0000-0000-0000-000000000001', 2, false),
+  ('0f0c5000-0000-0000-0000-000000000013', 'jago-fokus-logika-pertama', 'Jago Fokus · Logika Pertama', 'Mulai umur 6 tahun. Mengenali pola, mencari yang berbeda, dan menyusun urutan. Minta anak menjelaskan alasannya.', false, 15000, 73, 'amber', 'kuis', 'id', '0f0c5000-0000-0000-0000-000000000001', 3, false),
+  ('0f0c5000-0000-0000-0000-000000000014', 'jago-fokus-detektif-cilik', 'Jago Fokus · Detektif Cilik', 'Mulai umur 8 tahun. Kumpulkan petunjuk, coret yang tidak mungkin, dan jangan tertipu soal yang kelihatannya gampang.', false, 15000, 74, 'emerald', 'kuis', 'id', '0f0c5000-0000-0000-0000-000000000001', 4, false)
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, description = EXCLUDED.description, theme = EXCLUDED.theme, volume = EXCLUDED.volume;
 
 INSERT INTO sections (id, category_id, slug, name, description, icon, sort_order) VALUES
