@@ -70,7 +70,7 @@ export default function ThemeLandingPage({ slug }: { slug: ThemeSlug }) {
       <section className="overflow-hidden bg-gradient-to-br from-pink-100 via-rose-50 to-orange-100 px-5 pt-5 pb-12 md:py-16">
         <div className="mx-auto max-w-5xl">
           <Link to="/" className="font-bold text-pink-600 hover:underline">FlipCard</Link>
-          <div className="mt-6 grid items-center gap-8 md:mt-10 md:grid-cols-[1.15fr_1fr]">
+          <div className="mt-4 grid items-center gap-6 md:mt-10 md:gap-8 md:grid-cols-[1.15fr_1fr]">
             <div className="space-y-4 text-center md:text-left">
               <p className="text-sm font-semibold text-pink-700">
                 {daysLeft && theme.hero.examEyebrow ? theme.hero.examEyebrow(daysLeft) : theme.hero.eyebrow}
@@ -86,7 +86,7 @@ export default function ThemeLandingPage({ slug }: { slug: ThemeSlug }) {
               </div>
             </div>
             <Link to={playPath} aria-label={cta} className="mx-auto block rounded-[2.5rem]">
-              <PhoneDemo questions={theme.hero.demo} correctLabel={theme.hero.demoCorrect} trickLabel={theme.hero.demoTrick} />
+              <PhoneDemo questions={theme.hero.demo} labels={theme.hero.demoLabels} />
             </Link>
           </div>
         </div>
