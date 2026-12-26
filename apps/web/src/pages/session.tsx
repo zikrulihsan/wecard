@@ -6,7 +6,7 @@ import { useGameStore } from "@/stores/game-store";
 import { CardDisplay } from "@/components/cards/card-display";
 import { Celebrate } from "@/components/game/celebrate";
 import { CardTimer } from "@/components/game/card-timer";
-import { CardStack, PlayCard, pileOffset, type CardMove } from "@/components/game/play-card";
+import { CardStack, PlayCard, type CardMove } from "@/components/game/play-card";
 import { PlayProgress } from "@/components/game/play-progress";
 import { PlaySky } from "@/components/game/play-sky";
 import { WonFan } from "@/components/game/won-fan";
@@ -53,8 +53,6 @@ export default function SessionPage() {
   /** Kartu yang jawabannya sudah diketuk tapi belum ketahuan benar atau salah. */
   const [pickingId, setPickingId] = useState<string | null>(null);
   const [clockHost, setClockHost] = useState<HTMLDivElement | null>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const pileRef = useRef<HTMLSpanElement>(null);
   useEffect(() => { prepareSounds(); }, []);
 
   const {
@@ -133,13 +131,12 @@ export default function SessionPage() {
   const awaitingAnswer =
     isCardRevealed && hasBackSide(currentCard.cardType) && !isAnswerRevealed;
 
-  const goNext = () => {
+  const goNext = (speed?: number) => {
     const now = Date.now();
     if (now - lastAdvanceRef.current < 400) return;
     lastAdvanceRef.current = now;
-    const pile = results[currentCard.id] === true ? pileOffset(stageRef.current, pileRef.current) : undefined;
-    playSound(pile ? "collect" : "slide");
-    setMove({ direction: 1, pile, still: Boolean(reduceMotion) });
+    playSound("slide");
+    setMove({ direction: 1, speed, still: Boolean(reduceMotion) });
     nextCard();
   };
   const dealing = intro === "pending" || intro === "show";
@@ -152,11 +149,11 @@ export default function SessionPage() {
   const cover = seriesCover(seriesSlug ?? "");
   const answeredIndex = results[currentCard.id] !== undefined ? currentIndex : currentIndex - 1;
 
-  const goPrevious = () => {
+  const goPrevious = (speed?: number) => {
     // Klik yang menyusul geseran ke kanan jangan langsung maju lagi.
     lastAdvanceRef.current = Date.now();
     playSound("slide");
-    setMove({ direction: -1, still: Boolean(reduceMotion) });
+    setMove({ direction: -1, speed, still: Boolean(reduceMotion) });
     previousCard();
   };
 
@@ -218,7 +215,7 @@ export default function SessionPage() {
             // Berhenti begitu soal dijawab atau dibuka jawabannya.
             clockHost={clockHost}
             running={!dealing && isCardRevealed && !picking && !isAnswered(currentCard.cardType, isAnswerRevealed, results[currentCard.id])}
-            onExpire={timer.autoAdvance ? goNext : noop}
+            onExpire={timer.autoAdvance ? () => goNext() : noop}
           />
         )}
         <SoundToggle />
@@ -229,13 +226,12 @@ export default function SessionPage() {
           results={results}
           streak={correctStreak(cards, results, answeredIndex)}
           seriesSlug={seriesSlug}
-          pileRef={pileRef}
         />
       </header>
 
       {/* Card area — kedua kartu absolut sejak awal, jadi kartu masuk dan
           keluar tidak pernah saling mendorong lewat layout. */}
-      <div ref={stageRef} className="relative z-10 flex-1 min-h-0">
+      <div className="relative z-10 flex-1 min-h-0">
         {intro === "show" ? (
           <DeckShuffle label={t.game.deckCards(cards.length)} cardClass={theme.card} art={cover?.image} onDone={() => setIntro("dealt")} />
         ) : intro !== "pending" && (
@@ -286,7 +282,7 @@ export default function SessionPage() {
         ) : (
           <div className="flex items-center gap-3">
             <Button
-              onClick={goPrevious}
+              onClick={() => goPrevious()}
               disabled={currentIndex === 0}
               variant="outline"
               size="lg"
@@ -306,7 +302,7 @@ export default function SessionPage() {
               </Button>
             ) : (
               <Button
-                onClick={goNext}
+                onClick={() => goNext()}
                 size="lg"
                 className="flex-1 rounded-full"
               >

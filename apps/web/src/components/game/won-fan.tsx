@@ -24,7 +24,7 @@ export function fanDuration(cards: GameCard[], results: Record<string, boolean>)
   return count > 0 ? START_MS + count * STEP_MS + 150 : 0;
 }
 
-/** Kartu yang terkumpul dibuka seperti kipas di layar hasil. Tanpa kartu benar: `fallback`. */
+/** Kartu yang dijawab benar dibuka seperti kipas di layar hasil. Tanpa kartu benar: `fallback`. */
 export function WonFan({
   cards,
   results,

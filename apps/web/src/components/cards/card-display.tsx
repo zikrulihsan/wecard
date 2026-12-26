@@ -320,7 +320,7 @@ export function CardDisplay({
               label={opinion ? t.card.stanceHeader : quizMode ? card.sectionName : openEnded ? t.card.openEndedHeader : t.card.answerHeader}
               badge={badge}
             />
-            <div className="flex-1 min-h-0 overflow-y-auto -mx-2 px-2">
+            <div className="flex-1 min-h-0 touch-pan-y overflow-y-auto -mx-2 px-2">
               {opinion ? (
                 <StanceBody card={card} language={language} />
               ) : (
@@ -390,7 +390,7 @@ export function CardDisplay({
             }
             badge={badge}
           />
-          <div className="flex-1 min-h-0 overflow-y-auto -mx-2 px-2 flex flex-col">
+          <div className="flex-1 min-h-0 touch-pan-y overflow-y-auto -mx-2 px-2 flex flex-col">
             <QuestionBody
               card={card}
               details={details}

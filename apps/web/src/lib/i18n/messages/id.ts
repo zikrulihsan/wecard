@@ -414,7 +414,6 @@ export const id = {
     dontKnow: "Belum tahu, lihat pembahasan",
     combo: (count: number) => `${count} benar beruntun`,
     comboShort: (count: number) => `${count} beruntun`,
-    collected: (count: number) => `Terkumpul ${count}`,
     progress: (current: number, total: number) =>
       `Kartu ${current} dari ${total}`,
     timeUp: "Waktu habis",

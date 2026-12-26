@@ -1,4 +1,3 @@
-import type { Ref } from "react";
 import { m, useReducedMotion } from "framer-motion";
 import type { GameCard } from "@flipcard/types";
 import { GameProgressBar } from "@/components/game/progress-bar";
@@ -14,35 +13,28 @@ const TALK_LIGHTS = 10;
 
 type LightState = "on" | "missed" | "current" | "off";
 
-/** Kartu yang bisa benar atau salah, jadi bisa dikumpulkan. */
+/** Kartu yang bisa dijawab benar atau salah. */
 export function isScored(card: GameCard) {
   return hasAnswerSide(card.cardType) && !card.details?.openEnded;
 }
 
-/**
- * Baris progres layar main: untaian lampu, benar beruntun, dan tempat kartu
- * benar terkumpul (`pileRef`, tujuan terbangnya kartu).
- */
+/** Baris progres layar main: untaian lampu dan benar beruntun. */
 export function PlayProgress({
   cards,
   index,
   results,
   streak,
   seriesSlug,
-  pileRef,
 }: {
   cards: GameCard[];
   index: number;
   results: Record<string, boolean>;
   streak: number;
   seriesSlug?: string;
-  pileRef: Ref<HTMLSpanElement>;
 }) {
   const t = useT();
   const reduceMotion = useReducedMotion();
   const scored = cards.some(isScored);
-  // Baru bertambah saat kartunya sudah pindah ke kumpulan.
-  const won = cards.slice(0, index).filter((card) => results[card.id] === true).length;
 
   let lights: LightState[] | null = null;
   if (!scored) {
@@ -67,7 +59,7 @@ export function PlayProgress({
       </div>
       {scored && streak >= 2 && (
         <m.span
-          key={`streak-${streak}`}
+          key={streak}
           initial={reduceMotion ? false : { scale: 0.6 }}
           animate={{ scale: 1 }}
           transition={{ type: "spring", stiffness: 400, damping: 12 }}
@@ -75,19 +67,6 @@ export function PlayProgress({
           className="shrink-0 rounded-full bg-orange-600 px-2.5 py-1 text-xs font-bold text-white shadow"
         >
           {t.game.comboShort(streak)}
-        </m.span>
-      )}
-      {scored && (
-        <m.span
-          ref={pileRef}
-          key={`won-${won}`}
-          initial={false}
-          animate={reduceMotion || won === 0 ? { scale: 1 } : { scale: [1, 1.2, 1] }}
-          // Berdenyut saat kartunya sampai.
-          transition={{ duration: 0.3, delay: 0.42 }}
-          className="shrink-0 rounded-full bg-white/85 px-2.5 py-1 text-xs font-semibold tabular-nums text-neutral-800"
-        >
-          {t.game.collected(won)}
         </m.span>
       )}
     </div>

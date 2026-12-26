@@ -386,7 +386,6 @@ export const en: Messages = {
     dontKnow: "Not sure, show the explanation",
     combo: (count: number) => `${count} correct in a row`,
     comboShort: (count: number) => `${count} in a row`,
-    collected: (count: number) => `Collected ${count}`,
     progress: (current: number, total: number) =>
       `Card ${current} of ${total}`,
     timeUp: "Time's up",

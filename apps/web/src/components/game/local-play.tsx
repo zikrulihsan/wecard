@@ -3,7 +3,7 @@ import { AnimatePresence, useReducedMotion } from "framer-motion";
 import { ChevronLeft, X } from "lucide-react";
 import { CardDisplay } from "@/components/cards/card-display";
 import { CardTimer } from "@/components/game/card-timer";
-import { CardStack, PlayCard, pileOffset, type CardMove } from "@/components/game/play-card";
+import { CardStack, PlayCard, type CardMove } from "@/components/game/play-card";
 import { PlayProgress } from "@/components/game/play-progress";
 import { PlaySky } from "@/components/game/play-sky";
 import { DeckShuffle } from "@/components/game/deck-shuffle";
@@ -81,8 +81,6 @@ export function LocalPlay({
   /** Kartu yang jawabannya sudah diketuk tapi belum ketahuan benar atau salah. */
   const [pickingId, setPickingId] = useState<string | null>(null);
   const [clockHost, setClockHost] = useState<HTMLDivElement | null>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const pileRef = useRef<HTMLSpanElement>(null);
   useEffect(() => { prepareSounds(); }, []);
   const [confirmingExit, setConfirmingExit] = useState(false);
   // Ketukan yang menyusul geseran (atau ketukan ganda) jangan sampai
@@ -111,18 +109,17 @@ export function LocalPlay({
   const answerRevealed = openAnswers[card.id] === true;
   const revealAnswer = () => setOpenAnswers((value) => ({ ...value, [card.id]: true }));
   const awaitingAnswer = revealed && hasBackSide(card.cardType) && !answerRevealed;
-  const goNext = () => {
-    const pile = results[card.id] === true ? pileOffset(stageRef.current, pileRef.current) : undefined;
-    playSound(pile ? "collect" : "slide");
-    setMove({ direction: 1, pile, still: Boolean(reduceMotion) });
+  const goNext = (speed?: number) => {
+    playSound("slide");
+    setMove({ direction: 1, speed, still: Boolean(reduceMotion) });
     setRevealed(false);
     setOpenAnswers({});
     setIndex((value) => value + 1);
   };
-  const goPrevious = () => {
+  const goPrevious = (speed?: number) => {
     if (index === 0) return;
     playSound("slide");
-    setMove({ direction: -1, still: Boolean(reduceMotion) });
+    setMove({ direction: -1, speed, still: Boolean(reduceMotion) });
     setRevealed(false);
     setOpenAnswers({});
     setIndex((value) => value - 1);
@@ -143,11 +140,11 @@ export function LocalPlay({
   const picking = pickingId === card.id && !answered;
   const canAdvance = shuffled && revealed && (quiz ? answerRevealed : !awaitingAnswer);
   const canGoBack = !quiz && shuffled && revealed && index > 0;
-  const advance = () => {
+  const advance = (speed?: number) => {
     const now = Date.now();
     if (now - lastAdvanceRef.current < 400) return;
     lastAdvanceRef.current = now;
-    goNext();
+    goNext(speed);
   };
   // Benar beruntun: dihitung mundur dari soal yang terakhir dijawab.
   const combo = correctStreak(cards, results, answered ? index : index - 1);
@@ -184,7 +181,7 @@ export function LocalPlay({
             running={shuffled && revealed && !picking && !isAnswered(card.cardType, answerRevealed, results[card.id])}
             controls={!quiz}
             onExpire={
-              timer.autoAdvance ? goNext
+              timer.autoAdvance ? () => goNext()
               : quiz ? () => {
                   // Waktu habis tanpa jawaban: dihitung salah, pembahasan dibuka.
                   setResults((value) => ({ ...value, [card.id]: false }));
@@ -201,10 +198,10 @@ export function LocalPlay({
           </span>
         )}
         </div>
-        <PlayProgress cards={cards} index={index} results={results} streak={combo} seriesSlug={seriesSlug} pileRef={pileRef} />
+        <PlayProgress cards={cards} index={index} results={results} streak={combo} seriesSlug={seriesSlug} />
       </header>
 
-      <div ref={stageRef} className="relative z-10 min-h-0 flex-1">
+      <div className="relative z-10 min-h-0 flex-1">
         {!dealt && !reduceMotion ? (
           <DeckShuffle label={quiz ? t.path.levelCards(cards.length) : t.game.deckCards(cards.length)} cardClass={style.card} art={cover?.image} quizMode={quiz} onDone={() => setDealt(true)} />
         ) : (
@@ -220,10 +217,10 @@ export function LocalPlay({
             canAdvance={canAdvance}
             canGoBack={canGoBack}
             onAdvance={advance}
-            onBack={() => {
+            onBack={(speed) => {
               // Klik yang menyusul geseran ke kanan jangan langsung maju lagi.
               lastAdvanceRef.current = Date.now();
-              goPrevious();
+              goPrevious(speed);
             }}
             onTapOutside={() => { if (canAdvance) advance(); }}
           >
@@ -258,7 +255,7 @@ export function LocalPlay({
         {quiz && revealed ? (
           answered || answerRevealed ? (
             <>
-              <Button onClick={advance} size="lg" className="w-full rounded-full">
+              <Button onClick={() => advance()} size="lg" className="w-full rounded-full">
                 {index + 1 >= cards.length ? t.game.seeResult : t.game.quizNext}
               </Button>
               {canAdvance && index < 2 && (
@@ -277,7 +274,7 @@ export function LocalPlay({
         ) : (
           <div className="flex items-center gap-3">
             <Button
-              onClick={goPrevious}
+              onClick={() => goPrevious()}
               disabled={index === 0}
               variant="outline"
               size="lg"
@@ -291,7 +288,7 @@ export function LocalPlay({
                 {card.cardType === "opinion" ? t.game.showStance : t.game.showAnswer}
               </Button>
             ) : (
-              <Button onClick={advance} size="lg" className="flex-1 rounded-full">
+              <Button onClick={() => advance()} size="lg" className="flex-1 rounded-full">
                 {t.game.nextCard}
               </Button>
             )}

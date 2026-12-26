@@ -18,7 +18,7 @@ import tick from "@/assets/sounds/tick.mp3";
  * diatur dengan mengubah kecepatan putar, jadi cukup satu rekaman per alat.
  */
 export type SoundName =
-  | "shuffle" | "flip" | "slide" | "tap" | "collect"
+  | "shuffle" | "flip" | "slide" | "tap"
   | "correct" | "wrong" | "tick" | "timeUp"
   | "count" | "done" | "doneEmoji" | "doneSoft";
 
@@ -202,10 +202,6 @@ export function scheduleSound(ctx: BaseAudioContext, from: Samples, name: SoundN
       break;
     case "tap":
       play("tap", 0, 0.16);
-      break;
-    case "collect":
-      card(["slide1"], 0, 0.15);
-      glockenspiel(24, 0.38, 0.05);
       break;
     case "correct": {
       const raise = STREAK_STEPS[Math.min(step, STREAK_STEPS.length - 1)];
