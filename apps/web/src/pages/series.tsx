@@ -8,6 +8,7 @@ import { readSeriesTrial, saveSeriesTrial } from "@/lib/series-trial";
 import PathPage from "@/pages/path";
 import { CheckoutSheet } from "@/components/store/checkout-sheet";
 import { OrderNotice, useOrderStatus } from "@/components/store/order-notice";
+import { WonFan } from "@/components/game/won-fan";
 import { LocalPlay } from "@/components/game/local-play";
 import { trackOfferOpen, trackSale, type OfferSource } from "@/lib/analytics";
 import { assignStances } from "@/lib/cards/stance";
@@ -223,11 +224,11 @@ export default function SeriesPage() {
         seriesSlug={slug}
         badge={t.premium.previewBadge}
         onExit={() => setPreview(null)}
-        renderDone={() => (
+        renderDone={(results) => (
           <Finished key={volume.id} onFinish={() => markTried(volume.id, true)}>
           <div style={deckThemeVars(volume.theme)} className={cn("flex min-h-dvh items-center justify-center bg-gradient-to-br px-6", deckThemeStyle(volume.theme).finish)}>
             <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md space-y-5 text-center">
-              <div className="text-7xl">{seriesIcon(slug)}</div>
+              <WonFan cards={cards} results={results} seriesSlug={slug} theme={volume.theme} fallback={<div className="text-7xl">{seriesIcon(slug)}</div>} />
               <h1 className="text-3xl font-bold">{t.premium.previewDoneTitle}</h1>
               <p className="leading-relaxed text-muted-foreground">{t.premium.previewDoneBody(volume.cardTotal - volume.previewCount)}</p>
               <Button size="lg" className="w-full rounded-full" onClick={() => { setPreview(null); openOffer("trial_result"); }}>{t.checkout.offerCta(formatIdr(series.priceIdr))}</Button>

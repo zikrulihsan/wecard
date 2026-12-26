@@ -3,13 +3,15 @@ import { useReducedMotion } from "framer-motion";
 
 const COLORS = ["#f43f5e", "#f59e0b", "#10b981", "#0ea5e9", "#8b5cf6", "#facc15"];
 const PAPER_PIECES = 110;
-const EMOJI_PIECES = 38;
-/** Lama kertas jatuh; di detik terakhir memudar. */
-const DURATION_MS = 3200;
+const EMOJI_PIECES = 40;
+/** Lama semburan sampai habis; di akhir memudar. */
+const DURATION_MS = 2900;
 const FADE_MS = 700;
+/** Waktu sampai puncak semburan. */
+const RISE_SECONDS = 0.95;
 
 /**
- * Kertas warna-warni, atau `emojis`, berjatuhan di atas layar hasil. Sekali jalan, tidak
+ * Kertas warna-warni, atau `emojis`, menyembur dari kiri dan kanan bawah layar hasil. Sekali jalan, tidak
  * menghalangi sentuhan, dan tidak tampil kalau pemain memilih gerak minimal.
  */
 export function Confetti({ emojis }: { emojis?: string[] }) {
@@ -31,10 +33,11 @@ export function Confetti({ emojis }: { emojis?: string[] }) {
     const random = (min: number, max: number) => min + Math.random() * (max - min);
     const sprites = emojis?.map((emoji) => emojiSprite(emoji, ratio));
     const pieces = Array.from({ length: sprites ? EMOJI_PIECES : PAPER_PIECES }, (_, i) => ({
-      x: random(0, width),
-      // Mulai dari ketinggian berbeda di atas layar supaya jatuhnya bergantian.
-      y: random(-height * 0.7, -10),
-      speed: random(0.45, 0.8) * height, // px per detik
+      side: i % 2 ? 1 : -1,
+      // Bergantian sedikit supaya terasa menyembur, bukan serentak.
+      delay: random(0, 0.3),
+      reach: random(0.12, 0.95) * width,
+      rise: random(0.45, 1) * height, // tinggi puncaknya di atas titik tembak
       sway: random(10, 34),
       swaySpeed: random(2, 4.5),
       phase: random(0, Math.PI * 2),
@@ -56,10 +59,16 @@ export function Confetti({ emojis }: { emojis?: string[] }) {
       const time = elapsed / 1000;
       draw.globalAlpha = Math.min(1, (DURATION_MS - elapsed) / FADE_MS);
       for (const piece of pieces) {
-        const y = piece.y + piece.speed * time;
-        if (y < -40 || y > height + 40) continue;
+        const age = time - piece.delay;
+        if (age < 0) continue;
+        // Melesat lalu melambat ke samping; naik ke puncak lalu jatuh.
+        const out = 1 - Math.exp(-2.4 * age);
+        const x = piece.side < 0 ? -10 + piece.reach * out : width + 10 - piece.reach * out;
+        const fall = age / RISE_SECONDS;
+        const y = height * 0.85 - piece.rise * (2 * fall - fall * fall);
+        if (y > height + 40) continue;
         draw.save();
-        draw.translate(piece.x + Math.sin(piece.phase + piece.swaySpeed * time) * piece.sway, y);
+        draw.translate(x + Math.sin(piece.phase + piece.swaySpeed * time) * piece.sway * out, y);
         if (piece.sprite) {
           // Emoji hanya bergoyang, tidak berputar penuh, supaya tetap terbaca.
           draw.rotate(Math.sin(piece.phase + piece.swaySpeed * time) * 0.35);

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { m, useReducedMotion } from "framer-motion";
 import { ChevronDown, Crown, Layers, Lock, Medal, Play, RotateCcw, Shuffle, Star, X } from "lucide-react";
 import type { CardTimerSettings, GameCard } from "@flipcard/types";
+import { WonFan } from "@/components/game/won-fan";
 import { LocalPlay } from "@/components/game/local-play";
 import { scoreQuiz } from "@/components/game/quiz-score";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
@@ -59,7 +60,6 @@ import {
   pickExamCards,
 } from "@/lib/path/rules";
 import { formatIdr } from "@/lib/pricing";
-import { seriesIcon } from "@/lib/series-covers";
 import { useSignedIn } from "@/lib/supabase/use-signed-in";
 import { cn } from "@/lib/utils";
 import NotFound from "@/pages/not-found";
@@ -868,6 +868,7 @@ function TrialOutcome({ map: raw, practice, results, busy, onBuy, onReview, onFr
         priceIdr={raw.priceIdr}
         freeCount={node?.level.cardTotal ?? 0}
         busy={busy}
+        hero={<WonFan cards={cards} results={results} seriesSlug={raw.slug} theme={raw.theme} />}
         onBuy={onBuy}
         onFree={() => { if (node) onFree(node); }}
         onBack={() => onBack(Math.max(0, raw.volumes.findIndex((volume) => volume.id === trial.weakestId)))}
@@ -1285,6 +1286,7 @@ function PathDone({
   return (
     <div style={deckThemeVars(theme)} className={cn("flex min-h-dvh justify-center overflow-y-auto bg-gradient-to-br px-6 py-10", deckThemeStyle(theme).finish)}>
       <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="my-auto w-full max-w-md space-y-5 text-center">
+        <WonFan cards={cards} results={results} seriesSlug={seriesSlug} theme={theme} />
         <div className="flex justify-center gap-2" aria-label={`${stars}/3`}>
           {[1, 2, 3].map((value) => (
             <m.span
@@ -1409,7 +1411,7 @@ function ReviewDone({
   return (
     <div style={deckThemeVars(theme)} className={cn("flex min-h-dvh justify-center overflow-y-auto bg-gradient-to-br px-6 py-10", deckThemeStyle(theme).finish)}>
       <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="my-auto w-full max-w-md space-y-5 text-center">
-        <div className="text-6xl">{correct === total ? seriesIcon(seriesSlug) : "📚"}</div>
+        <WonFan cards={cards} results={results} seriesSlug={seriesSlug} theme={theme} fallback={<div className="text-6xl">📚</div>} />
         <h1 className="text-3xl font-bold">{correct === total ? t.path.reviewAllRight : t.path.reviewDone}</h1>
         <p className="text-muted-foreground">{t.path.reviewBody(correct, total)}</p>
         <DailyProgress outcome={activity} />
@@ -1472,11 +1474,10 @@ function PracticeDone({
     .filter((item) => !item.volume.owned && item.correct < item.total)
     .sort((a, b) => a.correct / a.total - b.correct / b.total)[0];
   const allQuestions = map.volumes.reduce((sum, volume) => sum + volumeTotal(map, volume), 0);
-  const good = total > 0 && correct / total >= PASS_PERCENT / 100;
   return (
     <div style={deckThemeVars(theme)} className={cn("flex min-h-dvh justify-center overflow-y-auto bg-gradient-to-br px-6 py-10", deckThemeStyle(theme).finish)}>
       <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="my-auto w-full max-w-md space-y-5 text-center">
-        <div className="text-6xl">{good ? seriesIcon(map.slug) : "📚"}</div>
+        <WonFan cards={cards} results={results} seriesSlug={map.slug} theme={theme} fallback={<div className="text-6xl">📚</div>} />
         <div className="space-y-1">
           <p className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">{deck?.name ?? t.path.mixed}</p>
           <p className="text-5xl font-extrabold tabular-nums">{correct}/{total}</p>

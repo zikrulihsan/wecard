@@ -382,6 +382,7 @@ export const id = {
     questions: "Pertanyaan",
     correct: "Benar! 🎉",
     quizRight: "Benar! 🎉",
+    quizRightCalm: "Benar!",
     quizClose: "Hampir tepat",
     quizWrong: "Belum tepat",
     quizSkipped: "Dilewati",
@@ -412,6 +413,8 @@ export const id = {
     seeResult: "Lihat hasil",
     dontKnow: "Belum tahu, lihat pembahasan",
     combo: (count: number) => `${count} benar beruntun`,
+    comboShort: (count: number) => `${count} beruntun`,
+    collected: (count: number) => `Terkumpul ${count}`,
     progress: (current: number, total: number) =>
       `Kartu ${current} dari ${total}`,
     timeUp: "Waktu habis",

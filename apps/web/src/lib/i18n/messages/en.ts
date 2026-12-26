@@ -354,6 +354,7 @@ export const en: Messages = {
     questions: "Questions",
     correct: "Correct! 🎉",
     quizRight: "Correct! 🎉",
+    quizRightCalm: "Correct!",
     quizClose: "Almost",
     quizWrong: "Not quite",
     quizSkipped: "Skipped",
@@ -384,6 +385,8 @@ export const en: Messages = {
     seeResult: "See results",
     dontKnow: "Not sure, show the explanation",
     combo: (count: number) => `${count} correct in a row`,
+    comboShort: (count: number) => `${count} in a row`,
+    collected: (count: number) => `Collected ${count}`,
     progress: (current: number, total: number) =>
       `Card ${current} of ${total}`,
     timeUp: "Time's up",

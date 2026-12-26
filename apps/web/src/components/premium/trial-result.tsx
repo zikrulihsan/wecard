@@ -34,10 +34,12 @@ const weakestOf = (trial: Trial) => trial.volumes.find((item) => item.id === tri
 const questionsOf = (trial: Trial) => trial.volumes.reduce((sum, item) => sum + item.questions, 0);
 
 /** Hasil tes gratis: materi terlemah, rencana sampai ujian, lalu tawaran yang selalu terlihat. */
-export function TrialDone({ slug, trial, priceIdr, freeCount, busy, onBuy, onFree, onBack, children }: {
+export function TrialDone({ slug, trial, priceIdr, freeCount, busy, hero, onBuy, onFree, onBack, children }: {
   slug: string;
   trial: Trial;
   priceIdr: number;
+  /** Kartu yang terkumpul, di atas skornya. */
+  hero?: ReactNode;
   /** Jumlah soal di level gratisnya; 0 kalau tidak ada lagi. */
   freeCount: number;
   busy: boolean;
@@ -55,6 +57,7 @@ export function TrialDone({ slug, trial, priceIdr, freeCount, busy, onBuy, onFre
   return (
     <div className="min-h-dvh bg-pink-50 px-5 pt-8 pb-52 text-neutral-900">
       <div className="mx-auto max-w-md space-y-4">
+        {hero}
         <header className="space-y-1">
           <p className="font-semibold text-neutral-600">{t.trialTest.score(trial.correct, trial.total)}</p>
           <h1 className="text-3xl font-extrabold leading-tight text-balance">{perfect ? t.trialTest.perfect : isExamSeries(slug) ? t.trialTest.weakest(weakest.label) : t.trialTest.weakestGeneral(weakest.label)}</h1>

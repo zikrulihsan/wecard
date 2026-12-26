@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { m } from "framer-motion";
-import { cardSizeClass } from "@/lib/cards/size";
+import { CardBack } from "@/components/game/card-back";
+import { CARD_AREA_CLASS, cardSizeClass } from "@/lib/cards/size";
 import { playSound, soundNeedsTouch } from "@/lib/game/sounds";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -32,11 +33,14 @@ type Rect = { left: number; top: number; width: number; height: number };
 export function DeckShuffle({
   label,
   cardClass,
+  art,
   quizMode = false,
   onDone,
 }: {
   label: string;
   cardClass: string;
+  /** Poster seri untuk punggung kartu. */
+  art?: string;
   /** Sama dengan `quizMode` di CardDisplay: menentukan ukuran kartu soalnya. */
   quizMode?: boolean;
   onDone: () => void;
@@ -106,7 +110,7 @@ export function DeckShuffle({
     >
       {/* Tempat mendarat, tak terlihat: bingkai dan ukuran yang sama dengan
           kartu soal di layar main, untuk diukur. */}
-      <span aria-hidden className="pointer-events-none invisible absolute inset-0 flex items-center justify-center px-6 py-2">
+      <span aria-hidden className={cn("pointer-events-none invisible", CARD_AREA_CLASS)}>
         <span ref={targetRef} className={cardSizeClass(quizMode)} />
       </span>
       <div ref={deckRef} className="relative aspect-[3/4] w-[min(52vw,12.5rem)]" aria-hidden>
@@ -117,10 +121,7 @@ export function DeckShuffle({
           return (
             <m.div
               key={id}
-              className={cn(
-                "absolute inset-0 overflow-hidden rounded-2xl border-[3px] border-white bg-gradient-to-br shadow-md",
-                cardClass
-              )}
+              className="absolute inset-0 rounded-2xl shadow-md"
               style={{ zIndex: position }}
               initial={false}
               animate={
@@ -143,15 +144,7 @@ export function DeckShuffle({
                   : { type: "spring", stiffness: 520, damping: 34, mass: 0.8 }
               }
             >
-              {/* Punggung kartu: bingkai dalam dan pola titik halus. */}
-              <span className="absolute inset-2 rounded-xl border border-white/50" />
-              <span
-                className="absolute inset-2 rounded-xl opacity-25"
-                style={{ backgroundImage: "radial-gradient(circle, white 1px, transparent 1.5px)", backgroundSize: "12px 12px" }}
-              />
-              <span className="absolute inset-0 flex items-center justify-center text-sm font-extrabold tracking-wide text-white/90">
-                FlipCard
-              </span>
+              <CardBack art={art} cardClass={cardClass} />
             </m.div>
           );
         })}
@@ -170,15 +163,10 @@ export function DeckShuffle({
           onAnimationComplete={() => done.current()}
         >
           <span
-            className={cn("absolute inset-0 overflow-hidden rounded-2xl border-[3px] border-white bg-gradient-to-br shadow-xl", cardClass)}
+            className="absolute inset-0 rounded-2xl shadow-xl"
             style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
           >
-            <span className="absolute inset-2 rounded-xl border border-white/50" />
-            <span
-              className="absolute inset-2 rounded-xl opacity-25"
-              style={{ backgroundImage: "radial-gradient(circle, white 1px, transparent 1.5px)", backgroundSize: "12px 12px" }}
-            />
-            <span className="absolute inset-0 flex items-center justify-center text-sm font-extrabold tracking-wide text-white/90">FlipCard</span>
+            <CardBack art={art} cardClass={cardClass} />
           </span>
           <span
             className="absolute inset-0 rounded-3xl bg-white shadow-2xl"
@@ -188,7 +176,7 @@ export function DeckShuffle({
       )}
       <m.span className="flex flex-col items-center gap-0.5" animate={{ opacity: dealing ? 0 : 1 }}>
         <span className="text-lg font-bold text-neutral-800">{label}</span>
-        <span className="text-sm font-medium text-muted-foreground">{waiting ? t.game.tapToShuffle : `${t.game.shuffling}…`}</span>
+        <span className="text-sm font-medium text-neutral-600">{waiting ? t.game.tapToShuffle : `${t.game.shuffling}…`}</span>
       </m.span>
     </button>
   );

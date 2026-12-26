@@ -4,6 +4,7 @@ import { m } from "framer-motion";
 import { Link2Off } from "lucide-react";
 import { QuizScore, scoreQuiz } from "@/components/game/quiz-score";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
+import { WonFan } from "@/components/game/won-fan";
 import { LocalPlay } from "@/components/game/local-play";
 import { CopyDeckPanel } from "@/components/share/copy-deck-panel";
 import { MakerCta } from "@/components/share/maker-cta";
@@ -217,7 +218,7 @@ function PlayRound({
       timer={deck.timer}
       onExit={onExit}
       renderDone={(results) => (
-        <DoneScreen token={token} deck={deck} playerName={playerName} score={scoreQuiz(cards, results)} onAgain={onAgain} />
+        <DoneScreen token={token} deck={deck} playerName={playerName} cards={cards} results={results} onAgain={onAgain} />
       )}
     />
   );
@@ -227,17 +228,20 @@ function DoneScreen({
   token,
   deck,
   playerName,
-  score,
+  cards,
+  results,
   onAgain,
 }: {
   token: string;
   deck: SharedDeck;
   playerName: string;
-  score: ReturnType<typeof scoreQuiz>;
+  cards: GameCard[];
+  results: Record<string, boolean>;
   onAgain: () => void;
 }) {
   const t = useT();
   const signedIn = useSignedIn();
+  const score = scoreQuiz(cards, results);
   const { correct, total } = score;
   const [board, setBoard] = useState<{ status: "loading" | "error" | "ready"; rows: ScoreRow[] }>({
     status: "loading",
@@ -273,7 +277,7 @@ function DoneScreen({
         animate={{ opacity: 1, y: 0 }}
         className="w-full max-w-md space-y-6 text-center"
       >
-        <div className="text-7xl">🎉</div>
+        <WonFan cards={cards} results={results} theme={deck.theme} fallback={<div className="text-7xl">🎉</div>} />
         <h1 className="text-3xl font-bold">{t.share.doneTitle(playerName)}</h1>
         {total > 0 ? (
           <QuizScore {...score} />

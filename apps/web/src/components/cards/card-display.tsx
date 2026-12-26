@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { m } from "framer-motion";
+import { m, useAnimationControls, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
 import { Eye, EyeOff, Volume2, Square } from "lucide-react";
 import type { CardDetails, CardFigure, FigureShape, GameCard } from "@flipcard/types";
 import { FigureStimulus, FigureSvg, FigureThumb } from "@/components/cards/figure-view";
@@ -16,8 +16,21 @@ import { cardSizeClass } from "@/lib/cards/size";
 import { STANCE_COPY, stanceOf } from "@/lib/cards/stance";
 import { shuffle } from "@/lib/game/shuffle";
 import { playSound } from "@/lib/game/sounds";
+import { burstSparks } from "@/lib/game/sparks";
+import { CardBack } from "@/components/game/card-back";
 import { cn } from "@/lib/utils";
 import { LOCALES, guessTextLanguage, useT, type Language } from "@/lib/i18n";
+
+type LiveCard = {
+  /** Gradien tema deck, untuk punggung kartu tanpa poster. */
+  cardClass: string;
+  /** Poster seri untuk punggung kartu. */
+  art?: string;
+  /** Banner seri untuk hiasan di atas soal. */
+  strip?: string;
+  /** Seri yang tenang (Sirah): tanpa percikan dan emoji pesta. */
+  calm?: boolean;
+};
 
 interface CardDisplayProps {
   card: GameCard;
@@ -44,14 +57,25 @@ interface CardDisplayProps {
    * bintang level.
    */
   quizMode?: boolean;
-  /** Efek suara balik kartu dan benar/salah. Hanya di layar main, yang punya tombol suara. */
-  sounds?: boolean;
+  /**
+   * Diisi di layar main saja: bunyi, gerakan mengikuti jari, jeda sebelum
+   * jawaban ketahuan, percikan, dan gambar serinya.
+   */
+  live?: LiveCard;
+  /** Kartu dibagikan dari tumpukan: soalnya dibalik dari punggung kartu. */
+  dealIn?: boolean;
+  /** Jawaban diketuk, hasilnya menyusul sesaat lagi lewat `onResult`. */
+  onPicking?: () => void;
   /** Benar beruntun sebelum kartu ini, untuk menaikkan nada jawaban benar. */
   streak?: number;
 }
 
 /** Jeda antara warna benar/salah muncul dan kartu dibalik ke pembahasan. */
 const QUIZ_FLIP_DELAY_MS = 750;
+/** Jeda menahan napas antara pilihan diketuk dan benar/salahnya muncul. */
+const HOLD_MS = 380;
+/** Isi yang lebih panjang dari ini butuh seluruh tinggi kartu, tanpa hiasan. */
+const STRIP_MAX_CHARS = 230;
 
 const difficultyStyles: Record<
   GameCard["difficulty"],
@@ -87,7 +111,9 @@ export function CardDisplay({
   onResult,
   language,
   quizMode = false,
-  sounds = false,
+  live,
+  dealIn = false,
+  onPicking,
   streak = 0,
 }: CardDisplayProps) {
   const t = useT();
@@ -100,15 +126,33 @@ export function CardDisplay({
 
   const [localResult, setLocalResult] = useState<boolean | undefined>();
   const currentResult = result ?? localResult;
-  const record = (correct: boolean) => {
+  const reduceMotion = useReducedMotion();
+  const body = useAnimationControls();
+  /** `from`: tombol yang diketuk, asal percikannya. */
+  const record = (correct: boolean, from?: Element) => {
+    const changed = currentResult !== correct;
     setLocalResult(correct);
-    if (sounds) playSound(correct ? "correct" : "wrong", streak);
+    if (live && changed) {
+      playSound(correct ? "correct" : "wrong", streak);
+      if (correct && from && !live.calm) burstSparks(from.getBoundingClientRect(), streak);
+      if (!reduceMotion) {
+        body.start(correct
+          ? { y: [0, -10, 0], scale: [1, 1.02, 1], transition: { duration: 0.42, ease: "easeOut" } }
+          : { rotate: [0, -2.2, 1.8, -1, 0], transition: { duration: 0.46 } });
+      }
+    }
     onResult?.(correct);
   };
 
   // Pilihan pemain di pilihan ganda / mitos-fakta, untuk ditampilkan lagi di
   // sisi jawaban. Hidup selama kartu ini tampil saja.
   const [picked, setPicked] = useState<number | null>(null);
+  /** Pilihan yang sudah diketuk tapi benar/salahnya belum muncul. */
+  const [held, setHeld] = useState<number | null>(null);
+  const holdTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(holdTimer.current), []);
+  /** Warna benar/salah tampil dulu di pilihannya sebelum kartu dibalik. */
+  const showsFeedback = quizMode || !!live;
 
   const difficulty = card.level
     ? difficultyForLevel(card.level)
@@ -135,12 +179,15 @@ export function CardDisplay({
   // skipsCover), jadi kartunya dianggap sudah terbuka sejak awal.
   const opened = isRevealed || skipsCover(card.cardType);
   const rotation = !opened ? 0 : withAnswer && answerShown ? 360 : 180;
-  const lastRotation = useRef(rotation);
+  const lastRotation = useRef(dealIn && skipsCover(card.cardType) ? 0 : rotation);
   useEffect(() => {
     if (lastRotation.current === rotation) return;
     lastRotation.current = rotation;
-    if (sounds) playSound("flip");
-  }, [rotation, sounds]);
+    if (!live) return;
+    playSound("flip");
+    // Kartu terangkat selagi berputar, seperti dibalik dengan tangan.
+    if (!reduceMotion) body.start({ y: [0, -20, 0], scale: [1, 1.04, 1], transition: { duration: 0.6, ease: "easeInOut" } });
+  }, [rotation, live, reduceMotion, body]);
   // Sisi yang sedang membelakangi layar memang tak terlihat (backface hidden),
   // tapi Safari iOS tetap menghitungnya saat menentukan elemen mana yang
   // disentuh. Karena sisi belakang ada di atas dalam DOM, geseran jari di sisi
@@ -165,11 +212,25 @@ export function CardDisplay({
     }
   };
 
-  const pick = (index: number, correct: boolean) => {
-    if (answerShown || (quizMode && picked !== null)) return;
+  const pick = (index: number, correct: boolean, button: Element) => {
+    if (answerShown || held !== null || (showsFeedback && picked !== null)) return;
+    if (!live || reduceMotion) {
+      settle(index, correct, button);
+      return;
+    }
+    playSound("tap");
+    setHeld(index);
+    onPicking?.();
+    holdTimer.current = window.setTimeout(() => {
+      setHeld(null);
+      settle(index, correct, button);
+    }, HOLD_MS);
+  };
+
+  const settle = (index: number, correct: boolean, button: Element) => {
     setPicked(index);
-    record(correct);
-    if (!quizMode) {
+    record(correct, button);
+    if (!showsFeedback) {
       showAnswer();
       return;
     }
@@ -178,17 +239,31 @@ export function CardDisplay({
     }
   };
 
-  // Mode latihan: warna benar/salah tampil dulu di pilihan, baru kartu
+  // Layar main: warna benar/salah tampil dulu di pilihan, baru kartu
   // dibalik. Ref supaya timer tidak ikut diulang tiap render.
   const showAnswerRef = useRef(showAnswer);
   useEffect(() => {
     showAnswerRef.current = showAnswer;
   });
   useEffect(() => {
-    if (!quizMode || picked === null || answerShown) return;
+    if (!showsFeedback || picked === null || answerShown) return;
     const timer = window.setTimeout(() => showAnswerRef.current(), QUIZ_FLIP_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [quizMode, picked, answerShown]);
+  }, [showsFeedback, picked, answerShown]);
+
+  // Kartu miring sedikit ke arah jari.
+  const tiltX = useSpring(useMotionValue(0), { stiffness: 260, damping: 22 });
+  const tiltY = useSpring(useMotionValue(0), { stiffness: 260, damping: 22 });
+  const lean = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!live || reduceMotion) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    tiltX.set(-((event.clientY - box.top) / box.height - 0.5) * 9);
+    tiltY.set(((event.clientX - box.left) / box.width - 0.5) * 11);
+  };
+  const settleTilt = () => {
+    tiltX.set(0);
+    tiltY.set(0);
+  };
 
   const badge = quizMode ? null : card.level ? (
     <span
@@ -220,20 +295,28 @@ export function CardDisplay({
       )}
       style={{ perspective: "1200px" }}
       onClick={flip}
+      onPointerDown={lean}
+      onPointerMove={lean}
+      onPointerUp={settleTilt}
+      onPointerCancel={settleTilt}
+      onPointerLeave={settleTilt}
     >
+      <m.div className="relative w-full h-full" animate={body} style={{ rotateX: tiltX, rotateY: tiltY, transformStyle: "preserve-3d" }}>
       <m.div
         // Tanpa animasi saat muncul: kartu tanpa sampul langsung di sisi soal,
-        // bukan berputar dari sampul.
-        initial={false}
+        // bukan berputar dari sampul. Kecuali saat dibagikan dari tumpukan.
+        initial={dealIn && !reduceMotion ? { rotateY: 0 } : false}
         className="relative w-full h-full will-change-transform"
         animate={{ rotateY: rotation }}
-        transition={{ duration: 0.6, ease: [0.4, 0, 0.2, 1] }}
+        // Di layar main kartunya sedikit kebablasan sebelum rebah.
+        transition={reduceMotion ? { duration: 0 } : { duration: 0.6, ease: live ? [0.4, 0, 0.3, 1.12] : [0.4, 0, 0.2, 1] }}
         style={{ transformStyle: "preserve-3d" }}
       >
         {/* Sisi depan: sampul sebelum dibuka, jawaban setelah dibalik lagi */}
         {withAnswer && answerShown ? (
-          <Face facing={frontFacing}>
+          <Face facing={frontFacing} shine={!!live}>
             <FaceHeader
+              strip={live && stripFits(card, true) ? live.strip : undefined}
               label={opinion ? t.card.stanceHeader : quizMode ? card.sectionName : openEnded ? t.card.openEndedHeader : t.card.answerHeader}
               badge={badge}
             />
@@ -246,6 +329,7 @@ export function CardDisplay({
                   details={details}
                   picked={picked}
                   quizMode={quizMode}
+                  calm={live?.calm}
                 />
               )}
             </div>
@@ -253,6 +337,18 @@ export function CardDisplay({
               <SelfGrade value={currentResult} onChange={record} />
             )}
           </Face>
+        ) : live ? (
+          <div className={cn("absolute inset-0 rounded-3xl shadow-2xl", !frontFacing && "pointer-events-none")} style={HIDDEN_BACKFACE}>
+            <CardBack art={live.art} cardClass={live.cardClass} className="rounded-3xl" />
+            {!skipsCover(card.cardType) && (
+              <div className="absolute inset-x-6 bottom-8 text-center">
+                <span className="inline-block rounded-2xl bg-white/95 px-5 py-2.5 text-neutral-800 shadow-lg">
+                  <span className="block text-sm font-bold">{type.emoji} {type.label} · {difficultyLabel}</span>
+                  <span className="block text-xs text-neutral-600">{t.card.tapToOpen}</span>
+                </span>
+              </div>
+            )}
+          </div>
         ) : (
           <div
             className={cn(
@@ -282,8 +378,9 @@ export function CardDisplay({
         )}
 
         {/* Sisi belakang: pertanyaan / isi kartu */}
-        <Face back facing={!frontFacing}>
+        <Face back facing={!frontFacing} shine={!!live}>
           <FaceHeader
+            strip={live && stripFits(card, false) ? live.strip : undefined}
             label={
               quizMode ? card.sectionName : (
                 <>
@@ -297,10 +394,11 @@ export function CardDisplay({
             <QuestionBody
               card={card}
               details={details}
-              active={opened && !answerShown && !(quizMode && picked !== null)}
+              active={opened && !answerShown && held === null && !(showsFeedback && picked !== null)}
               onPick={pick}
               language={language}
-              feedback={quizMode ? picked : null}
+              feedback={showsFeedback ? picked : null}
+              held={held}
             />
           </div>
           <div className="text-xs text-neutral-400 text-center pt-3 mt-3 border-t border-neutral-100">
@@ -308,8 +406,20 @@ export function CardDisplay({
           </div>
         </Face>
       </m.div>
+      </m.div>
     </div>
   );
+}
+
+/** Hiasan di atas kartu hanya kalau isinya pendek, supaya tidak ada yang jadi harus digulir. */
+function stripFits(card: GameCard, answer: boolean) {
+  const details = card.details ?? {};
+  if (card.cardType === "listening" || card.cardType === "ordering" || card.cardType === "opinion") return false;
+  if (details.passage || details.table || details.statements || details.figure || details.optionFigures || details.scores) return false;
+  const text = answer
+    ? [card.content, details.answer, details.explanation, details.pattern]
+    : [card.content, ...(details.options ?? []), ...(details.clues ?? [])];
+  return text.reduce((sum, part) => sum + (part?.length ?? 0), 0) <= STRIP_MAX_CHARS;
 }
 
 // Safari lama (iOS < 15.4) hanya mengenal versi berawalan -webkit-.
@@ -321,11 +431,14 @@ const HIDDEN_BACKFACE = {
 function Face({
   back,
   facing,
+  shine = false,
   children,
 }: {
   back?: boolean;
   /** Sisi ini sedang menghadap layar. Kalau tidak, ia tak menerima sentuhan. */
   facing: boolean;
+  /** Kilau yang menyapu sekali tiap sisi ini terbuka. */
+  shine?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -341,11 +454,34 @@ function Face({
       }}
     >
       {children}
+      {shine && facing && (
+        <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
+          <span className="card-shine absolute inset-0" />
+        </span>
+      )}
     </div>
   );
 }
 
-function FaceHeader({ label, badge }: { label: ReactNode; badge: ReactNode }) {
+function FaceHeader({ label, badge, strip }: { label: ReactNode; badge: ReactNode; strip?: string }) {
+  if (strip) {
+    return (
+      <>
+        {/* Layar pendek: hiasannya hilang, labelnya tetap. */}
+        <div
+          className="relative -mx-6 -mt-6 mb-4 hidden h-20 shrink-0 items-end justify-between gap-2 overflow-hidden rounded-t-3xl bg-cover bg-[50%_60%] px-6 pb-3 sm:-mx-8 sm:-mt-8 sm:px-8 [@media(min-height:600px)]:flex"
+          style={{ backgroundImage: `url("${strip}")` }}
+        >
+          <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/45 to-transparent" />
+          <span className="relative max-w-[60%] text-xs font-bold uppercase tracking-wider text-white">{label}</span>
+          {badge && <span className="relative rounded-full bg-white/95 px-1.5 py-0.5">{badge}</span>}
+        </div>
+        <div className="[@media(min-height:600px)]:hidden">
+          <FaceHeader label={label} badge={badge} />
+        </div>
+      </>
+    );
+  }
   return (
     <div className="flex items-center justify-between gap-2 mb-4 shrink-0">
       <span className="text-xs uppercase tracking-widest font-semibold text-neutral-500">
@@ -374,14 +510,17 @@ function QuestionBody({
   onPick,
   language,
   feedback = null,
+  held = null,
 }: {
   card: GameCard;
   details: CardDetails;
   active: boolean;
-  onPick: (index: number, correct: boolean) => void;
+  onPick: (index: number, correct: boolean, button: Element) => void;
   language?: Language;
-  /** Mode latihan: pilihan yang baru dipilih, untuk mewarnai benar/salah. */
+  /** Layar main: pilihan yang baru dipilih, untuk mewarnai benar/salah. */
   feedback?: number | null;
+  /** Pilihan yang sudah diketuk, sebelum benar/salahnya muncul. */
+  held?: number | null;
 }) {
   const t = useT();
   const prompt = (
@@ -412,7 +551,8 @@ function QuestionBody({
           <div className={optionFigures ? "grid grid-cols-5 gap-1.5" : "space-y-2"}>
             {(details.options ?? []).map((option, index) => {
               const state =
-                feedback === null ? "idle"
+                held !== null ? (index === held ? "held" : "muted")
+                  : feedback === null ? "idle"
                   : isBest(index) ? "right"
                   : index === feedback ? (scores && scores[index] >= 3 ? "close" : "wrong")
                   : "muted";
@@ -423,11 +563,12 @@ function QuestionBody({
                   disabled={!active}
                   onClick={(event) => {
                     stop(event);
-                    onPick(index, isBest(index));
+                    onPick(index, isBest(index), event.currentTarget);
                   }}
                   animate={
                     state === "wrong" || state === "close" ? { x: [0, -7, 7, -5, 5, 0] }
-                      : state === "right" && index === feedback ? { scale: [1, 1.04, 1] }
+                      : state === "held" ? { scale: 0.955 }
+                      : state === "right" && index === feedback ? { scale: [0.98, 1.08, 1] }
                       : { x: 0, scale: 1 }
                   }
                   transition={{ duration: 0.4 }}
@@ -437,6 +578,7 @@ function QuestionBody({
                       ? "flex flex-col items-center gap-1 rounded-xl border p-1 text-xs transition-colors"
                       : "w-full flex items-start gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors",
                     state === "idle" && "border-neutral-200 text-neutral-800 hover:border-primary/50 hover:bg-primary/5",
+                    state === "held" && "border-primary bg-primary/10 text-neutral-900",
                     state === "right" && "border-emerald-500 bg-emerald-50 text-emerald-900",
                     state === "wrong" && "border-rose-500 bg-rose-50 text-rose-900",
                     state === "close" && "border-amber-400 bg-amber-50 text-amber-900",
@@ -481,20 +623,34 @@ function QuestionBody({
             {[
               { label: t.card.factChoice, value: true },
               { label: t.card.mythChoice, value: false },
-            ].map((choice, index) => (
+            ].map((choice, index) => {
+              const right = choice.value === details.isTrue;
+              const state = held !== null ? (index === held ? "held" : "muted")
+                : feedback === null ? "idle"
+                : right ? "right"
+                : index === feedback ? "wrong" : "muted";
+              return (
               <button
                 key={choice.label}
                 type="button"
                 disabled={!active}
                 onClick={(event) => {
                   stop(event);
-                  onPick(index, choice.value === details.isTrue);
+                  onPick(index, right, event.currentTarget);
                 }}
-                className="rounded-xl border border-neutral-200 py-3 text-sm font-semibold text-neutral-800 hover:border-primary/50 hover:bg-primary/5 transition-colors"
+                className={cn(
+                  "rounded-xl border py-3 text-sm font-semibold transition",
+                  state === "idle" && "border-neutral-200 text-neutral-800 hover:border-primary/50 hover:bg-primary/5",
+                  state === "held" && "scale-95 border-primary bg-primary/10 text-neutral-900",
+                  state === "right" && "border-emerald-500 bg-emerald-50 text-emerald-900",
+                  state === "wrong" && "border-rose-500 bg-rose-50 text-rose-900",
+                  state === "muted" && "border-neutral-100 text-neutral-400 opacity-50"
+                )}
               >
                 {choice.label}
               </button>
-            ))}
+              );
+            })}
           </div>
         </div>
       );
@@ -759,11 +915,13 @@ function AnswerBody({
   details,
   picked,
   quizMode = false,
+  calm = false,
 }: {
   card: GameCard;
   details: CardDetails;
   picked: number | null;
   quizMode?: boolean;
+  calm?: boolean;
 }) {
   const t = useT();
   const explanation = details.explanation && (
@@ -811,6 +969,7 @@ function AnswerBody({
             pattern={details.pattern}
             optionFigures={details.optionFigures}
             figure={details.figure}
+            calm={calm}
           />
         );
       }
@@ -1020,6 +1179,7 @@ function QuizAnswer({
   pattern,
   optionFigures,
   figure,
+  calm,
 }: {
   card: GameCard;
   options: string[];
@@ -1030,6 +1190,7 @@ function QuizAnswer({
   pattern?: string;
   optionFigures?: FigureShape[][];
   figure?: CardFigure;
+  calm: boolean;
 }) {
   const t = useT();
   const best = scores ? Math.max(...scores) : null;
@@ -1039,7 +1200,7 @@ function QuizAnswer({
   const tone = picked === null ? "skip" : right ? "right" : scores && pickedScore !== null && pickedScore >= 3 ? "close" : "wrong";
   const title =
     tone === "skip" ? t.card.quizSkipped
-      : tone === "right" ? t.card.quizRight
+      : tone === "right" ? (calm ? t.card.quizRightCalm : t.card.quizRight)
       : tone === "close" ? t.card.quizClose
       : t.card.quizWrong;
   return (
@@ -1128,7 +1289,7 @@ function SelfGrade({
   onChange,
 }: {
   value: boolean | undefined;
-  onChange: (correct: boolean) => void;
+  onChange: (correct: boolean, button: Element) => void;
 }) {
   const t = useT();
   return (
@@ -1146,7 +1307,7 @@ function SelfGrade({
             type="button"
             onClick={(event) => {
               stop(event);
-              onChange(option.correct);
+              onChange(option.correct, event.currentTarget);
             }}
             className={cn(
               "rounded-full border py-1.5 text-sm font-medium transition-colors",

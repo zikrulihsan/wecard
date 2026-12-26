@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { m } from "framer-motion";
 import { LocalPlay } from "@/components/game/local-play";
 import { QuizScore, scoreQuiz } from "@/components/game/quiz-score";
+import { WonFan } from "@/components/game/won-fan";
 import { ShareActions } from "@/components/share/share-actions";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { AI_GENERATION_LIMIT } from "@/lib/ai/quota";
@@ -70,7 +71,7 @@ function TryDone({ deck, results, onReplay }: { deck: TrialDeck; results: Record
       className={cn("flex min-h-dvh items-center justify-center bg-gradient-to-br px-6 py-12", deckThemeStyle(deck.theme).finish)}
     >
       <m.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md space-y-6 text-center">
-        <div className="text-7xl" aria-hidden>{deck.emoji}</div>
+        <WonFan cards={deck.cards} results={results} theme={deck.theme} fallback={<div className="text-7xl" aria-hidden>{deck.emoji}</div>} />
         <h1 className="text-3xl font-bold">{t.trial.deckDone(deck.name)}</h1>
         {score.total > 0 && <QuizScore {...score} />}
         <p className="leading-relaxed text-muted-foreground">
