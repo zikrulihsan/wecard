@@ -34,17 +34,17 @@ TOPIC = {
         "c5000000-0001-0005-0000-000000000006": (3, 6),
     },
     "items": [
-        # ---------------- Level 1 ----------------
-        {"level": 1, "pattern": P_UTAMA,
+        # Urutan mengikuti id kartu, bukan level: level ada di tiap soal (lihat build.py).
+        {"level": 3, "pattern": P_UTAMA,
          "statements": [
-             "Bank sampah di Desa Sukamaju memberi banyak manfaat bagi warga.",
-             "Sampah plastik dan kertas yang disetor warga ditimbang lalu dicatat sebagai tabungan.",
+             "Dahulu, sampah rumah tangga di Desa Sukamaju dibuang ke selokan di belakang rumah.",
+             "Sejak bank sampah dibuka, sampah itu justru memberi banyak manfaat bagi warga.",
+             "Plastik dan kertas yang disetor ditimbang, lalu dicatat sebagai tabungan.",
              "Hasil tabungan itu dapat dipakai untuk membayar iuran kebersihan.",
-             "Selain itu, selokan desa kini jarang tersumbat sampah.",
          ],
          "q": "Kalimat utama paragraf tersebut adalah kalimat nomor…",
-         "options": ["(1)", "(2)", "(3)", "(4)", "(1) dan (4)"], "key": 0, "keep_order": True,
-         "explanation": "Kalimat (1) memuat gagasan umum, yaitu bank sampah bermanfaat bagi warga. Kalimat (2) sampai (4) merinci manfaat itu, sehingga paragrafnya deduktif. Kalimat (4) dibuka dengan selain itu, tanda bahwa ia hanya menambah rincian."},
+         "options": ["(1)", "(2)", "(3)", "(4)", "(1) dan (4)"], "key": 1, "keep_order": True,
+         "explanation": "Kalimat (2) memuat gagasan umum, yaitu sampah kini bermanfaat bagi warga berkat bank sampah. Kalimat (3) dan (4) merinci manfaat itu. Kalimat (1) mengecoh karena letaknya di awal, padahal isinya hanya latar keadaan sebelumnya."},
         {"level": 1, "pattern": P_KAPITAL,
          "statements": [
              "Laporan itu diserahkan kepada kepala Dinas Kesehatan.",
@@ -68,15 +68,15 @@ TOPIC = {
          "explanation": "Koma dipakai di antara anak kalimat dan induk kalimat bila anak kalimat mendahului, seperti pada kalimat (3). Bila induk kalimat di depan, seperti kalimat (2), koma tidak dipakai. Kalimat (1) kehilangan koma setelah lengkap, dan kalimat (4) salah meletakkan koma sesudah karena."},
         {"level": 1, "pattern": P_DEPAN,
          "statements": [
-             "Petugas loket duduk disamping pintu masuk.",
+             "Nomor antrean kini dapat dilihat dilayar ruang tunggu.",
              "Berkas pendaftaran disimpan di lemari arsip.",
              "Formulir itu dibagikan kepada setiap pemohon.",
              "Hasil verifikasi diumumkan di papan informasi.",
          ],
          "q": "Kalimat yang memuat kesalahan penulisan di adalah nomor…",
          "options": ["(1)", "(2)", "(3)", "(4)", "Tidak ada yang salah"], "key": 0, "keep_order": True,
-         "explanation": "Di sebagai kata depan ditulis terpisah dari kata yang mengikutinya, jadi seharusnya di samping. Di pada disimpan, dibagikan, dan diumumkan adalah awalan pembentuk kata kerja pasif, sehingga memang ditulis serangkai."},
-        {"level": 1, "pattern": P_EFEKTIF,
+         "explanation": "Di sebagai kata depan ditulis terpisah dari kata yang mengikutinya, jadi seharusnya di layar. Di pada dilihat, disimpan, dibagikan, dan diumumkan adalah awalan pembentuk kata kerja pasif, sehingga memang ditulis serangkai."},
+        {"level": 2, "pattern": P_EFEKTIF,
          "passage": "Panitia seleksi menempelkan pengumuman berikut di depan ruang ujian.",
          "statements": [
              "Peserta dimohon hadir di ruang ujian tiga puluh menit sebelum ujian dimulai.",
@@ -88,28 +88,28 @@ TOPIC = {
          "q": "Kalimat yang tidak efektif dalam pengumuman tersebut adalah nomor…",
          "options": ["(1)", "(2)", "(3)", "(4)", "(5)"], "key": 1, "keep_order": True,
          "explanation": "Kata depan kepada di awal kalimat (2) membuat kalimat itu kehilangan subjek, sebab peserta yang terlambat menjadi keterangan. Bentuk efektifnya: Peserta yang terlambat tidak diperkenankan memasuki ruangan. Kalimat lain subjek dan predikatnya jelas."},
-        {"level": 1, "pattern": P_SIMPUL,
+        {"level": 3, "pattern": P_SIMPUL,
          "passage": "Sejak posyandu di Kelurahan Mekarsari buka pada sore hari, jumlah balita yang ditimbang setiap bulan naik dari sekitar 60 menjadi 95 anak. Banyak orang tua yang bekerja pada pagi hari kini dapat ikut membawa anaknya. Kader posyandu juga mencatat lebih banyak balita yang mendapat imunisasi tepat waktu.",
          "q": "Simpulan yang paling tepat dari paragraf tersebut adalah…",
          "options": [
-             "Perubahan jam buka posyandu membuat lebih banyak balita terpantau",
-             "Orang tua yang bekerja pada pagi hari tidak peduli pada kesehatan anak",
-             "Posyandu di semua daerah sebaiknya hanya buka pada sore hari",
-             "Semua balita di Kelurahan Mekarsari sudah diimunisasi",
-             "Kader posyandu kini bekerja lebih keras daripada sebelumnya",
+             "Perubahan jam buka membuat lebih banyak balita terpantau di posyandu itu",
+             "Kesadaran orang tua terhadap kesehatan anak meningkat karena jam buka baru",
+             "Posyandu di kelurahan lain perlu ikut mengubah jam bukanya menjadi sore",
+             "Imunisasi menjadi alasan utama orang tua datang ke posyandu pada sore hari",
+             "Jumlah orang tua yang bekerja pada pagi hari di Mekarsari makin banyak",
          ], "key": 0,
-         "explanation": "Ketiga kalimat menunjukkan bahwa jam buka sore membuat lebih banyak balita ditimbang dan diimunisasi. Opsi tentang semua daerah atau semua balita melampaui data, karena paragraf hanya membahas satu kelurahan dan menyebut lebih banyak, bukan semua."},
-        {"level": 1, "pattern": P_PADU,
+         "explanation": "Ketiga kalimat menunjukkan bahwa jam buka sore membuat lebih banyak balita ditimbang dan diimunisasi. Opsi lain terdengar masuk akal, tetapi melampaui data: paragraf tidak membahas kesadaran orang tua, kelurahan lain, alasan utama datang, ataupun perubahan jumlah orang tua yang bekerja."},
+        {"level": 2, "pattern": P_PADU,
          "statements": [
              "Pemerintah desa memasang pipa air bersih ke dusun-dusun yang jauh dari sumber mata air.",
              "Sebelumnya, warga harus berjalan hampir satu kilometer untuk mengambil air.",
              "Kini, air mengalir ke bak penampungan di setiap dusun.",
-             "Dusun Atas juga terkenal dengan kebun kopinya yang luas.",
+             "Air bersih juga penting untuk menjaga kesehatan kulit dan ginjal.",
              "Waktu yang dulu habis untuk mengambil air sekarang dapat dipakai untuk bekerja.",
          ],
          "q": "Kalimat yang tidak padu dengan paragraf tersebut adalah nomor…",
          "options": ["(1)", "(2)", "(3)", "(4)", "(5)"], "key": 3, "keep_order": True,
-         "explanation": "Paragraf membahas pemasangan pipa air bersih dan dampaknya bagi warga. Kalimat (4) tentang kebun kopi tidak berkaitan dengan gagasan itu. Kalimat (2) memang mundur ke masa lalu, tetapi justru menjelaskan masalah yang diselesaikan pipa air."},
+         "explanation": "Paragraf membahas pemasangan pipa air bersih dan dampaknya bagi warga dusun. Kalimat (4) masih menyebut air bersih, tetapi membahas kesehatan tubuh secara umum, bukan pemasangan pipa itu. Kalimat (2) memang mundur ke masa lalu, tetapi justru menjelaskan masalah yang diselesaikan pipa air."},
         {"level": 1, "pattern": P_BAKU,
          "statements": [
              "Dinas kesehatan membagikan kuesioner kepada warga tentang layanan puskesmas.",
@@ -121,7 +121,6 @@ TOPIC = {
          "q": "Kalimat yang mengandung kata tidak baku adalah nomor…",
          "options": ["(1)", "(2)", "(3)", "(4)", "(5)"], "key": 3, "keep_order": True,
          "explanation": "Bentuk baku menurut KBBI adalah risiko, bukan resiko, jadi kalimat (4) yang salah. Kuesioner pada kalimat (1) dan praktik pada kalimat (3) sudah baku, padahal keduanya sering keliru ditulis kuisioner dan praktek."},
-        # ---------------- Level 2 ----------------
         {"level": 2, "pattern": "Titik dua: hanya setelah pernyataan lengkap (… berikut:, … sebagai berikut:); jangan memisahkan kata kerja dari pelengkapnya.",
          "statements": [
              "Pemohon wajib membawa: KTP, kartu keluarga, dan pasfoto.",
@@ -132,7 +131,7 @@ TOPIC = {
          "q": "Kalimat yang penggunaan tanda bacanya tepat adalah nomor…",
          "options": ["(1)", "(2)", "(3)", "(4)", "(1) dan (2)"], "key": 1, "keep_order": True,
          "explanation": "Titik dua dipakai pada akhir pernyataan lengkap yang diikuti perincian, seperti dokumen berikut: pada kalimat (2). Pada kalimat (1), perincian adalah pelengkap yang langsung mengakhiri kalimat sehingga tidak memakai titik dua. Kalimat (3) salah memakai titik koma, dan kalimat (4) salah meletakkan koma sesudah dan."},
-        {"level": 2, "pattern": "Gabungan kata: awalan + akhiran sekaligus → serangkai (ditindaklanjuti); satu imbuhan saja → pisah (bertanggung jawab); bentuk terikat (antar-, pasca-, non-) → serangkai.",
+        {"level": 1, "pattern": "Gabungan kata: awalan + akhiran sekaligus → serangkai (ditindaklanjuti); satu imbuhan saja → pisah (bertanggung jawab); bentuk terikat (antar-, pasca-, non-) → serangkai.",
          "statements": [
              "Kedua instansi menjalin kerjasama dalam pendataan warga miskin.",
              "Rapat antar instansi digelar setiap awal bulan.",
@@ -142,11 +141,11 @@ TOPIC = {
          "q": "Kalimat yang penulisan katanya benar adalah nomor…",
          "options": ["(1)", "(2)", "(3)", "(4)", "(2) dan (4)"], "key": 3, "keep_order": True,
          "explanation": "Gabungan kata yang mendapat awalan dan akhiran sekaligus ditulis serangkai, seperti ditindaklanjuti. Kerja sama dan bertanggung jawab tetap ditulis terpisah karena tanpa imbuhan atau hanya mendapat awalan. Antar adalah bentuk terikat, jadi harus dirangkai: antarinstansi."},
-        {"level": 2, "pattern": "Simpulan dengan meski demikian: gabungkan gagasan utama dan batasannya; cek kuantor (sebagian vs sebagian besar).",
+        {"level": 3, "pattern": "Simpulan dengan meski demikian: gabungkan gagasan utama dan batasannya; cek kuantor (sebagian vs sebagian besar).",
          "passage": "Pemerintah kota menambah jumlah bus kota dari 20 menjadi 35 unit dan memperpendek waktu tunggu di halte menjadi sekitar 15 menit. Dalam enam bulan, jumlah penumpang harian naik hampir dua kali lipat. Survei dinas perhubungan juga mencatat sebagian penumpang baru sebelumnya memakai sepeda motor pribadi. Meski demikian, kemacetan pada jam sibuk belum banyak berkurang.",
          "q": "Simpulan yang paling tepat dari paragraf tersebut adalah…",
          "options": [
-             "Armada tambahan dan waktu tunggu singkat menarik lebih banyak penumpang, tetapi belum mengurai kemacetan",
+             "Bus tambahan menarik lebih banyak penumpang, tetapi belum mengurai kemacetan",
              "Penambahan bus kota berhasil menghilangkan kemacetan pada jam sibuk di seluruh ruas jalan kota",
              "Sebagian besar pengendara sepeda motor di kota itu sudah beralih menjadi penumpang bus kota",
              "Bus kota tetap kurang diminati warga karena kemacetan pada jam sibuk masih sering terjadi",
@@ -163,7 +162,7 @@ TOPIC = {
          "q": "Ungkapan penghubung yang tepat untuk mengisi bagian rumpang pada kalimat (3) adalah…",
          "options": ["Oleh karena itu", "Meskipun demikian", "Sebaliknya", "Sementara itu", "Bahkan"], "key": 0,
          "explanation": "Kalimat (3) adalah tindakan yang diambil sebagai akibat dari masalah pada kalimat (1) dan (2), sehingga yang tepat adalah ungkapan sebab-akibat oleh karena itu. Meskipun demikian menandai pertentangan, padahal layanan pendampingan justru menjawab masalah, bukan berlawanan dengannya."},
-        {"level": 2, "pattern": P_SESUAI,
+        {"level": 3, "pattern": P_SESUAI,
          "statements": [
              "Perpustakaan Desa Sukamaju kini buka hingga pukul 20.00 setiap Senin sampai Sabtu.",
              "Perpanjangan jam buka diputuskan setelah pengelola mendata bahwa banyak pelajar baru pulang sekolah menjelang sore.",
@@ -179,7 +178,7 @@ TOPIC = {
              "Sudut baca anak sudah ada sebelum jam buka diperpanjang",
          ], "key": 0,
          "explanation": "Kalimat (4) menyatakan kunjungan malam lebih banyak daripada kunjungan pagi pada tiga bulan pertama. Opsi buka setiap hari keliru karena Minggu tidak disebut, dan usulan pelajar juga tidak ada, sebab keputusan diambil dari pendataan pengelola. Komputer disebut untuk mengakses katalog, bukan mengerjakan tugas."},
-        {"level": 2, "pattern": "Kapital kekerabatan: kapital bila dipakai menyapa (Bapak sudah…?), kecil bila sekadar hubungan keluarga (ibu saya). Bahasa dan suku kecil, namanya kapital.",
+        {"level": 1, "pattern": "Kapital kekerabatan: kapital bila dipakai menyapa (Bapak sudah…?), kecil bila sekadar hubungan keluarga (ibu saya). Bahasa dan suku kecil, namanya kapital.",
          "statements": [
              "Petugas bertanya, \"Apakah Bapak sudah mengisi formulir?\"",
              "Saya mengantar ibu saya ke puskesmas untuk kontrol rutin.",
@@ -189,7 +188,7 @@ TOPIC = {
          "q": "Kalimat yang penulisan huruf kapitalnya salah adalah nomor…",
          "options": ["(1)", "(2)", "(3)", "(4)", "Semua sudah benar"], "key": 2, "keep_order": True,
          "explanation": "Kata bahasa dalam nama bahasa ditulis huruf kecil, jadi yang benar bahasa Inggris. Bapak pada kalimat (1) kapital karena dipakai sebagai sapaan, sedangkan ibu pada kalimat (2) kecil karena hanya menyatakan hubungan kekerabatan. Kata suku juga ditulis kecil; hanya nama sukunya yang kapital."},
-        {"level": 2, "pattern": "Bilangan: awal kalimat pakai huruf; Rp tanpa titik dan tanpa spasi; bilangan tingkat dirangkai (kedua) atau pakai tanda hubung dengan angka (ke-2).",
+        {"level": 1, "pattern": "Bilangan: awal kalimat pakai huruf; Rp tanpa titik dan tanpa spasi; bilangan tingkat dirangkai (kedua) atau pakai tanda hubung dengan angka (ke-2).",
          "statements": [
              "Setiap peserta pelatihan mendapat uang transportasi Rp150.000,00.",
              "25 warga menerima bantuan alat tangkap ikan pekan ini.",
@@ -210,7 +209,6 @@ TOPIC = {
          "options": ["(2), (1), (4), (3)", "(4), (2), (3), (1)", "(3), (2), (4), (1)", "(2), (3), (4), (1)", "(2), (4), (1), (3)"],
          "key": 4, "keep_order": True,
          "explanation": "Kalimat (2) membuka dengan keadaan awal, (4) menunjukkan masalah yang muncul, (1) memakai akibatnya untuk menyebut dampak nomor urut yang cepat habis, dan (3) menutup dengan solusi. Urutan (2), (1), (4), (3) janggal karena akibat disebut sebelum penyebabnya."},
-        # ---------------- Level 3 ----------------
         {"level": 3, "pattern": P_PADU,
          "statements": [
              "Pemerintah kabupaten mewajibkan setiap pasar tradisional menyediakan tempat pemilahan sampah organik dan anorganik.",
@@ -222,7 +220,7 @@ TOPIC = {
          "q": "Kalimat yang tidak padu dalam paragraf tersebut adalah nomor…",
          "options": ["(1)", "(2)", "(3)", "(4)", "(5)"], "key": 2, "keep_order": True,
          "explanation": "Paragraf membahas pemilahan sampah pasar dan hasilnya. Kalimat (3) masih menyebut kelompok tani dari kalimat (2), tetapi isinya beralih ke pelatihan budi daya padi, sehingga tidak mendukung gagasan utama. Kesamaan tokoh tidak menjamin kepaduan; yang diuji adalah kesamaan gagasan."},
-        {"level": 3, "pattern": "Kesejajaran: cek bentuk tiap unsur rincian; semuanya kata kerja (me-) atau semuanya kata benda (pe-an), jangan dicampur.",
+        {"level": 2, "pattern": "Kesejajaran: cek bentuk tiap unsur rincian; semuanya kata kerja (me-) atau semuanya kata benda (pe-an), jangan dicampur.",
          "statements": [
              "Tahapan seleksi meliputi pendaftaran, verifikasi berkas, dan wawancara.",
              "Tugas petugas loket adalah menerima berkas, memeriksa kelengkapan, dan pemberian nomor antrean.",
@@ -232,7 +230,7 @@ TOPIC = {
          "q": "Kalimat yang TIDAK memiliki kesejajaran bentuk adalah nomor…",
          "options": ["(1) dan (3)", "(1) dan (2)", "(3) dan (4)", "(2) saja", "(2) dan (4)"], "key": 4, "keep_order": True,
          "explanation": "Unsur yang dirinci dalam satu kalimat harus sejenis bentuknya. Kalimat (2) mencampur kata kerja menerima dan memeriksa dengan kata benda pemberian, dan kalimat (4) mencampur mengisi dan melampirkan dengan penyerahan. Kalimat (1) seluruhnya kata benda dan kalimat (3) seluruhnya kata kerja, jadi sudah sejajar."},
-        {"level": 3, "pattern": "Kata baku ganda: tandai tiap kalimat benar atau salah dulu, baru cocokkan dengan kombinasi opsi.",
+        {"level": 1, "pattern": "Kata baku ganda: tandai tiap kalimat benar atau salah dulu, baru cocokkan dengan kombinasi opsi.",
          "statements": [
              "Petugas memberi nasihat agar warga memeriksa tanggal kedaluwarsa obat.",
              "Laporan keuangan desa disusun secara sistimatis setiap triwulan.",
@@ -246,14 +244,14 @@ TOPIC = {
          "passage": "Sejak tahun lalu, Kabupaten Sukamaju memberi keringanan pajak bumi dan bangunan bagi pemilik lahan yang tidak mengalihfungsikan sawahnya menjadi perumahan. Data dinas pertanian menunjukkan luas sawah yang beralih fungsi turun dari 120 hektare menjadi 45 hektare dalam setahun. Pada periode yang sama, harga gabah di tingkat petani naik cukup tinggi sehingga bertani kembali dianggap menguntungkan.",
          "q": "Pernyataan yang TIDAK dapat disimpulkan dari paragraf tersebut adalah…",
          "options": [
-             "Keringanan pajak menjadi satu-satunya penyebab turunnya alih fungsi sawah",
+             "Keringanan pajak menjadi satu-satunya penyebab turunnya alih fungsi",
              "Alih fungsi sawah di Kabupaten Sukamaju berkurang dalam setahun",
              "Ada lebih dari satu perubahan yang terjadi pada periode yang sama",
              "Pemilik lahan yang mempertahankan sawahnya mendapat keringanan pajak",
              "Kenaikan harga gabah membuat bertani dipandang lebih menguntungkan",
          ], "key": 0,
          "explanation": "Turunnya alih fungsi sawah terjadi bersamaan dengan dua hal, yaitu keringanan pajak dan kenaikan harga gabah. Karena itu, tidak dapat disimpulkan bahwa keringanan pajak satu-satunya penyebab. Opsi lain dinyatakan langsung dalam teks."},
-        {"level": 3, "pattern": "Kalimat ambigu: dekatkan kata penerang ke kata yang diterangkannya, dan pakai konteks paragraf untuk memilih makna yang dimaksud.",
+        {"level": 2, "pattern": "Kalimat ambigu: dekatkan kata penerang ke kata yang diterangkannya, dan pakai konteks paragraf untuk memilih makna yang dimaksud.",
          "statements": [
              "Puskesmas Sukamaju menambah layanan pemeriksaan gigi untuk anak sekolah.",
              "Kepala puskesmas mengumumkan jadwal pemeriksaan gigi anak yang baru.",
@@ -269,7 +267,7 @@ TOPIC = {
              "Kepala puskesmas mengumumkan jadwal pemeriksaan gigi yang baru anak.",
          ], "key": 0,
          "explanation": "Frasa yang baru pada kalimat (2) dapat menerangkan jadwal atau anak. Kalimat (3) menunjukkan bahwa yang berubah adalah jadwalnya, sehingga baru harus diletakkan langsung setelah jadwal. Opsi anak-anak yang baru atau anak yang baru masuk justru menegaskan makna yang keliru."},
-        {"level": 3, "pattern": "Kata depan ganda: ke/di + tempat atau arah selalu dipisah (ke luar daerah, di ruang); keluar serangkai hanya sebagai kata kerja.",
+        {"level": 1, "pattern": "Kata depan ganda: ke/di + tempat atau arah selalu dipisah (ke luar daerah, di ruang); keluar serangkai hanya sebagai kata kerja.",
          "statements": [
              "Petugas dikirim keluar daerah untuk mengikuti pelatihan.",
              "Berkas yang sudah diverifikasi diteruskan ke bagian keuangan.",
@@ -279,7 +277,7 @@ TOPIC = {
          "q": "Kalimat yang penulisan kata depannya benar adalah nomor…",
          "options": ["(1) dan (2)", "(3) dan (4)", "(1) dan (4)", "(2), (3), dan (4)", "(2) dan (3)"], "key": 4, "keep_order": True,
          "explanation": "Kalimat (2) dan (3) memakai ke dan di sebagai kata depan yang ditulis terpisah. Pada kalimat (1), ke menunjukkan arah tujuan sehingga ditulis ke luar daerah, dan pada kalimat (4) di menunjukkan tempat sehingga ditulis di ruang. Keluar yang serangkai adalah kata kerja, misalnya keluar dari ruangan."},
-        {"level": 3, "pattern": "Kapital judul: semua kata kapital kecuali kata tugas (di, ke, dari, dan, yang, untuk) yang tidak di awal; nama lembaga lengkap kapital, kata umumnya (dinas) kecil.",
+        {"level": 2, "pattern": "Kapital judul: semua kata kapital kecuali kata tugas (di, ke, dari, dan, yang, untuk) yang tidak di awal; nama lembaga lengkap kapital, kata umumnya (dinas) kecil.",
          "statements": [
              "Pengaduan dapat disampaikan ke Dinas Kependudukan dan Pencatatan Sipil Kabupaten Sukamaju.",
              "Setiap dinas wajib menyusun laporan kinerja tahunan.",
@@ -301,7 +299,7 @@ TOPIC = {
          "explanation": "Kalimat (4) memuat penilaian paling tepat yang tidak dapat dibuktikan dengan data, sehingga merupakan opini. Kalimat (3) memang memakai kata menurut, tetapi isinya angka terukur dari catatan resmi, jadi tetap fakta."},
     ],
     "replaces": {
-        "c5000000-0001-0005-0000-000000000001": {"level": 1, "sort": 1, "pattern": P_IDE,
+        "c5000000-0001-0005-0000-000000000001": {"level": 3, "sort": 1, "pattern": P_IDE,
          "statements": [
              "Pemerintah kabupaten membuka mal pelayanan publik di pusat kota sejak awal tahun.",
              "Di gedung itu, warga dapat mengurus izin usaha, dokumen kependudukan, dan pajak kendaraan sekaligus.",
@@ -322,12 +320,12 @@ TOPIC = {
              "Petugas memeriksa kelengkapan berkas pemohon secara saksama.",
              "Warga diimbau antre sesuai nomor urut yang dibagikan.",
              "Pemohon wajib membawa fotokopi kartu keluarga.",
-             "Pengajuan ijin usaha kini dapat dilakukan secara daring.",
+             "Obat untuk pasien rawat jalan dapat diambil di apotik terdekat.",
          ],
          "q": "Kalimat yang mengandung kata tidak baku adalah nomor…",
          "options": ["(1)", "(2)", "(3)", "(4)", "Semua kalimat sudah baku"], "key": 3, "keep_order": True,
-         "explanation": "Bentuk baku ijin adalah izin. Saksama, diimbau, antre, dan fotokopi sudah baku; yang sering dikira benar justru bentuk tidak baku seksama, dihimbau, dan antri."},
-        "c5000000-0001-0005-0000-000000000003": {"level": 2, "sort": 3, "pattern": P_INDUKTIF,
+         "explanation": "Bentuk baku menurut KBBI adalah apotek, bukan apotik. Saksama, diimbau, antre, dan fotokopi sudah baku; yang sering dikira benar justru bentuk tidak baku seksama, dihimbau, dan antri."},
+        "c5000000-0001-0005-0000-000000000003": {"level": 3, "sort": 3, "pattern": P_INDUKTIF,
          "statements": [
              "Pada tahun lalu, laporan kerusakan jalan di Kabupaten Sukamaju rata-rata baru ditangani setelah tiga minggu.",
              "Sejak dinas pekerjaan umum membuka kanal aduan lewat pesan singkat, setiap laporan langsung tercatat dan diteruskan ke tim lapangan.",
@@ -365,7 +363,7 @@ TOPIC = {
              "Balai desa menjadi tempat warga mengikuti pemeriksaan kesehatan secara gratis",
          ], "key": 0,
          "explanation": "Kalimat (1) hanya anggapan umum yang dibantah kalimat (2) dengan kata padahal. Kalimat (3) dan (4) mendukung kalimat (2), sehingga gagasan utamanya manfaat deteksi dini. Opsi kedua menjebak karena diambil dari kalimat pertama, padahal paragraf justru menolaknya."},
-        "c5000000-0001-0005-0000-000000000006": {"level": 3, "sort": 6, "pattern": P_KOMA,
+        "c5000000-0001-0005-0000-000000000006": {"level": 2, "sort": 6, "pattern": P_KOMA,
          "statements": [
              "Jika hasil verifikasi lolos, pemohon akan menerima pesan singkat, dan surel konfirmasi.",
              "Kantor pajak buka pada hari Senin sampai Jumat, sedangkan layanan daring dapat diakses setiap saat.",

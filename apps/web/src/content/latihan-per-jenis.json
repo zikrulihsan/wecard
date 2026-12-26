@@ -52,21 +52,21 @@
      "name": "Ejaan dan Kata Baku",
      "description": "EYD Edisi V: kata baku, huruf kapital, tanda baca, kata depan, partikel, bentuk terikat, bilangan, dan singkatan.",
      "total": 20,
-     "free": 5
+     "free": 10
     },
     {
      "slug": "kalimat-efektif",
      "name": "Kalimat Efektif",
      "description": "Subjek dan predikat yang jelas, kehematan, kelogisan, kesejajaran, kalimat rancu, dan kalimat ambigu.",
      "total": 15,
-     "free": 1
+     "free": 0
     },
     {
      "slug": "ide-pokok-simpulan",
      "name": "Ide Pokok dan Simpulan",
      "description": "Ide pokok, kalimat utama, simpulan, kepaduan paragraf, judul, tujuan penulis, serta fakta dan opini.",
      "total": 20,
-     "free": 4
+     "free": 0
     }
    ]
   },
@@ -98,7 +98,7 @@
     {
      "slug": "perkiraan-terdekat",
      "name": "Perkiraan Terdekat",
-     "description": "Bulatkan ke angka mudah lalu pilih nilai yang paling mendekati.",
+     "description": "Tentukan angka mana yang aman dibulatkan dan mana yang harus dipertahankan, lalu pilih nilai terdekat.",
      "total": 20,
      "free": 2
     },

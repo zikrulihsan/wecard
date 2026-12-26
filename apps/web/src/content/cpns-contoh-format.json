@@ -400,110 +400,110 @@
  },
  {
   "id": "contoh-011",
-  "content_text": "Nilai yang paling mendekati 49,8 × 20,1 adalah…",
+  "content_text": "Nilai yang paling mendekati (603 × 58) ÷ 31 adalah…",
   "card_type": "multiple_choice",
   "difficulty": "easy",
   "special_kind": null,
   "level": 2,
   "details": {
    "options": [
-    "900",
-    "950",
-    "1.000",
-    "1.050",
-    "1.100"
+    "1.060",
+    "1.130",
+    "1.200",
+    "1.270",
+    "1.340"
    ],
-   "correctIndex": 2,
-   "explanation": "Bulatkan: 50 × 20 = 1.000. Hasil tepatnya 1.000,98.",
-   "pattern": "Perkiraan terdekat: bulatkan ke angka mudah, lalu pilih opsi terdekat."
+   "correctIndex": 1,
+   "explanation": "603 ≈ 600 aman dibulatkan, tetapi 58 dan 31 biarkan dulu: 600 ÷ 31 ≈ 19,4, lalu 19,4 × 58 ≈ 1.125. Paling dekat 1.130 (tepatnya sekitar 1.128). Jawaban 1.200 muncul kalau semua dibulatkan: 58 naik ke 60 dan 31 turun ke 30 sama-sama membesarkan hasil.",
+   "pattern": "Perkiraan terdekat: bulatkan hanya angka yang selisihnya kecil dibanding nilainya. Kalau semua dibulatkan searah, hasilnya meleset ke opsi jebakan."
   },
   "section_name": "TIU · Perkiraan terdekat",
   "section_slug": "tiu-perkiraan-terdekat"
  },
  {
   "id": "contoh-012",
-  "content_text": "Nilai yang paling mendekati 19,9% dari 4.012 adalah…",
+  "content_text": "Nilai yang paling mendekati 24% dari 3.180 adalah…",
   "card_type": "multiple_choice",
   "difficulty": "easy",
   "special_kind": null,
   "level": 2,
   "details": {
    "options": [
-    "750",
+    "680",
+    "720",
+    "760",
     "800",
-    "850",
-    "900",
-    "950"
+    "840"
    ],
-   "correctIndex": 1,
-   "explanation": "19,9% ≈ 20% dan 4.012 ≈ 4.000. 20% × 4.000 = 800. Hasil tepatnya 798,4.",
-   "pattern": "Perkiraan terdekat: bulatkan ke angka mudah, lalu pilih opsi terdekat."
+   "correctIndex": 2,
+   "explanation": "25% dari 3.180 = 795, lalu kurangi 1%-nya, sekitar 32: 795 − 32 = 763. Paling dekat 760. Jawaban 800 muncul kalau 24% dibulatkan ke 25% dan 3.180 ke 3.200, dua-duanya ke atas.",
+   "pattern": "Perkiraan terdekat: bulatkan hanya angka yang selisihnya kecil dibanding nilainya. Kalau semua dibulatkan searah, hasilnya meleset ke opsi jebakan."
   },
   "section_name": "TIU · Perkiraan terdekat",
   "section_slug": "tiu-perkiraan-terdekat"
  },
  {
   "id": "contoh-013",
-  "content_text": "Nilai yang paling mendekati √99 + √63,9 adalah…",
+  "content_text": "Nilai yang paling mendekati √110 + √42 adalah…",
   "card_type": "multiple_choice",
   "difficulty": "medium",
   "special_kind": null,
   "level": 3,
   "details": {
    "options": [
+    "14",
+    "15",
     "16",
     "17",
-    "18",
-    "19",
-    "20"
+    "18"
    ],
-   "correctIndex": 2,
-   "explanation": "√99 sedikit di bawah √100 = 10, dan √63,9 sedikit di bawah √64 = 8. Jumlahnya sedikit di bawah 18, jadi paling dekat 18.",
-   "pattern": "Perkiraan terdekat: bulatkan ke angka mudah, lalu pilih opsi terdekat."
+   "correctIndex": 3,
+   "explanation": "√110 berada di antara 10 dan 11, sekitar 10,5. √42 berada di antara 6 dan 7, sekitar 6,5. Jumlahnya sekitar 17. Jawaban 16 muncul kalau kedua akar dibulatkan ke bawah menjadi 10 + 6; dua sisa setengah itu berjumlah 1.",
+   "pattern": "Perkiraan terdekat: bulatkan hanya angka yang selisihnya kecil dibanding nilainya. Kalau semua dibulatkan searah, hasilnya meleset ke opsi jebakan."
   },
   "section_name": "TIU · Perkiraan terdekat",
   "section_slug": "tiu-perkiraan-terdekat"
  },
  {
   "id": "contoh-014",
-  "content_text": "Nilai yang paling mendekati 3,98 ÷ 0,502 adalah…",
+  "content_text": "Nilai yang paling mendekati 5,9 ÷ 0,13 adalah…",
   "card_type": "multiple_choice",
   "difficulty": "medium",
   "special_kind": null,
   "level": 3,
   "details": {
    "options": [
-    "2",
-    "4",
-    "6",
-    "8",
-    "10"
+    "40",
+    "45",
+    "50",
+    "55",
+    "60"
    ],
-   "correctIndex": 3,
-   "explanation": "3,98 ≈ 4 dan 0,502 ≈ 0,5. Membagi dengan 0,5 sama dengan mengali 2, jadi 4 × 2 = 8.",
-   "pattern": "Perkiraan terdekat: bulatkan ke angka mudah, lalu pilih opsi terdekat."
+   "correctIndex": 1,
+   "explanation": "Geser koma dua angka: 590 ÷ 13. Karena 13 × 45 = 585, hasilnya sekitar 45. Jawaban 60 muncul kalau 0,13 dibulatkan ke 0,1. Selisihnya tampak kecil, tetapi pembaginya jadi berkurang hampir seperempat.",
+   "pattern": "Perkiraan terdekat: bulatkan hanya angka yang selisihnya kecil dibanding nilainya. Kalau semua dibulatkan searah, hasilnya meleset ke opsi jebakan."
   },
   "section_name": "TIU · Perkiraan terdekat",
   "section_slug": "tiu-perkiraan-terdekat"
  },
  {
   "id": "contoh-015",
-  "content_text": "Nilai yang paling mendekati (101 × 49) ÷ 9,9 adalah…",
+  "content_text": "Nilai yang paling mendekati (103 × 57) ÷ 9,2 adalah…",
   "card_type": "multiple_choice",
   "difficulty": "hard",
   "special_kind": null,
   "level": 4,
   "details": {
    "options": [
-    "450",
-    "475",
-    "500",
-    "525",
-    "550"
+    "600",
+    "620",
+    "640",
+    "660",
+    "680"
    ],
    "correctIndex": 2,
-   "explanation": "Bulatkan 101 ≈ 100 dan 9,9 ≈ 10: 100 × 49 ÷ 10 = 490. Pembulatan 101 ke bawah dan 9,9 ke atas sama-sama mengecilkan hasil, jadi nilai sebenarnya sedikit di atas 490, sekitar 500 (tepatnya 499,9).",
-   "pattern": "Perkiraan terdekat: bulatkan ke angka mudah, lalu pilih opsi terdekat."
+   "explanation": "57 ÷ 9,2 ≈ 6,2, lalu 6,2 × 103 ≈ 639. Paling dekat 640 (tepatnya sekitar 638). Jawaban 600 muncul kalau semua dibulatkan: 9,2 naik ke 10 mengecilkan hasil sekitar 8%, lebih besar daripada tambahan dari 57 ke 60.",
+   "pattern": "Perkiraan terdekat: bulatkan hanya angka yang selisihnya kecil dibanding nilainya. Kalau semua dibulatkan searah, hasilnya meleset ke opsi jebakan."
   },
   "section_name": "TIU · Perkiraan terdekat",
   "section_slug": "tiu-perkiraan-terdekat"
