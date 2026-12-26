@@ -2,9 +2,10 @@ import type { GameCard } from "@flipcard/types";
 import type { PathMap, PathTopic, PathVolume } from "@/lib/path/api";
 
 /**
- * Coba gratis semua seri berjalur (CPNS, Sirah): satu tes singkat, lalu satu level gratis dari
- * materi terlemah di tes itu. Sisanya berbayar. Hasil tes disimpan di
- * perangkat, jadi tamu tidak perlu masuk.
+ * Coba gratis semua seri berjalur, dua putaran. Yang pertama selalu soal campuran singkat.
+ * Yang kedua di CPNS: sekali main 15 soal dari materi yang dipilih pemain
+ * sendiri. Di seri lain (Sirah): satu level dari materi terlemah tadi.
+ * Sisanya berbayar. Hasilnya disimpan di perangkat, jadi tamu tidak perlu masuk.
  *
  * Batas ini hanya di tampilan. Di server (RLS), Level 1 tiap topik tetap boleh
  * dibaca, jadi mengubah aturan ini tidak perlu migration.
@@ -24,9 +25,18 @@ export type Trial = {
   total: number;
   volumes: TrialVolume[];
   weakestId: string;
-  /** Topik yang Level 1-nya gratis. */
+  /** Topik yang Level 1-nya gratis, di seri tanpa putaran pilihan. */
   topicId: string;
+  /** Soal putaran pertama, supaya tidak muncul lagi di putaran kedua. */
+  seen?: string[];
+  /** Putaran pilihan yang sudah selesai. */
+  second?: { pick: string; result: Trial };
 };
+
+/** Pilihan putaran kedua: id materi, atau campuran semua materi. */
+export const MIXED_PICK = "campur";
+/** Jumlah soal putaran kedua, sama untuk semua pilihan. */
+export const SECOND_ROUND_CARDS = 15;
 
 /** Hari pertama SKD CPNS 2026 menurut jadwal BKN (2–21 Februari 2027). */
 const EXAM_START: Record<string, string> = { "latihan-skd-cpns": "2027-02-02" };
@@ -56,20 +66,33 @@ export function isExamSeries(slug: string) {
   return slug in EXAM_START;
 }
 
+/** Putaran kedua dipilih sendiri oleh pemain (bukan satu level dari materi terlemah). */
+export function hasPickRound(slug: string) {
+  return isExamSeries(slug);
+}
+
+/** Materi yang jelas paling banyak meleset; null kalau semua benar atau nilainya seri. */
+export function clearWeakest(volumes: TrialVolume[]): string | null {
+  const [first, next] = [...volumes].sort((a, b) => a.correct / a.total - b.correct / b.total);
+  if (!first || first.correct === first.total) return null;
+  return next && next.correct / next.total === first.correct / first.total ? null : first.id;
+}
+
 /** Pengunjungnya belum membeli apa pun, jadi yang gratis tinggal tesnya. */
 export function isTrialing(map: PathMap) {
   return map.volumes.length > 0 && map.volumes.every((volume) => !volume.owned);
 }
 
-/** Level 1 yang gratis tinggal topik pilihan tes; level yang sudah lulus tetap bisa diulang. */
+/** Level 1 yang gratis tinggal topik pilihan tes (tidak ada di seri dengan putaran pilihan); level yang sudah lulus tetap bisa diulang. */
 export function limitFree(map: PathMap, trial: Trial | null): PathMap {
+  const freeTopic = hasPickRound(map.slug) ? undefined : trial?.topicId;
   return {
     ...map,
     volumes: map.volumes.map((volume) => volume.owned ? volume : {
       ...volume,
       topics: volume.topics.map((topic) => ({
         ...topic,
-        levels: topic.levels.map((level) => ({ ...level, free: level.free && (level.passed || topic.id === trial?.topicId) })),
+        levels: topic.levels.map((level) => ({ ...level, free: level.free && (level.passed || topic.id === freeTopic) })),
       })),
     }),
   };

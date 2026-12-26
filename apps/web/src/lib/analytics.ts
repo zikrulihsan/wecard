@@ -161,9 +161,14 @@ export function trackOfferOpen(deck: string, from: OfferSource): void {
   track("offer_open", { deck, offer_source: from });
 }
 
-/** Tes gratis selesai, hasil dan tawarannya tampil. */
-export function trackTrialResult(deck: string, correct: number, weakest: string): void {
-  track("trial_result", { deck, correct, weakest });
+/** Putaran gratis (1 atau 2) selesai, hasil dan langkah berikutnya tampil. */
+export function trackTrialResult(deck: string, round: 1 | 2, correct: number, weakest: string): void {
+  track("trial_result", { deck, round, correct, weakest });
+}
+
+/** Materi yang dipilih untuk putaran gratis kedua. */
+export function trackTrialPick(deck: string, pick: string): void {
+  track("trial_pick", { deck, pick });
 }
 
 /** Simpan barangnya sampai pembeli kembali dari halaman bayar. */
