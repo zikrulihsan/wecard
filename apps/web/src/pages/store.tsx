@@ -6,7 +6,6 @@ import { SupportContact } from "@/components/legal/site-footer";
 import { OrderNotice, useOrderStatus } from "@/components/store/order-notice";
 import { Input } from "@/components/ui/input";
 import { cachedPremiumCatalog, fetchPremiumCatalog, giftUrl, type PremiumSeries } from "@/lib/premium";
-import { EditionShelf } from "@/components/store/edition-shelf";
 import { seriesCategory, sortCatalog } from "@/lib/store-catalog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,13 +14,15 @@ import { createClient } from "@/lib/supabase/client";
 import { useI18n, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { SeriesTile } from "@/components/store/series-tile";
-import { MAKE_YOUR_OWN_COVER, seriesCover } from "@/lib/series-covers";
+import { MAKE_YOUR_OWN_COVER } from "@/lib/series-covers";
 
 /**
  * Toko: katalog seri (paket deck) bersampul seperti daftar acara di aplikasi
  * streaming. Ketuk sampul untuk membuka halaman detail seri (`/seri/:slug`)
  * berisi penjelasan, chapter dan episodenya, serta tombol beli. Seri baru
  * otomatis jadi kartu baru; sampulnya didaftarkan di `lib/series-covers`.
+ * Semua seri langsung tampil dalam kisi (2 kolom di HP); edisinya dipilih di
+ * halaman seri, bukan di rak geser.
  * Kredit AI ada di halaman terpisah, `/kredit`.
  *
  * Pembayaran kembali ke `/store?order=<id>` (atau halaman seri), lalu halaman
@@ -119,7 +120,6 @@ function Catalog({ refresh }: { refresh: number }) {
         </button>
       ))}
     </div>
-    {shown.filter((series) => seriesCover(series.slug)?.editions).map((series) => <EditionShelf key={series.id} series={series} />)}
     <section aria-labelledby="catalog-title" className="space-y-3">
       <h2 id="catalog-title" className="text-lg font-semibold">{active.value === null ? t.store.allSeries : active.label}</h2>
       <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3">
