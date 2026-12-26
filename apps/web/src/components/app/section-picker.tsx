@@ -1,4 +1,5 @@
 import { useState, useMemo, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { Timer } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { createClient } from "@/lib/supabase/client";
@@ -8,6 +9,7 @@ import { DECK_THEME_STYLES } from "@/lib/deck-theme";
 import { cn } from "@/lib/utils";
 import { toGameCards } from "@/lib/cards/to-game-cards";
 import { Button } from "@/components/ui/button";
+import { PackScreen, packShown } from "@/components/game/pack";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card } from "@/components/ui/card";
 import { trackPlayStart } from "@/lib/analytics";
@@ -105,7 +107,8 @@ export function SectionPicker({
       .filter((s) => selected.has(s.id))
       .map((s) => s.slug);
 
-    const { data: cards, error: fetchError } = await supabase
+    // Bungkus kartunya langsung tampil; soalnya diunduh di belakangnya.
+    const [{ data: cards, error: fetchError }] = await Promise.all([supabase
       .from("cards")
       .select(
         `
@@ -122,7 +125,7 @@ export function SectionPicker({
       )
       .in("section_id", sectionIds)
       .eq("is_hidden", false)
-      .order("sort_order", { ascending: true });
+      .order("sort_order", { ascending: true }), packShown()]);
 
     if (fetchError) {
       // Pesan mentah PostgREST pernah tampil apa adanya di layar pemain —
@@ -163,6 +166,7 @@ export function SectionPicker({
 
   return (
     <div className="space-y-6">
+      {loading && createPortal(<PackScreen theme={deckTheme} seriesSlug={seriesSlug} />, document.body)}
       <div>
         <h2 className="font-semibold mb-3">{t.picker.chooseLevel}</h2>
         <div className="space-y-2">
@@ -235,9 +239,7 @@ export function SectionPicker({
             DECK_THEME_STYLES[deckTheme].card
           )}
         >
-          {loading
-            ? t.picker.preparing
-            : t.picker.start(totalCards)}
+          {t.picker.start(totalCards)}
         </Button>
       </div>
     </div>

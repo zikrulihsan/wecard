@@ -284,7 +284,7 @@ export function LocalPlay({
             )}
           </div>
         )}
-        {!quiz && canAdvance && index < 2 && (
+        {!quiz && index < 2 && (canAdvance || (!shuffled && !awaitingAnswer)) && (
           <p className="mt-2 text-center text-xs text-neutral-700">{t.game.tapSwipeHint}</p>
         )}
       </div>

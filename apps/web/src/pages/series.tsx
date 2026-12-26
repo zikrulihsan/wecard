@@ -10,6 +10,7 @@ import { CheckoutSheet } from "@/components/store/checkout-sheet";
 import { OrderNotice, useOrderStatus } from "@/components/store/order-notice";
 import { WonFan } from "@/components/game/won-fan";
 import { LocalPlay } from "@/components/game/local-play";
+import { PackScreen, packShown } from "@/components/game/pack";
 import { trackOfferOpen, trackSale, type OfferSource } from "@/lib/analytics";
 import { assignStances } from "@/lib/cards/stance";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
@@ -28,7 +29,7 @@ import { useSignedIn } from "@/lib/supabase/use-signed-in";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import NotFound from "@/pages/not-found";
-import type { GameCard } from "@flipcard/types";
+import type { DeckTheme, GameCard } from "@flipcard/types";
 
 type State = { status: "loading" | "error" | "ready"; series?: PremiumSeries | null };
 
@@ -157,14 +158,20 @@ export default function SeriesPage() {
     setTried(trial);
   }
 
+  /** Soalnya sedang diunduh: bungkus kartunya sudah tampil, berwarna tema ini. */
+  const [opening, setOpening] = useState<DeckTheme | null>(null);
+  const openingId = useRef(0);
   async function openPreview(volume: PremiumVolume) {
-    setBusy(`preview:${volume.id}`);
-    const { data, error: fetchError } = await createClient()
+    const id = ++openingId.current;
+    setOpening(volume.theme);
+    // Bungkus kartunya langsung tampil; soalnya diunduh di belakangnya.
+    const [{ data, error: fetchError }] = await Promise.all([createClient()
       .from("cards")
       .select("id, content_text, card_type, difficulty, special_kind, details, level, sort_order, section:sections!inner(name, slug, sort_order, category_id)")
       .eq("section.category_id", volume.id)
-      .eq("is_free_preview", true);
-    setBusy(null);
+      .eq("is_free_preview", true), packShown()]);
+    if (id !== openingId.current) return;
+    setOpening(null);
     if (fetchError || !data) {
       console.error("[seri] gagal mengambil kartu preview", fetchError);
       setError(t.premium.buyError);
@@ -210,6 +217,24 @@ export default function SeriesPage() {
       setBusy(null);
       setError(result.error === "payments_unavailable" ? t.premium.paymentsSoon : t.premium.buyError);
     }
+  }
+
+  // Dibuka dari tombol main di halaman lain: bungkusnya tampil sejak katalog dimuat.
+  const autoPlay = searchParams.get("main") === "1" || searchParams.get("campur") === "1";
+  if (opening || (tryVolume && state.status !== "error") || (autoPlay && state.status === "loading")) {
+    return (
+      <PackScreen
+        theme={opening ?? state.series?.volumes[0]?.theme}
+        seriesSlug={slug}
+        quizMode={autoPlay}
+        onExit={() => {
+          openingId.current++;
+          setOpening(null);
+          setTryVolume(null);
+          setSearchParams({}, { replace: true });
+        }}
+      />
+    );
   }
 
   if (preview && state.series) {
@@ -389,7 +414,7 @@ export default function SeriesPage() {
     <div className="relative min-h-dvh bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-4 pt-8 pb-32">
       <div className="mx-auto max-w-screen-sm space-y-6">
         <BackLink href="/store" right={<LanguageSwitcher />}>{t.store.title}</BackLink>
-        {state.status === "loading" || (tryVolume && state.status === "ready") ? <CardLoader label={t.premium.loading} /> :
+        {state.status === "loading" ? <CardLoader label={t.premium.loading} /> :
           state.status === "error" || !series || !theme ? (
             <LoadError title={t.premium.notFoundTitle} onRetry={() => { setState({ status: "loading" }); setRetry((v) => v + 1); }} />
           ) : (

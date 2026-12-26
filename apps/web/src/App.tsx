@@ -20,6 +20,7 @@ import HomePage from "@/pages/home";
 const loadCreate = () => import("@/pages/create");
 const loadPlay = () => import("@/pages/play");
 const loadSession = () => import("@/pages/session");
+const loadSeries = () => import("@/pages/series");
 const loadProfile = () => import("@/pages/profile");
 const loadStore = () => import("@/pages/store");
 const loadCredits = () => import("@/pages/credits");
@@ -39,7 +40,7 @@ const NotFound = lazy(() => import("@/pages/not-found"));
 const CallbackPage = lazy(() => import("@/pages/callback"));
 const ConfirmLinkPage = lazy(() => import("@/pages/confirm-link"));
 const SharedPlayPage = lazy(() => import("@/pages/shared-play"));
-const SeriesPage = lazy(() => import("@/pages/series"));
+const SeriesPage = lazy(loadSeries);
 const CpnsSamplesPage = lazy(() => import("@/pages/cpns-samples"));
 const RedeemPage = lazy(() => import("@/pages/redeem"));
 const LegalPage = lazy(() => import("@/pages/legal"));
@@ -52,7 +53,7 @@ const ThemeLandingPage = lazy(() => import("@/pages/theme-landing"));
 function usePrefetchAppPages() {
   useEffect(() => {
     const prefetch = () => {
-      for (const load of [loadPlay, loadSession, loadCreate, loadProfile, loadStore]) {
+      for (const load of [loadSeries, loadPlay, loadSession, loadCreate, loadProfile, loadStore]) {
         load().catch(() => {});
       }
     };

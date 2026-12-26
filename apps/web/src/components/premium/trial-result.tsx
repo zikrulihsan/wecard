@@ -34,7 +34,7 @@ const weakestOf = (trial: Trial) => trial.volumes.find((item) => item.id === tri
 const questionsOf = (trial: Trial) => trial.volumes.reduce((sum, item) => sum + item.questions, 0);
 
 /** Hasil tes gratis: materi terlemah, rencana sampai ujian, lalu tawaran yang selalu terlihat. */
-export function TrialDone({ slug, trial, priceIdr, freeCount, busy, hero, onBuy, onFree, onBack, children }: {
+export function TrialDone({ slug, trial, priceIdr, freeCount, hero, onBuy, onFree, onBack, children }: {
   slug: string;
   trial: Trial;
   priceIdr: number;
@@ -42,7 +42,6 @@ export function TrialDone({ slug, trial, priceIdr, freeCount, busy, hero, onBuy,
   hero?: ReactNode;
   /** Jumlah soal di level gratisnya; 0 kalau tidak ada lagi. */
   freeCount: number;
-  busy: boolean;
   onBuy: () => void;
   onFree: () => void;
   onBack: () => void;
@@ -82,7 +81,7 @@ export function TrialDone({ slug, trial, priceIdr, freeCount, busy, hero, onBuy,
           </div>
           <Button size="lg" className="h-12 w-full rounded-full text-base font-semibold" onClick={onBuy}>{t.trialTest.buy}</Button>
           {freeCount > 0 && (
-            <button type="button" disabled={busy} onClick={onFree} className="h-11 w-full text-[15px] font-semibold disabled:opacity-60">
+            <button type="button" onClick={onFree} className="h-11 w-full text-[15px] font-semibold">
               {t.trialTest.freeFirst(freeCount, weakest.label)}
             </button>
           )}
@@ -93,12 +92,11 @@ export function TrialDone({ slug, trial, priceIdr, freeCount, busy, hero, onBuy,
 }
 
 /** Pengunjung yang sudah tes dan kembali ke halaman seri: hasilnya dan langkah berikutnya. */
-export function TrialCard({ slug, trial, freeCount, topicName, busy, onFree, onBuy }: {
+export function TrialCard({ slug, trial, freeCount, topicName, onFree, onBuy }: {
   slug: string;
   trial: Trial;
   freeCount: number;
   topicName: string;
-  busy: boolean;
   onFree: () => void;
   onBuy: () => void;
 }) {
@@ -111,7 +109,7 @@ export function TrialCard({ slug, trial, freeCount, topicName, busy, onFree, onB
         <h2 className="text-xl font-bold leading-snug">{trial.correct === trial.total ? t.trialTest.perfect : isExamSeries(slug) ? t.trialTest.weakest(weakest.label) : t.trialTest.weakestGeneral(weakest.label)}</h2>
       </div>
       <ScoreBars volumes={trial.volumes} />
-      <Button size="lg" disabled={busy} className="h-auto min-h-12 w-full whitespace-normal rounded-full bg-neutral-900 py-2 text-base text-white hover:bg-neutral-800" onClick={freeCount > 0 ? onFree : onBuy}>
+      <Button size="lg" className="h-auto min-h-12 w-full whitespace-normal rounded-full bg-neutral-900 py-2 text-base text-white hover:bg-neutral-800" onClick={freeCount > 0 ? onFree : onBuy}>
         {freeCount > 0 ? <><Play className="size-4 fill-current" />{t.trialTest.free(freeCount, weakest.label)}</> : <>{t.trialTest.continueAll(weakest.label)}<ChevronRight className="size-4" /></>}
       </Button>
       {freeCount > 0 && <p className="text-center text-sm text-muted-foreground">{topicName}</p>}

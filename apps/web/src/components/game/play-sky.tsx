@@ -36,7 +36,8 @@ export function PlaySky({
         className={cn("absolute inset-0 transition-opacity duration-700", !sky && cn("bg-gradient-to-br", cardClass))}
         style={{ ...sky, opacity: warmth * 0.65 }}
       />
-      <div ref={clockRef} className="absolute inset-0" />
+      {/* Memudar masuk sekali, supaya warna latar tidak meloncat dari PackScreen. */}
+      <m.div ref={clockRef} className="absolute inset-0" initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} />
       <m.div
         className="absolute inset-0"
         initial={{ opacity: 0 }}

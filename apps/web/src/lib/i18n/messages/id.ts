@@ -400,6 +400,7 @@ export const id = {
   },
 
   game: {
+    preparing: "Menyiapkan soal…",
     unwrapping: "Membuka bungkus…",
     shuffling: "Mengocok kartu",
     tapToShuffle: "Ketuk untuk mulai",
@@ -457,9 +458,8 @@ export const id = {
     autoAdvance: "Otomatis lanjut",
     autoAdvanceHint: "Pindah ke kartu berikutnya begitu waktunya habis.",
     timerOnHint:
-      "Timer mulai berjalan saat kartu dibuka. Ketuk timernya untuk jeda.",
+      "Timer mulai berjalan saat kartu tampil. Ketuk timernya untuk jeda.",
     timerOffHint: "Tanpa batas waktu — ngobrol sepuasnya.",
-    preparing: "Menyiapkan kartu...",
     start: (count: number) => `Mulai Main (${count} kartu)`,
   },
 
@@ -1212,7 +1212,6 @@ export const id = {
     pickTopicTitle: "Pilih topik",
     playNextLevel: (stage: number) => `Lanjut Level ${stage}`,
     allLevels: "Lihat semua level",
-    opening: "Membuka level",
     continue: "Lanjutkan",
     wrongTitle: (count: number) => `${count} soal belum tepat`,
     wrongMore: (count: number) => `dan ${count} soal lainnya`,
