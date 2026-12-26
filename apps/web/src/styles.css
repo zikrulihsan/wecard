@@ -216,3 +216,14 @@ body {
     animation: none;
   }
 }
+
+/* Keterangan di layar main menyusul pelan setelah bungkusnya mengambil alih layar. */
+.play-arrive {
+  animation: play-arrive 0.45s ease-out both;
+}
+@keyframes play-arrive {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .play-arrive { animation: none; }
+}

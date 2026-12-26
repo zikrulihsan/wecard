@@ -53,7 +53,7 @@ export function PlayProgress({
   }
 
   return (
-    <div className="flex h-9 items-center gap-2">
+    <div className="play-arrive flex h-9 items-center gap-2">
       <div className="min-w-0 flex-1">
         {lights ? <Garland lights={lights} star={lightShape(seriesSlug) === "star"} /> : <GameProgressBar current={index} total={cards.length} bare />}
       </div>

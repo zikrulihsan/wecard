@@ -201,7 +201,7 @@ export default function SessionPage() {
         >
           <X className="size-5" />
         </Button>
-        <span className="mr-auto shrink-0 rounded-full bg-white/80 px-2.5 py-1.5 text-xs font-medium tabular-nums text-neutral-700">
+        <span className="play-arrive mr-auto shrink-0 rounded-full bg-white/80 px-2.5 py-1.5 text-xs font-medium tabular-nums text-neutral-700">
           {t.game.progress(currentIndex + 1, cards.length)}
         </span>
         {timer.seconds > 0 && (
@@ -265,7 +265,7 @@ export default function SessionPage() {
       </div>
 
       {/* Action buttons — area kosongnya juga termasuk "di luar kartu". */}
-      <div onClick={(event) => { if (event.target === event.currentTarget) tapOutside(); }} className={cn("relative z-10 shrink-0 px-6 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-2", dealing && "invisible")}>
+      <div onClick={(event) => { if (event.target === event.currentTarget) tapOutside(); }} className={cn("relative z-10 shrink-0 px-6 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-2", dealing ? "invisible" : "play-arrive")}>
           <div className="flex items-center gap-3">
             <Button
               onClick={() => goPrevious()}

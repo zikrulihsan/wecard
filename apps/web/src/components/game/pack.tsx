@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { m, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import type { DeckTheme } from "@flipcard/types";
@@ -16,7 +17,7 @@ export type PackPhase = "loading" | "pack" | "torn" | "unwrap" | "shuffle" | "de
 
 /** Ukuran kartu di dalam bungkus dan selama dikocok, dibanding di layar main. */
 export const DECK_SCALE = 0.58;
-export const UNWRAP_MS = 430;
+export const UNWRAP_MS = 560;
 
 /** Pinggiran bungkus yang bergerigi, di ujung atas atau bawah. */
 const TEETH = 16;
@@ -62,14 +63,12 @@ export function Pack({ art, cardClass, phase }: { art?: string; cardClass: strin
       style={{ zIndex: 20, inset: `calc(${(1 - DECK_SCALE) * 50}% - 9px)` }}
     >
       <m.span
-        className="absolute inset-0"
-        initial={seen ? false : { scale: 0.9, opacity: 0.4 }}
-        animate={phase === "loading" && !reduceMotion
-          // Digoyang pelan selagi soalnya dimuat.
-          ? { scale: 1, opacity: 1, rotate: [0, -1.8, 1.8, -1, 0], transition: { duration: 0.14, rotate: { duration: 0.7, delay: 0.5, repeat: Infinity, repeatDelay: 0.6 } } }
-          : phase === "unwrap"
-          ? { y: "95%", rotate: -5, scale: 1, opacity: [1, 1, 0], transition: { duration: UNWRAP_MS / 1000, ease: [0.5, 0, 0.8, 0.6] } }
-          : { scale: 1, opacity: 1, rotate: 0, transition: { type: "spring", stiffness: 380, damping: 18, opacity: { duration: 0.12 } } }}
+        className="absolute inset-0 will-change-transform"
+        // `transform` satu nilai, alasannya sama dengan `place` di DeckShuffle.
+        initial={seen || reduceMotion ? false : { transform: "translateY(36px) rotate(0deg) scale(0.88)", opacity: 0 }}
+        animate={phase === "unwrap"
+          ? { transform: "translateY(110%) rotate(-5deg) scale(1)", opacity: [1, 1, 0], transition: { duration: UNWRAP_MS / 1000, ease: [0.5, 0, 0.6, 1] } }
+          : { transform: "translateY(0px) rotate(0deg) scale(1)", opacity: 1, transition: { duration: 0.32, ease: [0.2, 0.9, 0.3, 1], opacity: { duration: 0.14 } } }}
       >
         <span className={cn("absolute inset-x-0 bottom-0 top-5 overflow-hidden bg-gradient-to-br", cardClass)} style={{ clipPath: teeth("bottom") }}>
           {art
@@ -77,12 +76,23 @@ export function Pack({ art, cardClass, phase }: { art?: string; cardClass: strin
             : <span className="absolute inset-0 opacity-30" style={{ backgroundImage: "radial-gradient(circle, white 1.5px, transparent 2px)", backgroundSize: "14px 14px" }} />}
           <span className="absolute inset-0" style={{ backgroundImage: FOIL }} />
           <span className="absolute inset-x-0 bottom-0 h-5" style={{ backgroundImage: CRIMP }} />
+          {phase === "loading" && !reduceMotion && (
+            // Kilau yang lewat berulang selagi soalnya dimuat. Bungkusnya
+            // sendiri diam, jadi tidak meloncat saat DeckShuffle mengambil alih.
+            <m.span
+              className="absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent will-change-transform"
+              initial={{ transform: "translateX(-120%) skewX(-14deg)" }}
+              animate={{ transform: "translateX(260%) skewX(-14deg)" }}
+              transition={{ duration: 0.9, delay: 0.35, ease: "easeInOut", repeat: Infinity, repeatDelay: 0.5 }}
+            />
+          )}
         </span>
         <m.span
-          className={cn("absolute inset-x-0 top-0 h-5 overflow-hidden bg-gradient-to-br", cardClass)}
+          className={cn("absolute inset-x-0 top-0 h-5 overflow-hidden bg-gradient-to-br will-change-transform", cardClass)}
           style={{ clipPath: teeth("top"), transformOrigin: "0% 100%" }}
-          animate={open ? { x: 46, y: -46, rotate: 24, opacity: [1, 1, 0] } : { x: 0, y: 0, rotate: 0, opacity: 1 }}
-          transition={{ duration: 0.34, ease: "easeOut" }}
+          initial={false}
+          animate={open ? { transform: "translate(46px, -46px) rotate(24deg)", opacity: [1, 1, 0] } : { transform: "translate(0px, 0px) rotate(0deg)", opacity: 1 }}
+          transition={{ duration: 0.42, ease: "easeOut" }}
         >
           {/* Bagian teratas poster, supaya sambungannya tidak terlihat sebelum disobek. */}
           {art && <img src={art} alt="" draggable={false} className="absolute inset-x-0 top-0 w-full" />}
@@ -116,10 +126,17 @@ export function PackScreen({ theme, seriesSlug, quizMode = false, onExit }: {
   const t = useT();
   const style = deckThemeStyle(theme);
   useEffect(() => { prepareSounds(); }, []);
-  return (
-    <div
-      style={theme && deckThemeVars(theme)}
-      className={cn("fixed inset-0 z-50 flex h-dvh min-h-[26rem] flex-col overflow-hidden bg-gradient-to-br", style.play)}
+  const [seen] = useState(packJustSeen);
+  // Di atas halaman yang ditinggalkan, supaya halaman itu memudar dan bukan
+  // terpotong.
+  return createPortal(
+    <m.div
+      // Gradien temanya tembus pandang; warna dasarnya menutup halaman di bawahnya.
+      style={{ ...(theme && deckThemeVars(theme)), backgroundColor: "var(--background)" }}
+      initial={seen ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.18 }}
+      className={cn("fixed inset-0 z-50 flex h-dvh min-h-[26rem] touch-none flex-col overflow-hidden bg-gradient-to-br", style.play)}
     >
       <PlaySky seriesSlug={seriesSlug} cardClass={style.card} warmth={0.15} won={0} clockRef={noop} />
       <header className="relative z-20 shrink-0 px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
@@ -145,6 +162,7 @@ export function PackScreen({ theme, seriesSlug, quizMode = false, onExit }: {
         <div className={buttonVariants({ size: "lg", className: "w-full" })} />
         {!quizMode && <p className="mt-2 text-center text-xs">{t.game.tapSwipeHint}</p>}
       </div>
-    </div>
+    </m.div>,
+    document.body
   );
 }

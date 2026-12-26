@@ -1,5 +1,4 @@
 import { useState, useMemo, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
 import { Timer } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { createClient } from "@/lib/supabase/client";
@@ -166,7 +165,7 @@ export function SectionPicker({
 
   return (
     <div className="space-y-6">
-      {loading && createPortal(<PackScreen theme={deckTheme} seriesSlug={seriesSlug} />, document.body)}
+      {loading && <PackScreen theme={deckTheme} seriesSlug={seriesSlug} />}
       <div>
         <h2 className="font-semibold mb-3">{t.picker.chooseLevel}</h2>
         <div className="space-y-2">

@@ -221,21 +221,19 @@ export default function SeriesPage() {
 
   // Dibuka dari tombol main di halaman lain: bungkusnya tampil sejak katalog dimuat.
   const autoPlay = searchParams.get("main") === "1" || searchParams.get("campur") === "1";
-  if (opening || (tryVolume && state.status !== "error") || (autoPlay && state.status === "loading")) {
-    return (
-      <PackScreen
-        theme={opening ?? state.series?.volumes[0]?.theme}
-        seriesSlug={slug}
-        quizMode={autoPlay}
-        onExit={() => {
-          openingId.current++;
-          setOpening(null);
-          setTryVolume(null);
-          setSearchParams({}, { replace: true });
-        }}
-      />
-    );
-  }
+  const pack = (opening || (tryVolume && state.status !== "error") || (autoPlay && state.status === "loading")) && (
+    <PackScreen
+      theme={opening ?? state.series?.volumes[0]?.theme}
+      seriesSlug={slug}
+      quizMode={autoPlay}
+      onExit={() => {
+        openingId.current++;
+        setOpening(null);
+        setTryVolume(null);
+        setSearchParams({}, { replace: true });
+      }}
+    />
+  );
 
   if (preview && state.series) {
     const series = state.series;
@@ -412,6 +410,7 @@ export default function SeriesPage() {
 
   return (
     <div className="relative min-h-dvh bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-4 pt-8 pb-32">
+      {pack}
       <div className="mx-auto max-w-screen-sm space-y-6">
         <BackLink href="/store" right={<LanguageSwitcher />}>{t.store.title}</BackLink>
         {state.status === "loading" ? <CardLoader label={t.premium.loading} /> :

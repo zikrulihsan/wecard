@@ -425,20 +425,21 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
     ? <button type="button" onClick={() => goBuy()} className={cn("w-full text-left", className)}>{children}</button>
     : <Link to={`/seri/${slug}`} className={className}>{children}</Link>;
 
-  if (opening || autoPending) {
-    return (
-      <PackScreen
-        theme={opening ?? map?.theme ?? cachedPremiumCatalog()?.find((series) => series.slug === slug)?.volumes[0]?.theme}
-        seriesSlug={slug}
-        quizMode
-        onExit={leavePlay}
-      />
-    );
-  }
+  // Tampil di atas layar yang sedang dibuka, sampai layar mainnya siap.
+  const pack = (opening || autoPending) && (
+    <PackScreen
+      theme={opening ?? map?.theme ?? cachedPremiumCatalog()?.find((series) => series.slug === slug)?.volumes[0]?.theme}
+      seriesSlug={slug}
+      quizMode
+      onExit={leavePlay}
+    />
+  );
 
   if (practice && map) {
     const { source, cards, attempt, sample, review } = practice;
     return (
+      <>
+      {pack}
       <LocalPlay
         key={attempt}
         theme={source?.volume.theme ?? map.theme}
@@ -475,6 +476,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
           />
         )}
       />
+      </>
     );
   }
 
@@ -485,6 +487,8 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
       : node.kind === "level" ? t.path.level(node.level.stage)
       : t.path.exam;
     return (
+      <>
+      {pack}
       <LocalPlay
         key={attempt}
         theme={theme}
@@ -527,6 +531,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
           />
         )}
       />
+      </>
     );
   }
 
@@ -600,6 +605,7 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
       style={map ? deckThemeVars(map.theme) : undefined}
       className="relative isolate min-h-dvh bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-4 py-8 pb-32"
     >
+      {pack}
       <div className="mx-auto max-w-screen-sm space-y-5">
         {embed ? embed.top : <BackLink href={`/seri/${slug}`} right={<LanguageSwitcher />}>{map?.name ?? "FlipCard"}</BackLink>}
         {state.status === "loading" ? <CardLoader label={t.path.loading} /> :

@@ -163,7 +163,7 @@ export function LocalPlay({
         <Button variant="ghost" size="icon" onClick={exit} className="shrink-0 rounded-full bg-white/80" aria-label={t.common.exit}>
           <X className="size-5" />
         </Button>
-        <span className="mr-auto shrink-0 rounded-full bg-white/80 px-2.5 py-1.5 text-xs font-medium tabular-nums text-neutral-700">
+        <span className="play-arrive mr-auto shrink-0 rounded-full bg-white/80 px-2.5 py-1.5 text-xs font-medium tabular-nums text-neutral-700">
           {t.game.progress(index + 1, cards.length)}
         </span>
         {timer && timer.seconds > 0 && (
@@ -244,7 +244,7 @@ export function LocalPlay({
         onClick={(event) => {
           if (canAdvance && event.target === event.currentTarget) advance();
         }}
-        className={cn("relative z-10 shrink-0 px-6 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]", !shuffled && "invisible")}
+        className={cn("relative z-10 shrink-0 px-6 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]", shuffled ? "play-arrive" : "invisible")}
       >
         {quiz ? (
           answered || answerRevealed ? (
