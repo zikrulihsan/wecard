@@ -137,7 +137,7 @@ TOPIC = {
              "Semua formulir yang sudah diverifikasi masuk hari ini",
              "Formulir yang belum diverifikasi pasti tidak masuk hari ini",
          ], "key": 1,
-         "explanation": "Untuk membantah \"semua sudah\", cukup satu yang belum. Jadi ingkarannya \"ada formulir yang belum diverifikasi\". \"Semua belum\" terlalu kuat, dan opsi terakhir justru setara dengan pernyataan asal."},
+         "explanation": "Untuk membantah \"semua sudah\", cukup satu yang belum. Jadi ingkarannya \"ada formulir yang belum diverifikasi\". \"Semua belum\" terlalu kuat, dan \"formulir yang belum diverifikasi pasti tidak masuk hari ini\" justru setara dengan pernyataan asal."},
         {"level": 2, "pattern": P_JAJAR,
          "passage": "Lima peserta rapat, Agus, Bela, Citra, Danu, dan Erna, duduk berjajar di kursi 1 sampai 5 dari kiri. Citra duduk di kursi 2. Erna duduk tepat di sebelah kanan Agus. Danu tidak duduk di ujung. Bela duduk di salah satu ujung.",
          "q": "Siapa yang duduk di kursi 4?",

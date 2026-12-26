@@ -339,7 +339,7 @@ GRID_RULES = [
 ]
 
 DERET = [
-    {"level": 1, "pattern": P_ARIT,
+    {"level": 1, "pattern": "Deret bagi: bagi tiap suku dengan suku berikutnya, lalu cek apakah pembaginya tetap atau berubah teratur.",
      "q": "720, 120, 24, 6, … Bilangan berikutnya adalah…",
      "options": ["1", "1,2", "1,5", "2", "3"], "key": 3,
      "explanation": "Pembaginya turun satu tiap langkah: ÷6, ÷5, ÷4. Berikutnya ÷3, jadi 6 ÷ 3 = 2. Jawaban 1,5 muncul kalau dibagi 4 lagi."},
@@ -394,7 +394,7 @@ SILOGISME = [
      "passage": "Jika server kantor diperbarui, layanan daring berhenti sementara. Malam ini layanan daring berhenti sementara.",
      "q": "Simpulan yang tepat adalah…",
      "options": ["Server kantor belum tentu diperbarui malam ini", "Server kantor pasti diperbarui malam ini", "Server kantor pasti tidak diperbarui malam ini", "Layanan daring hanya berhenti jika server diperbarui", "Jika server tidak diperbarui, layanan daring tetap berjalan"], "key": 0,
-     "explanation": "Premis hanya menjamin satu arah: server diperbarui → layanan berhenti. Layanan bisa berhenti karena sebab lain, misalnya listrik padam, jadi pembaruan server belum pasti terjadi. Dua pilihan terakhir membalik atau menyangkal premis, dan keduanya tidak sah."},
+     "explanation": "Premis hanya menjamin satu arah: server diperbarui → layanan berhenti. Layanan bisa berhenti karena sebab lain, misalnya listrik padam, jadi pembaruan server belum pasti terjadi. Pilihan yang memakai kata \"hanya\" atau \"tidak diperbarui\" membalik dan menyangkal premis, jadi tidak sah."},
     {"level": 2, "pattern": P_SIL, "passage": "Tidak ada pegawai magang yang mendapat akses arsip rahasia. Sebagian staf baru adalah pegawai magang.",
      "q": "Simpulan yang tepat adalah…",
      "options": ["Sebagian staf baru tidak mendapat akses arsip rahasia", "Semua staf baru tidak mendapat akses arsip rahasia", "Sebagian staf baru mendapat akses arsip rahasia", "Semua pegawai magang adalah staf baru", "Tidak ada staf baru yang mendapat akses arsip rahasia"], "key": 0,
