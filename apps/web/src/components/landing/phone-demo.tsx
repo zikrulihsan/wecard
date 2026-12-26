@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type Ref } from "react";
 import { useInView, useReducedMotion } from "framer-motion";
-import { ClockSweep } from "@/components/game/clock-sweep";
 import { Garland, type LightState } from "@/components/game/play-progress";
 import { OPTION_LETTERS } from "@/lib/cards/formats";
 import { skyStyle } from "@/lib/game/atmosphere";
@@ -8,20 +7,17 @@ import type { SampleQuestion } from "@/lib/themes/types";
 import { cn } from "@/lib/utils";
 
 /**
- * Sekitar tiga detik per kartu: dua detik terasa terburu-buru, empat detik
- * terasa lambat. Ketukan pertamanya lebih cepat (FIRST_AIM_MS) supaya
- * pengunjung langsung sadar ini permainan.
- * Jari menuju pilihan, mengetuk, benar/salahnya muncul, kartunya berbalik ke
- * jawabannya, lalu
- * digeser. Jarinya bergerak sejak awal tiap kartu, jadi tidak ada
- * saat yang diam menunggu.
+ * Hampir empat detik per kartu: tiga detik terasa terburu-buru. Ketukan
+ * pertamanya lebih cepat (FIRST_AIM_MS) supaya pengunjung langsung sadar ini
+ * permainan. Jari menuju pilihan, mengetuk, benar/salahnya muncul, kartunya
+ * berbalik ke jawabannya, lalu digeser.
  */
 const PHASES = [
-  { name: "aim", ms: 600 },
+  { name: "aim", ms: 750 },
   { name: "tap", ms: 110 },
-  { name: "picked", ms: 350 },
+  { name: "picked", ms: 500 },
   { name: "flip", ms: 450 },
-  { name: "explain", ms: 1200 },
+  { name: "explain", ms: 1700 },
   { name: "swipe", ms: 320 },
 ] as const;
 
@@ -46,9 +42,6 @@ const SPARKS = Array.from({ length: 22 }, (_, index) => {
 /** Lampu di untaian progres, sebanyak kartu dalam satu permainan. */
 const LIGHTS = 10;
 
-/** Sisa waktu di latar. Contohnya dipercepat, jadi jamnya juga. */
-const CLOCK_LEFT: Record<Phase, number> = { swipe: 1, aim: 0.75, tap: 0.62, picked: 0.6, flip: 0.6, explain: 0.6 };
-
 const FACE = "absolute inset-0 flex flex-col overflow-hidden rounded-2xl bg-white shadow-lg";
 // Safari lama (iOS < 15.4) hanya mengenal versi berawalan -webkit-.
 const HIDDEN_BACKFACE = { backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" } as const;
@@ -65,9 +58,10 @@ type DemoLabels = { right: string; wrong: string; trick: string; answer: string;
 /**
  * Layar HP yang memainkan kartu soal sendiri, berulang. Hanya gambar bergerak:
  * isinya disembunyikan dari pembaca layar dan tidak menerima ketukan sendiri.
- * Langit, jam, lampu, dan percikannya mengikuti layar main (PlaySky,
- * ClockSweep, PlayProgress, burstSparks). Geraknya CSS, bukan framer-motion, supaya tidak menunggu kode animasinya
- * selesai diunduh.
+ * Langit, lampu, dan percikannya mengikuti layar main (PlaySky, PlayProgress,
+ * burstSparks). Jamnya tidak: di sini berputar pelan terus dan tidak diulang
+ * tiap kartu, supaya tidak mengalihkan mata dari kartunya. Geraknya CSS, bukan
+ * framer-motion, supaya tidak menunggu kode animasinya selesai diunduh.
  */
 export function PhoneDemo({ seriesSlug, questions, labels, className }: {
   seriesSlug: string;
@@ -118,6 +112,7 @@ export function PhoneDemo({ seriesSlug, questions, labels, className }: {
   }, [inView, reduceMotion, phase, card]);
 
   const position = card % questions.length;
+  const clockState: CSSProperties = { animationPlayState: inView ? "running" : "paused" };
   /** Kartu di belakang hilang selama kartu di atasnya berbalik. */
   const flipping = phase === "flip";
   const answered = reached(phase, "picked");
@@ -133,7 +128,24 @@ export function PhoneDemo({ seriesSlug, questions, labels, className }: {
       <div className="rounded-[2.5rem] bg-neutral-900 p-2.5 shadow-2xl shadow-rose-900/25">
         <div ref={screen} className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-sky-50 via-indigo-50 to-violet-50 px-3 pt-3 pb-4">
           <div className="absolute inset-0 transition-opacity duration-700" style={{ ...skyStyle(seriesSlug), opacity: 0.35 + (done.length / questions.length) * 0.5 }} />
-          {!reduceMotion && <ClockSweep left={CLOCK_LEFT[phase]} hurry={false} stopped={answered} />}
+          {!reduceMotion && (
+            <div className="absolute top-1/2 left-1/2 size-[44rem] -translate-x-1/2 -translate-y-1/2">
+              {/* Bagian berwarna tersapu jarumnya, seperti ClockSweep: belahan kanan dulu, lalu kiri. */}
+              <div className="demo-clock-face absolute inset-0" style={clockState}>
+                <div className="absolute inset-y-0 right-0 left-1/2 overflow-hidden">
+                  <div className="demo-clock-right size-full origin-left bg-primary/45" style={clockState} />
+                </div>
+                <div className="absolute inset-y-0 right-1/2 left-0 overflow-hidden">
+                  <div className="demo-clock-left size-full origin-right bg-primary/45" style={clockState} />
+                </div>
+              </div>
+              <div className="absolute top-0 left-1/2 h-1/2 w-0.5 -translate-x-1/2 bg-white/50" />
+              <div className="demo-clock-hand absolute inset-0" style={clockState}>
+                <div className="absolute top-0 left-1/2 h-1/2 w-1 -translate-x-1/2 bg-white/90" />
+              </div>
+              <div className="absolute top-1/2 left-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow" />
+            </div>
+          )}
           {won && <div key={card} className="demo-glow absolute inset-0" />}
           <div className="relative mx-auto mb-2 h-4 w-16 rounded-full bg-neutral-900" />
           <div className="relative mb-1.5">

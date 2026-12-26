@@ -235,6 +235,25 @@ body {
 @keyframes demo-finger {
   to { transform: translateY(-5px); }
 }
+.demo-clock-hand { animation: demo-clock-hand 30s linear infinite; }
+.demo-clock-right { animation: demo-clock-right 30s linear infinite; }
+.demo-clock-left { animation: demo-clock-left 30s linear infinite; }
+.demo-clock-face { animation: demo-clock-face 30s linear infinite; }
+@keyframes demo-clock-hand {
+  to { transform: rotate(1turn); }
+}
+@keyframes demo-clock-right {
+  50%, 100% { transform: rotate(180deg); }
+}
+@keyframes demo-clock-left {
+  0%, 50% { transform: rotate(0deg); }
+  100% { transform: rotate(180deg); }
+}
+/* Putaran baru: warnanya muncul lagi perlahan, tidak melompat. */
+@keyframes demo-clock-face {
+  0% { opacity: 0; }
+  2%, 100% { opacity: 1; }
+}
 .demo-spark {
   animation: demo-spark 0.8s cubic-bezier(0.15, 0.7, 0.4, 1) both;
 }
@@ -265,6 +284,6 @@ body {
   60% { transform: scale(1.15); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .demo-finger, .demo-spark, .demo-glow, .demo-shake, .demo-pop { animation: none; }
+  .demo-finger, .demo-clock-hand, .demo-clock-right, .demo-clock-left, .demo-clock-face, .demo-spark, .demo-glow, .demo-shake, .demo-pop { animation: none; }
   .demo-spark, .demo-glow { display: none; }
 }
