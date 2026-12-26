@@ -428,7 +428,7 @@ const noPick = () => {};
 
 /**
  * Kartu soal yang diam, persis seperti di layar main tapi tanpa jawaban dan
- * tidak bisa disentuh: untuk kocokan, tumpukan, dan layar hasil. Mengisi
+ * tidak bisa disentuh: untuk kocokan dan layar hasil. Mengisi
  * induknya.
  */
 export const CardPreview = memo(function CardPreview({ card, quizMode = false, strip }: {

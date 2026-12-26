@@ -201,7 +201,7 @@ export function LocalPlay({
           <DeckShuffle art={cover?.image} cardClass={style.card} label={quiz ? t.path.levelCards(cards.length) : t.game.deckCards(cards.length)} cards={cards} strip={cover?.banner} quizMode={quiz} onDone={() => setDealt(true)} />
         ) : (
         <>
-        <CardStack cards={cards} index={index} quizMode={quiz} strip={cover?.banner} />
+        <CardStack left={cards.length - index - 1} quizMode={quiz} />
         {/* initial={false}: kartu pertama sudah "dibagikan" oleh animasi kocok
             (kartu teratas membesar ke ukurannya), jadi muncul
             tanpa animasi masuk lagi. */}

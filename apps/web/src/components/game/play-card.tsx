@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 import { m, useMotionValue, useTransform, type Variants } from "framer-motion";
-import type { GameCard } from "@flipcard/types";
-import { CardPreview } from "@/components/cards/card-display";
 import { CARD_AREA_CLASS, cardSizeClass } from "@/lib/cards/size";
 import { cn } from "@/lib/utils";
 
@@ -95,25 +93,22 @@ export function PlayCard({
   );
 }
 
-/** Dua kartu berikutnya, terlihat di bawah kartu yang sedang dimainkan. */
-export function CardStack({ cards, index, quizMode, strip }: {
-  cards: GameCard[];
-  /** Kartu yang sedang dimainkan. */
-  index: number;
+/**
+ * Dua kartu berikutnya di bawah kartu yang sedang dimainkan. Sengaja kosong:
+ * soalnya baru muncul saat gilirannya, karena kartu di atasnya bisa dibalik
+ * dan soal berikutnya akan terlihat di belakangnya.
+ */
+export function CardStack({ left, quizMode }: {
+  /** Banyak kartu setelah kartu yang sedang dimainkan. */
+  left: number;
   quizMode: boolean;
-  strip?: string;
 }) {
   return (
     <div aria-hidden className={cn("pointer-events-none", CARD_AREA_CLASS)}>
       <div className={cn("relative", cardSizeClass(quizMode))}>
-        {[2, 1].map((depth) => {
-          const card = cards[index + depth];
-          return card && (
-            <div key={card.id} className="absolute inset-0 rounded-3xl shadow-md" style={{ transform: stackTransform(depth) }}>
-              <CardPreview card={card} quizMode={quizMode} strip={strip} />
-            </div>
-          );
-        })}
+        {[2, 1].map((depth) => depth <= left && (
+          <div key={depth} className="absolute inset-0 rounded-3xl bg-white shadow-md ring-1 ring-neutral-200" style={{ transform: stackTransform(depth) }} />
+        ))}
       </div>
     </div>
   );

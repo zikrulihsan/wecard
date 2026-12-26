@@ -232,7 +232,7 @@ export default function SessionPage() {
           <DeckShuffle art={cover?.image} cardClass={theme.card} label={t.game.deckCards(cards.length)} cards={cards} strip={cover?.banner} onDone={() => setIntro("dealt")} />
         ) : intro !== "pending" && (
         <>
-        <CardStack cards={cards} index={currentIndex} quizMode={false} strip={cover?.banner} />
+        <CardStack left={cards.length - currentIndex - 1} quizMode={false} />
         {/* Sesudah kocokan, kartu pertama sudah mendarat di tempatnya, jadi
             muncul tanpa animasi masuk lagi. */}
         <AnimatePresence initial={intro !== "dealt"} custom={move}>

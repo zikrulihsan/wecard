@@ -141,13 +141,14 @@ export function PhoneDemo({ seriesSlug, questions, labels, className }: {
             <Garland lights={lights} star={false} />
           </div>
           <div className="relative h-[22rem]">
-            {/* Kartu berikutnya sudah ada di bawahnya, jadi begitu digeser
-                langsung terlihat. */}
+            {/* Kartu berikutnya sudah ada di bawahnya, tapi soalnya baru muncul
+                saat digeser: jangan terlihat di belakang kartu yang berbalik. */}
             {[card + 1, card].map((number) => (
               <DemoCard
                 key={number}
                 item={questions[number % questions.length]}
                 phase={number === card ? phase : null}
+                blank={number !== card && phase !== "swipe"}
                 labels={labels}
                 targetRef={number === card ? target : undefined}
               />
@@ -181,9 +182,11 @@ export function PhoneDemo({ seriesSlug, questions, labels, className }: {
 }
 
 /** `phase` kosong: kartu ini masih menunggu di bawah kartu yang dimainkan. */
-function DemoCard({ item, phase, labels, targetRef }: {
+function DemoCard({ item, phase, blank, labels, targetRef }: {
   item: SampleQuestion;
   phase: Phase | null;
+  /** Isinya belum boleh terlihat. */
+  blank: boolean;
   labels: DemoLabels;
   targetRef?: Ref<HTMLDivElement>;
 }) {
@@ -227,7 +230,7 @@ function DemoCard({ item, phase, labels, targetRef }: {
     >
       <div className={cn("size-full perspective-[900px]", phase === "picked" && !right && "demo-shake")}>
         <div className={cn("relative size-full transition-transform duration-[450ms] ease-in-out transform-3d", explained && "rotate-y-180")}>
-          <div className={cn(FACE, "p-3.5")} style={HIDDEN_BACKFACE}>
+          <div className={cn(FACE, "p-3.5 [&>*]:transition-opacity [&>*]:duration-150", blank && "[&>*]:opacity-0")} style={HIDDEN_BACKFACE}>
             <p className="text-[11px] font-semibold text-pink-600">{item.subject} · {item.topic}</p>
             <div className="mt-3 space-y-2.5">
               <p className={cn("text-center font-semibold leading-snug text-neutral-900", item.question.length > 60 ? "text-[13px]" : "text-base")}>{item.question}</p>
