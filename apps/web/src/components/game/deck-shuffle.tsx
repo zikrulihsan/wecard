@@ -166,9 +166,10 @@ export function DeckShuffle({
                     // Di dalam bungkus kartunya rapat.
                     : packed ? place(0, 0, 0, DECK_SCALE)
                     : place(out ? side * 38 : 0, -position * 2.5 - (out ? 10 : 0), out ? side * 6 : ((index % 3) - 1) * 1.2, DECK_SCALE),
-                  opacity: dealing && depth > 2 ? 0 : 1,
+                  // Selagi bungkusnya terbang ke tengah, isinya belum terlihat.
+                  opacity: phase === "pack" || (dealing && depth > 2) ? 0 : 1,
                 }}
-                transition={{ duration: (dealing ? DEAL_MS : phase === "unwrap" ? UNWRAP_MS : pulled ? PULL_MS : BACK_MS) / 1000, ease: GLIDE }}
+                transition={{ duration: (dealing ? DEAL_MS : phase === "unwrap" ? UNWRAP_MS : pulled ? PULL_MS : BACK_MS) / 1000, ease: GLIDE, ...(phase === "torn" && { opacity: { duration: 0 } }) }}
               >
                 {depth === 0 && (
                   // Bayangan kartu di layar main, muncul pelan selagi membesar.

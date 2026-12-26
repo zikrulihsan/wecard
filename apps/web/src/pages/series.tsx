@@ -12,6 +12,7 @@ import { WonFan } from "@/components/game/won-fan";
 import { LocalPlay } from "@/components/game/local-play";
 import { PackScreen, packShown } from "@/components/game/pack";
 import { trackOfferOpen, trackSale, type OfferSource } from "@/lib/analytics";
+import { prepareSounds } from "@/lib/game/sounds";
 import { assignStances } from "@/lib/cards/stance";
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { BackLink } from "@/components/nav/back-link";
@@ -64,6 +65,8 @@ export default function SeriesPage() {
     const cached = cachedPremiumCatalog()?.find((series) => series.slug === slug);
     return cached ? { status: "ready", series: cached } : { status: "loading" };
   });
+  // Supaya bunyinya sudah siap saat tombol mulai diketuk.
+  useEffect(() => { prepareSounds(); }, []);
   const [retry, setRetry] = useState(0);
   const [preview, setPreview] = useState<{ volume: PremiumVolume; cards: GameCard[] } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);

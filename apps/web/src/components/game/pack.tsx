@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { m, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
@@ -7,7 +7,8 @@ import { PlaySky } from "@/components/game/play-sky";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CARD_AREA_CLASS, cardSizeClass } from "@/lib/cards/size";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
-import { prepareSounds } from "@/lib/game/sounds";
+import { lastTap } from "@/lib/game/last-tap";
+import { playSound, prepareSounds } from "@/lib/game/sounds";
 import { useT } from "@/lib/i18n";
 import { seriesCover } from "@/lib/series-covers";
 import { cn } from "@/lib/utils";
@@ -44,6 +45,33 @@ export function packJustSeen() {
   return packsOnScreen > 0 || performance.now() - packGoneAt < 150;
 }
 
+const FLIGHT_MS = 500;
+/** Lintasan yang terakhir dimulai, supaya bisa diteruskan kalau layarnya berganti di tengah jalan. */
+let flight: { at: number; frames: Keyframe[] } | null = null;
+
+/**
+ * Bungkusnya keluar dari tombol yang diketuk: tombolnya tertekan, lalu
+ * bungkusnya terbang membesar ke tengah layar dan mengendap di tempatnya.
+ * Tanpa ketukan (link main dibuka langsung) bungkusnya naik dari bawah.
+ */
+function flightFrames(target: DOMRect): Keyframe[] {
+  const tap = lastTap();
+  const from = tap?.rect;
+  const x = from ? from.left + from.width / 2 - (target.left + target.width / 2) : 0;
+  const y = from ? from.top + from.height / 2 - (target.top + target.height / 2) : target.height * 0.6;
+  const scale = from ? Math.min(0.45, Math.max(0.16, Math.min(from.width / target.width, from.height / target.height))) : 0.5;
+  const tilt = x > 20 ? 12 : -12;
+  tap?.element.animate([{ scale: 1 }, { scale: 0.94, offset: 0.35 }, { scale: 1 }], { duration: 240, easing: "ease-out" });
+  const place = (dx: number, dy: number, rotate: number, size: number) =>
+    `translate(${dx}px, ${dy}px) rotate(${rotate}deg) scale(${size})`;
+  return [
+    { transform: place(x, y, tilt, scale), opacity: 0, easing: "linear" },
+    { transform: place(x * 0.88, y * 0.88, tilt, scale * 1.15), opacity: 1, offset: 0.12, easing: "cubic-bezier(0.3, 0.2, 0.2, 1)" },
+    { transform: place(0, -8, 1.5, 1.04), opacity: 1, offset: 0.72, easing: "cubic-bezier(0.4, 0, 0.3, 1)" },
+    { transform: place(0, 0, 0, 1), opacity: 1 },
+  ];
+}
+
 /** Bungkus foil: ujung atasnya disobek, lalu badannya ditarik turun. */
 export function Pack({ art, cardClass, phase }: { art?: string; cardClass: string; phase: PackPhase }) {
   const reduceMotion = useReducedMotion();
@@ -55,20 +83,36 @@ export function Pack({ art, cardClass, phase }: { art?: string; cardClass: strin
       packGoneAt = performance.now();
     };
   }, []);
+  const flyer = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const element = flyer.current;
+    if (!element || reduceMotion) return;
+    const now = performance.now();
+    if (!flight || now - flight.at >= FLIGHT_MS) {
+      if (seen) return;
+      flight = { at: now, frames: flightFrames(element.getBoundingClientRect()) };
+      playSound("launch");
+    }
+    // Dijalankan browser di lapisan grafis, jadi tetap mulus selagi soalnya disiapkan.
+    const animation = element.animate(flight.frames, { duration: FLIGHT_MS });
+    animation.currentTime = now - flight.at;
+    return () => animation.cancel();
+  }, [seen, reduceMotion]);
   const open = phase !== "pack" && phase !== "loading";
   return (
     <span
-      className="absolute"
+      ref={flyer}
+      className="absolute will-change-transform"
       // Sedikit lebih besar dari tumpukan kartu di dalamnya.
       style={{ zIndex: 20, inset: `calc(${(1 - DECK_SCALE) * 50}% - 9px)` }}
     >
       <m.span
         className="absolute inset-0 will-change-transform"
         // `transform` satu nilai, alasannya sama dengan `place` di DeckShuffle.
-        initial={seen || reduceMotion ? false : { transform: "translateY(36px) rotate(0deg) scale(0.88)", opacity: 0 }}
+        initial={false}
         animate={phase === "unwrap"
           ? { transform: "translateY(110%) rotate(-5deg) scale(1)", opacity: [1, 1, 0], transition: { duration: UNWRAP_MS / 1000, ease: [0.5, 0, 0.6, 1] } }
-          : { transform: "translateY(0px) rotate(0deg) scale(1)", opacity: 1, transition: { duration: 0.32, ease: [0.2, 0.9, 0.3, 1], opacity: { duration: 0.14 } } }}
+          : { transform: "translateY(0px) rotate(0deg) scale(1)", opacity: 1 }}
       >
         <span className={cn("absolute inset-x-0 bottom-0 top-5 overflow-hidden bg-gradient-to-br", cardClass)} style={{ clipPath: teeth("bottom") }}>
           {art
@@ -83,7 +127,7 @@ export function Pack({ art, cardClass, phase }: { art?: string; cardClass: strin
               className="absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent will-change-transform"
               initial={{ transform: "translateX(-120%) skewX(-14deg)" }}
               animate={{ transform: "translateX(260%) skewX(-14deg)" }}
-              transition={{ duration: 0.9, delay: 0.35, ease: "easeInOut", repeat: Infinity, repeatDelay: 0.5 }}
+              transition={{ duration: 0.9, delay: FLIGHT_MS / 1000, ease: "easeInOut", repeat: Infinity, repeatDelay: 0.5 }}
             />
           )}
         </span>
@@ -106,8 +150,8 @@ export function Pack({ art, cardClass, phase }: { art?: string; cardClass: strin
 /** Tempat tulisan di bawah bungkus atau tumpukan kartu. */
 export const PACK_LABEL_STYLE = { top: `calc(${50 + DECK_SCALE * 50}% + 2rem)` };
 
-/** Paling cepat bungkusnya diganti layar main: setelah selesai muncul. */
-export const packShown = () => new Promise<void>((resolve) => setTimeout(resolve, 200));
+/** Paling cepat bungkusnya diganti layar main: setelah sampai di tengah. */
+export const packShown = () => new Promise<void>((resolve) => setTimeout(resolve, FLIGHT_MS));
 
 const noop = () => {};
 
@@ -130,15 +174,22 @@ export function PackScreen({ theme, seriesSlug, quizMode = false, onExit }: {
   // Di atas halaman yang ditinggalkan, supaya halaman itu memudar dan bukan
   // terpotong.
   return createPortal(
-    <m.div
-      // Gradien temanya tembus pandang; warna dasarnya menutup halaman di bawahnya.
-      style={{ ...(theme && deckThemeVars(theme)), backgroundColor: "var(--background)" }}
-      initial={seen ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.18 }}
-      className={cn("fixed inset-0 z-50 flex h-dvh min-h-[26rem] touch-none flex-col overflow-hidden bg-gradient-to-br", style.play)}
+    <div
+      style={theme && deckThemeVars(theme)}
+      className="fixed inset-0 z-50 flex h-dvh min-h-[26rem] touch-none flex-col overflow-hidden"
     >
-      <PlaySky seriesSlug={seriesSlug} cardClass={style.card} warmth={0.15} won={0} clockRef={noop} />
+      {/* Hanya latarnya yang memudar masuk: bungkusnya terbang di atas halaman
+          yang masih terlihat. */}
+      <m.div
+        // Gradien temanya tembus pandang; warna dasarnya menutup halaman di bawahnya.
+        style={{ backgroundColor: "var(--background)" }}
+        initial={seen ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.32, ease: "easeOut" }}
+        className={cn("absolute inset-0 bg-gradient-to-br", style.play)}
+      >
+        <PlaySky seriesSlug={seriesSlug} cardClass={style.card} warmth={0.15} won={0} clockRef={noop} />
+      </m.div>
       <header className="relative z-20 shrink-0 px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <Button variant="ghost" size="icon" onClick={onExit} className={cn("rounded-full bg-white/80", !onExit && "invisible")} aria-label={t.common.exit}>
           <X className="size-5" />
@@ -149,7 +200,7 @@ export function PackScreen({ theme, seriesSlug, quizMode = false, onExit }: {
         <div className={CARD_AREA_CLASS}>
           <div className={cn("relative", cardSizeClass(quizMode))}>
             <Pack art={seriesCover(seriesSlug ?? "")?.image} cardClass={style.card} phase="loading" />
-            <p role="status" className="absolute inset-x-0 text-center text-sm font-medium text-neutral-600" style={PACK_LABEL_STYLE}>
+            <p role="status" className={cn("absolute inset-x-0 text-center text-sm font-medium text-neutral-600", !seen && "play-arrive")} style={PACK_LABEL_STYLE}>
               {/* Baris jumlah kartunya menyusul, di DeckShuffle. */}
               <span aria-hidden className="block text-lg">&nbsp;</span>
               <span className="mt-0.5 block">{t.game.preparing}</span>
@@ -159,10 +210,10 @@ export function PackScreen({ theme, seriesSlug, quizMode = false, onExit }: {
       </div>
       {/* Setinggi tombol di layar main, supaya bungkusnya tidak bergeser. */}
       <div aria-hidden className="invisible shrink-0 px-6 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <div className={buttonVariants({ size: "lg", className: "w-full" })} />
+        <div className={buttonVariants({ size: "lg", className: "flex w-full" })} />
         {!quizMode && <p className="mt-2 text-center text-xs">{t.game.tapSwipeHint}</p>}
       </div>
-    </m.div>,
+    </div>,
     document.body
   );
 }

@@ -18,6 +18,7 @@ import { PathLink } from "@/components/premium/path-link";
 import { TrialCard, TrialDone } from "@/components/premium/trial-result";
 import { OPTION_LETTERS } from "@/lib/cards/formats";
 import { deckThemeStyle, deckThemeVars } from "@/lib/deck-theme";
+import { prepareSounds } from "@/lib/game/sounds";
 import { useT } from "@/lib/i18n";
 import {
   DAILY_GOAL,
@@ -292,6 +293,8 @@ export default function PathPage({ embed }: { embed?: PathEmbed } = {}) {
     // berubah setelah masuk atau setelah pembayaran lunas.
   }, [slug, reload, signedIn, embedRefresh]);
 
+  // Supaya bunyinya sudah siap saat tombol mulai diketuk.
+  useEffect(() => { prepareSounds(); }, []);
   const refresh = useCallback(() => setReload((value) => value + 1), []);
 
   // Hasil yang dimainkan sebagai tamu disimpan ke akun begitu ia masuk.

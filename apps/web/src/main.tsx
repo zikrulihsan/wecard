@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "@/App";
+import { installTapMemory } from "@/lib/game/last-tap";
 import { installSoundUnlock } from "@/lib/game/sounds";
 import "@/styles.css";
 
@@ -24,6 +25,7 @@ window.addEventListener("vite:preloadError", () => {
 });
 
 installSoundUnlock();
+installTapMemory();
 
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter><App /></BrowserRouter>,

@@ -19,7 +19,7 @@ import tick from "@/assets/sounds/tick.mp3";
  * diatur dengan mengubah kecepatan putar, jadi cukup satu rekaman per alat.
  */
 export type SoundName =
-  | "tear" | "shuffle" | "flip" | "slide" | "tap"
+  | "launch" | "tear" | "shuffle" | "flip" | "slide" | "tap"
   | "correct" | "wrong" | "tick" | "timeUp"
   | "count" | "done" | "doneEmoji" | "doneSoft";
 
@@ -112,6 +112,7 @@ export type Samples = Partial<Record<Sample, AudioBuffer>>;
 
 const samples: Samples = {};
 let loading: Promise<Samples> | null = null;
+let loaded = false;
 
 /**
  * Unduh rekamannya (sekitar 90 KB) begitu layar main dibuka. Dipakai
@@ -132,7 +133,10 @@ export function prepareSounds(): Promise<Samples> {
         loading = null;
       }
     })
-  ).then(() => samples);
+  ).then(() => {
+    loaded = true;
+    return samples;
+  });
   return loading;
 }
 
@@ -144,14 +148,14 @@ export function playSound(name: SoundName, step = 0) {
   if (!isEnabled() || document.hidden) return;
   const ctx = getContext();
   if (!ctx) return;
-  prepareSounds();
-  if (ctx.state === "running") {
+  const ready = prepareSounds();
+  if (ctx.state === "running" && loaded) {
     scheduleSound(ctx, samples, name, ctx.currentTime, step);
     return;
   }
   const askedAt = performance.now();
-  ctx
-    .resume()
+  // Rekamannya bisa masih diunduh saat ketukan pertama.
+  Promise.all([ctx.resume(), ready])
     .then(() => {
       if (isEnabled() && performance.now() - askedAt < MAX_LATE_MS) scheduleSound(ctx, samples, name, ctx.currentTime, step);
     })
@@ -191,6 +195,11 @@ export function scheduleSound(ctx: BaseAudioContext, from: Samples, name: SoundN
     play("glockF7", delay, volume, 2 ** ((note - 29) / 12));
 
   switch (name) {
+    case "launch":
+      // Tombol tertekan, lalu bungkusnya melesat ke tengah.
+      play("tap", 0, 0.16);
+      play("slide1", 0.05, 0.2, 0.82);
+      break;
     case "tear":
       play("tear", 0, 0.2);
       break;
